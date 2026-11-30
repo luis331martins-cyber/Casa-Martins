@@ -5334,7 +5334,7 @@ function xmasBox(x){const G=x.gl||[], S=xgSum(x), prev=!G.length&&evts().filter(
       <div class="xr"><input name="t" placeholder="Presente (ex.: perfume)"><input name="v" class="xgv" inputmode="decimal" placeholder="€"><button class="btn" type="submit" style="padding:8px 14px">+</button></div></form>
     ${G.map(g=>{const ok=xgDone(g);return`<div class="xper${ok?" ok":""}">
       <div class="xhd"><b>${esc(g.p)}</b><span class="xst">${ok?'<span class="ok">comprado ✓</span>':'<b style="color:var(--warn)">por comprar</b>'}</span>${(t=>t?`<span class="xsum">${eur(t)}</span>`:"")((g.ideas||[]).filter(i=>i.ok&&+i.v).reduce((a,i)=>a+(+i.v),0))}<button type="button" class="back" data-xgdel="${x.id}|${g.id}" aria-label="Tirar ${esc(g.p)}" style="color:var(--muted);width:28px;text-align:center;flex:none">×</button></div>
-      ${(g.ideas||[]).map(i=>`<label class="pk${i.ok?" done":""}"><input type="checkbox" data-xgok="${x.id}|${g.id}|${i.id}"${i.ok?" checked":""}><span class="xgt">${esc(i.t)}</span><button type="button" class="xgvb${+i.v?" has":""}" data-xgv="${x.id}|${g.id}|${i.id}" aria-label="Valor de ${esc(i.t)}">${+i.v?eur(+i.v):"+ €"}</button><button type="button" class="xgx" data-xgdel="${x.id}|${g.id}|${i.id}" aria-label="Apagar">×</button></label>`).join("")||`<div class="tm">Ainda sem ideias.</div>`}
+      ${(g.ideas||[]).map(i=>`<label class="pk${i.ok?" done":""}"><input type="checkbox" data-xgok="${x.id}|${g.id}|${i.id}"${i.ok?" checked":""}><span class="xgt">${esc(i.t)}</span><button type="button" class="xgvb${+i.v?" has":""}" data-xgv="${x.id}|${g.id}|${i.id}" aria-label="Valor de ${esc(i.t)}">${+i.v?eur(+i.v):"+ €"}${i.pay?`<small style="display:block;font-size:11px;color:var(--muted);font-weight:500">${esc((()=>{const b=bills.find(x=>x.id===i.pay);return b?(b.kind==="card"?"💳 ":"🏦 ")+(b.kind==="account"?bankLabel(b.name):b.name):""})())}</small>`:""}</button><button type="button" class="xgx" data-xgdel="${x.id}|${g.id}|${i.id}" aria-label="Apagar">×</button></label>`).join("")||`<div class="tm">Ainda sem ideias.</div>`}
       <form class="add" data-xgi="${x.id}|${g.id}" autocomplete="off" style="display:flex;gap:6px"><input name="t" placeholder="Ideia de presente" style="flex:1 1 auto;min-width:0"><input name="v" inputmode="decimal" placeholder="€" class="xgv"><button class="btn" type="submit" style="padding:8px 14px">+</button></form></div>`}).join("")}
     <form class="add" data-xgp="${x.id}" autocomplete="off" style="display:flex;gap:6px"><input name="p" placeholder="Só a pessoa (sem presente ainda)" autocapitalize="words" style="flex:1;min-width:0"><button class="btn ghost" type="submit" style="padding:8px 14px">+ Pessoa</button></form>
     ${(()=>{const y=(x.date||"").slice(0,4), O=evts().filter(z=>z.type!=="Natal"&&z.id!==x.id&&(z.date||"").slice(0,4)===y&&/natal|presente/i.test(z.name||""));return O.length?`<button class="btn" type="button" data-xgmerge="${x.id}" style="background:#1f8a4c">🎄 Juntar aqui os ${O.length} evento${O.length===1?"":"s"} de presentes de Natal</button>`:""})()}
@@ -5355,15 +5355,25 @@ document.addEventListener("submit",e=>{const f=e.target, ds=f.dataset;if(!ds.xgp
   const [id,gid]=ds.xgi.split("|"), t=f.t.value.trim(), v=numIn(f.v.value);if(!t)return;
   xgPut(id,G=>G.map(g=>g.id===gid?{...g,ideas:[...g.ideas,{id:uid(),t,...(v>0?{v:Math.round(v*100)/100}:{})}].slice(-30)}:g));setTimeout(()=>{const n=document.querySelector(`[data-xgi="${ds.xgi}"] [name=t]`);if(n)n.focus()},50)});
 /* Pedido (16/11): o valor do presente pode pôr-se depois (toca no valor ou em "+ €"); ao marcar comprado sem valor, pergunta quanto custou (opcional) */
+/* Pedido (30/11): com que se pagou o presente — conta do banco (desconta no saldo) ou cartão de crédito (lança a compra no cartão); mudar ou apagar acerta */
+function xgPaySync(n,del){const val=del?0:Math.round((+n.v||0)*100)/100, acc=!del&&n.pay&&bills.find(b=>b.id===n.pay&&b.kind==="account"), prev=n.accd;let msg=null;
+  const move=(id,d)=>{const a=bills.find(b=>b.id===id&&b.kind==="account");if(!a||Math.abs(d)<.005)return null;const na={...a,bal:Math.round(((+a.bal||0)+d)*100)/100,at:Date.now()};putBill(na);return`${bankLabel(a.name)} ${d<0?"−":"+"}${eur(Math.abs(d))} · saldo ${eur(na.bal)}`};
+  if(prev&&(!acc||prev.a!==acc.id)){msg=move(prev.a,+prev.v||0);delete n.accd}
+  if(acc&&val>0){const done=prev&&prev.a===acc.id?+prev.v||0:0;msg=move(acc.id,-(val-done))||msg;n.accd={a:acc.id,v:val}}else delete n.accd;
+  cards().forEach(c=>{const had=(c.buys||[]).filter(y=>y.xg===n.id), add=!del&&n.pay===c.id&&isCredit(c)&&val>0;if(!had.length&&!add)return;if(add&&had.length===1&&had[0].v===val)return;
+    let buys=(c.buys||[]).filter(y=>y.xg!==n.id), used=c.used!=null?(+c.used||0)-had.reduce((t,y)=>t+(+y.v||0),0):null;
+    if(add){buys=[...buys,{id:uid(),v:val,d:n.okd||ymd(new Date()),n:"Natal",w:"🎁 "+n.t,xg:n.id}].sort((a,b)=>a.d.localeCompare(b.d)).slice(-80);used=(used||0)+val;msg=`lançado no ${c.name}`}
+    putBill({...c,buys,...(used!=null?{used:Math.max(0,Math.round(used*100)/100),usedAt:Date.now()}:{})})});return msg}
 function xgVal(id,gid,iid,ask){const x=evtById(id), g=x&&(x.gl||[]).find(y=>y.id===gid), i=g&&g.ideas.find(y=>y.id===iid);if(!i)return;
   const o=document.createElement("div");o.className="rdovl";
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">${ask?"🎁 Comprado!":"🎁 Valor do presente"}</div><div class="rdm">${esc(i.t)} · para ${esc(g.p)}</div>
     <label class="f">Quanto custou<span style="display:flex;align-items:center;gap:8px"><input id="xgvV" type="text" inputmode="decimal" placeholder="0,00" value="${+i.v?(+i.v).toFixed(2).replace(".",","):""}" style="flex:1;min-width:0;font-size:22px;font-weight:700;text-align:right"><b style="font-size:22px">€</b></span></label>
+    <label class="f">Pago com<select id="xgvP"><option value="">— (não mexer no banco)</option>${accounts().map(a=>`<option value="${a.id}"${i.pay===a.id?" selected":""}>🏦 ${esc(bankLabel(a.name))}</option>`).join("")}${cards().filter(isCredit).map(c=>`<option value="${c.id}"${i.pay===c.id?" selected":""}>💳 ${esc(c.name)}</option>`).join("")}</select></label>
     <button type="button" class="btn" data-xgvq="ok">Guardar</button>${+i.v?`<button type="button" class="btn ghost" data-xgvq="del" style="color:var(--bad)">Tirar o valor</button>`:""}<button type="button" class="btn ghost" data-xgvq="x">${ask?"Ponho depois":"Cancelar"}</button></div>`;
-  const set=v=>xgPut(id,G=>G.map(y=>y.id===gid?{...y,ideas:y.ideas.map(z=>{if(z.id!==iid)return z;const n={...z};if(v>0)n.v=Math.round(v*100)/100;else delete n.v;return n})}:y));
+  let pm=null;const set=(v,pay)=>xgPut(id,G=>G.map(y=>y.id===gid?{...y,ideas:y.ideas.map(z=>{if(z.id!==iid)return z;const n={...z};if(v>0)n.v=Math.round(v*100)/100;else delete n.v;if(pay)n.pay=pay;else delete n.pay;pm=xgPaySync(n,!(v>0));return n})}:y));
   o.addEventListener("click",ev=>{const q=ev.target.closest("[data-xgvq]");if(ev.target!==o&&!q)return;const a=q?q.dataset.xgvq:"x";
-    if(a==="x"){o.remove();if(ask)toast("🎁 Comprado ✓");return}if(a==="del"){o.remove();set(0);toast("Valor tirado");return}
-    const v=numIn(o.querySelector("#xgvV").value);if(!(v>0)){toast("Escreve o valor");return}o.remove();set(v);toast(`${i.t}: ${eur(v)}`)});
+    if(a==="x"){o.remove();if(ask)toast("🎁 Comprado ✓");return}if(a==="del"){o.remove();set(0,"");toast("Valor tirado");return}
+    const v=numIn(o.querySelector("#xgvV").value);if(!(v>0)){toast("Escreve o valor");return}o.remove();set(v,o.querySelector("#xgvP").value);toast(`${i.t}: ${eur(v)}${pm?` · ${pm}`:""}`)});
   o.querySelector("#xgvV").addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();o.querySelector('[data-xgvq="ok"]').click()}});
   o.querySelector("#xgvV").addEventListener("blur",ev=>{const v=numIn(ev.target.value);if(v>0)ev.target.value=v.toFixed(2).replace(".",",")});
   document.body.appendChild(o);setTimeout(()=>{const n=o.querySelector("#xgvV");n.focus();n.select()},50)}
@@ -5372,7 +5382,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-xgok],[dat
   if(ds.xgok){const [id,gid,iid]=ds.xgok.split("|");xgPut(id,G=>G.map(g=>g.id===gid?{...g,ideas:g.ideas.map(i=>{if(i.id!==iid)return i;const n={...i,ok:t.checked};if(t.checked)n.okd=ymd(new Date());else delete n.okd;return n})}:g));
     if(t.checked){const g=(evtById(id).gl||[]).find(y=>y.id===gid), i=g&&g.ideas.find(y=>y.id===iid);if(i&&!(+i.v>0))setTimeout(()=>xgVal(id,gid,iid,true),150);else toast("🎁 Comprado ✓")}return}
   if(ds.xgdel){e.preventDefault();const [id,gid,iid]=ds.xgdel.split("|"), x=evtById(id), g=x&&(x.gl||[]).find(y=>y.id===gid);if(!g)return;
-    if(iid)xgPut(id,G=>G.map(y=>y.id===gid?{...y,ideas:y.ideas.filter(i=>i.id!==iid)}:y));else if(confirm(`Tirar ${g.p} da lista do Natal?`))xgPut(id,G=>G.filter(y=>y.id!==gid));return}
+    if(iid){const it=g.ideas.find(i=>i.id===iid);if(it&&(it.accd||it.pay))xgPaySync({...it},true);xgPut(id,G=>G.map(y=>y.id===gid?{...y,ideas:y.ideas.filter(i=>i.id!==iid)}:y))}else if(confirm(`Tirar ${g.p} da lista do Natal?`))xgPut(id,G=>G.filter(y=>y.id!==gid));return}
   if(ds.xgcopy){const [id,pid]=ds.xgcopy.split("|"), P=evtById(pid);if(P)xgPut(id,()=>(P.gl||[]).map(g=>({id:uid(),p:g.p,ideas:[]})));toast("Pessoas copiadas")}});
 document.addEventListener("change",e=>{const s=e.target;if(s.name!=="t"||!s.closest("[data-evtform]"))return;s.form.classList.toggle("isx",s.value==="Natal");if(s.value!=="Natal")return;const f=s.form, y=new Date().getMonth()===11&&new Date().getDate()>25?new Date().getFullYear()+1:new Date().getFullYear();
   if(!f.n.value.trim())f.n.value="Natal "+y;if(!f.d.value)f.d.value=y+"-12-25"});
@@ -7113,7 +7123,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v419";
+const APPV="casa-v420";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
