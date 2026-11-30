@@ -470,7 +470,7 @@ header.hdr #sub{grid-column:1/-1;margin:0}header.hdr #sub:empty{display:none}
 #tab-inicio .ico.ios img.e3d{position:relative;width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22));-webkit-user-drag:none;user-select:none;pointer-events:none}
 /* Estilo "iPhone" (por defeito): símbolo branco sobre cor viva, como as apps do iPhone */
 #tab-inicio .ico.ios svg.sf{display:none}
-:root[data-icons="ios"] #tab-inicio .ico.ios{background:linear-gradient(180deg,var(--v1),var(--v2))}
+:root[data-icons="ios"] #tab-inicio .ico.ios{background:linear-gradient(180deg,var(--g2),var(--v1))}
 :root[data-icons="ios"] #tab-inicio .ico.ios::before{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.35)}
 :root[data-icons="ios"] #tab-inicio .ico.ios svg.sf{filter:drop-shadow(0 .5px .5px rgba(0,0,0,.15))}
 #tab-inicio .ico.ios svg.sf>circle{fill:inherit}
@@ -483,8 +483,8 @@ header.hdr #sub{grid-column:1/-1;margin:0}header.hdr #sub:empty{display:none}
 :root[data-icons="ios"][data-theme="dark"] .chatfab{background:linear-gradient(180deg,#2c2c2e,#121214);color:#34c759;outline-color:var(--icoRing)}:root[data-icons="ios"][data-theme="dark"] .chatfab svg{fill:#34c759}
 :root[data-icons="ios"][data-theme="dark"] #tab-inicio .ico.ios,:root[data-icons="ios"][data-theme="dark"] #tab-inicio .iosgear{outline-color:var(--icoRing)}
 :root[data-icons="ios"][data-theme="dark"] #tab-inicio .iosgear{background:linear-gradient(180deg,#2c2c2e,#121214)}:root[data-icons="ios"][data-theme="dark"] #tab-inicio .iosgear svg.sfg{fill:#aeaeb2;filter:none}#tab-inicio .ico.ios svg.sf .tail{stroke:#fff}
-@media (prefers-color-scheme:dark){:root[data-icons="ios"]:not([data-theme="light"]) #tab-inicio .ico.ios svg.sf .tail{stroke:color-mix(in srgb,var(--v1) 70%,#fff)}}
-:root[data-icons="ios"][data-theme="dark"] #tab-inicio .ico.ios svg.sf .tail{stroke:color-mix(in srgb,var(--v1) 70%,#fff)}
+@media (prefers-color-scheme:dark){:root[data-icons="ios"]:not([data-theme="light"]) #tab-inicio .ico.ios svg.sf .tail{stroke:var(--g2)}}
+:root[data-icons="ios"][data-theme="dark"] #tab-inicio .ico.ios svg.sf .tail{stroke:var(--g2)}
 /* Rebordo fino à volta dos ícones, como um vidro (fica bem nos fundos claros e escuros) */
 /* Pastas no Início (como no iPhone): cada grupo fica uma pasta; ao tocar abre por cima com os ícones */
 .apps[hidden],.frow[hidden],#appGroups h3[hidden]{display:none}
@@ -497,7 +497,7 @@ header.hdr #sub{grid-column:1/-1;margin:0}header.hdr #sub:empty{display:none}
 /* Dentro das pastas os ícones ficam sempre com a cor da app, para se verem bem */
 #tab-inicio .fold .fb .ico{width:30px;height:30px;border-radius:8px;outline:none;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 #tab-inicio .fold .fb .ico::before{display:none}
-:root[data-icons="ios"] #tab-inicio .fold .fb .ico.ios{background:linear-gradient(180deg,var(--v1),var(--v2))!important}
+:root[data-icons="ios"] #tab-inicio .fold .fb .ico.ios{background:linear-gradient(180deg,var(--g2),var(--v1))!important}
 :root[data-icons="ios"] #tab-inicio .fold .fb .ico.ios svg.sf{display:block;width:19px!important;height:19px!important;fill:#fff!important;filter:none}
 :root[data-icons="ios"] #tab-inicio .fold .fb .ico.i-health svg.sf{fill:#ff2d55!important}
 #tab-inicio .fold .fb .ico img.e3d{width:26px;height:26px}
@@ -512,12 +512,16 @@ header.hdr #sub{grid-column:1/-1;margin:0}header.hdr #sub:empty{display:none}
 /* Pedido (30/11): também no estilo iPhone, escolher a cor do fundo (mantém o brilho do iPhone) e dos símbolos */
 :root:root[data-icons="ios"][data-icobgon] #tab-inicio .ico.ios,:root:root[data-icons="ios"][data-icobgon] #tab-inicio .fold .fb .ico.ios{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(0,0,0,.16)),var(--icobg)!important}
 .tintlbl{font-size:13px;color:var(--muted);margin-top:8px}
+/* Pedido (30/11): símbolos do estilo iPhone com cores mais vivas (fundo escuro ou escolhido) */
+:root[data-icons="ios"]:not([data-tinton]) #tab-inicio .ico.ios.i-health svg.sf{fill:#ff375f}
+@media (prefers-color-scheme:dark){:root[data-icons="ios"]:not([data-theme="light"]):not([data-tinton]) #tab-inicio .ico.ios svg.sf{filter:saturate(1.35) brightness(1.08)!important}}
+:root[data-icons="ios"][data-theme="dark"]:not([data-tinton]) #tab-inicio .ico.ios svg.sf,:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf{filter:saturate(1.35) brightness(1.08)!important}
 /* Pedido (30/11): escolhas de cor fechadas; abrem ao tocar */
 .cpick{margin-top:8px}.cpick>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;cursor:pointer;font-size:15px}.cpick>summary::-webkit-details-marker{display:none}
 .cpick>summary::after{content:"›";font-size:22px;line-height:1;color:var(--muted);transition:transform .2s}.cpick[open]>summary::after{transform:rotate(90deg)}
 .cpick>summary span{flex:1}.cpick.big>summary{font-size:1.2rem;font-weight:400}.cpick .hdrcols{margin:4px 0 8px}
 .cdot{width:26px;height:26px;border-radius:50%;background:var(--c,#fff);box-shadow:inset 0 0 0 1.5px rgba(127,127,127,.35);flex:none}
-:root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf{fill:color-mix(in srgb,var(--v1) 70%,#fff)!important}:root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf .tail{stroke:color-mix(in srgb,var(--v1) 70%,#fff)!important}
+:root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf{fill:var(--g2)!important}:root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf .tail{stroke:var(--g2)!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{display:block;width:19px!important;height:19px!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--v1)!important}
 :root:root:is([data-icons="ios"],[data-icons="branco"])[data-tinton] #tab-inicio .ico.ios svg.sf{fill:var(--tint)!important}:root:root:is([data-icons="ios"],[data-icons="branco"])[data-tinton] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--tint)!important}:root:root:is([data-icons="ios"],[data-icons="branco"])[data-tinton] #tab-inicio .ico.ios svg.sf .tail{stroke:var(--tint)!important}
@@ -543,9 +547,9 @@ header.hdr #sub{grid-column:1/-1;margin:0}header.hdr #sub:empty{display:none}
 #tab-inicio .ico.ios,.calfab,.chatfab,.aifab,#tab-inicio .iosgear{outline:2.5px solid var(--icoRing);outline-offset:-2.5px}
 /* Modo escuro: como os ícones escuros do iOS 18 (fundo preto, símbolo com a cor da app) */
 @media (prefers-color-scheme:dark){:root[data-icons="ios"]:not([data-theme="light"]) #tab-inicio .ico.ios{background:linear-gradient(180deg,#2c2c2e,#121214)!important;box-shadow:0 3px 8px rgba(0,0,0,.4),inset 0 0 0 .5px rgba(255,255,255,.12)}
-:root[data-icons="ios"]:not([data-theme="light"]) #tab-inicio .ico.ios svg.sf{fill:color-mix(in srgb,var(--v1) 70%,#fff)}}
+:root[data-icons="ios"]:not([data-theme="light"]) #tab-inicio .ico.ios svg.sf{fill:var(--g2)}}
 :root[data-icons="ios"][data-theme="dark"] #tab-inicio .ico.ios{background:linear-gradient(180deg,#2c2c2e,#121214)!important;box-shadow:0 3px 8px rgba(0,0,0,.4),inset 0 0 0 .5px rgba(255,255,255,.12)}
-:root[data-icons="ios"][data-theme="dark"] #tab-inicio .ico.ios svg.sf{fill:color-mix(in srgb,var(--v1) 70%,#fff)}
+:root[data-icons="ios"][data-theme="dark"] #tab-inicio .ico.ios svg.sf{fill:var(--g2)}
 :root:not([data-icons="3d"]) #tab-inicio .ico.ios svg.sf{display:block;width:40px;height:40px}
 :root:not([data-icons="3d"]) #tab-inicio .ico.ios img.e3d{display:none}
 .app:active .ico.ios img.e3d{transform:scale(1.06) rotate(-4deg);transition:transform .15s}
@@ -7197,7 +7201,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v436";
+const APPV="casa-v437";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
