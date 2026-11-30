@@ -1331,14 +1331,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
         <button type="button" data-icostyle="ios">iPhone</button><button type="button" data-icostyle="branco">Branco</button><button type="button" data-icostyle="3d">3D</button>
       </div>
       <div id="tintBox" hidden><details class="cpick"><summary><span>Cor do fundo</span><i class="cdot" id="bgDot"></i></summary><div class="tintrow" id="bgRow"></div></details><details class="cpick"><summary><span>Cor dos símbolos</span><i class="cdot" id="tintDot"></i></summary><div class="tintrow" id="tintRow"></div></details></div>
-      <div class="name">Estilo dos alertas</div>
-      <div class="seg" role="group" aria-label="Estilo dos alertas" style="display:grid;grid-template-columns:1fr 1fr 1fr">
-        <button type="button" data-alstyle="A">Lista</button><button type="button" data-alstyle="B">Com ícones</button><button type="button" data-alstyle="C">Quadrados</button>
-      </div>
-      <div class="name">Letra da data, saudação e hora</div>
-      <div class="hfonts" id="hdrFonts" role="group" aria-label="Letra do Início"></div>
-      <div class="seg" role="group" aria-label="Onde usar a letra" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" data-hfwhere="hdr">Só no Início</button><button type="button" data-hfwhere="all">Início e títulos</button></div>
-      <details class="cpick big"><summary><span>Cor das letras e dos rebordos do Início</span><i class="cdot" id="hdrDot"></i></summary>
+      <details class="cpick"><summary><span>Cor das letras do Início</span><i class="cdot" id="hdrDot"></i></summary>
       <div class="hdrcols" role="group" aria-label="Cor das letras do Início">
         <button type="button" data-hdrcol="ouro" style="--c:linear-gradient(135deg,#f5dc95,#b8892f)" aria-label="Dourado"></button>
         <button type="button" data-hdrcol="auto" style="--c:linear-gradient(135deg,#fff 50%,#1c1c1e 50%)" aria-label="Branco ou preto, conforme o tema"></button>
@@ -1351,6 +1344,26 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
         <button type="button" data-hdrcol="#bf5af2" style="--c:#bf5af2" aria-label="Roxo"></button>
         <label aria-label="Outra cor"><input type="color" id="hdrPick" value="#e7c46e"></label>
       </div></details>
+      <details class="cpick"><summary><span>Cor dos rebordos</span><i class="cdot" id="ringDot"></i></summary>
+      <div class="hdrcols" role="group" aria-label="Cor dos rebordos">
+        <button type="button" data-ringcol="ouro" style="--c:linear-gradient(135deg,#f5dc95,#b8892f)" aria-label="Dourado"></button>
+        <button type="button" data-ringcol="auto" style="--c:linear-gradient(135deg,#fff 50%,#1c1c1e 50%)" aria-label="Branco ou preto, conforme o tema"></button>
+        <button type="button" data-ringcol="#c0c0c8" style="--c:linear-gradient(135deg,#f2f2f7,#8e8e93)" aria-label="Prateado"></button>
+        <button type="button" data-ringcol="#ff5a7a" style="--c:#ff5a7a" aria-label="Rosa"></button>
+        <button type="button" data-ringcol="#ff453a" style="--c:#ff453a" aria-label="Vermelho"></button>
+        <button type="button" data-ringcol="#ff9f0a" style="--c:#ff9f0a" aria-label="Laranja"></button>
+        <button type="button" data-ringcol="#30d158" style="--c:#30d158" aria-label="Verde"></button>
+        <button type="button" data-ringcol="#0a84ff" style="--c:#0a84ff" aria-label="Azul"></button>
+        <button type="button" data-ringcol="#bf5af2" style="--c:#bf5af2" aria-label="Roxo"></button>
+        <label aria-label="Outra cor"><input type="color" id="ringPick" value="#e7c46e"></label>
+      </div></details>
+      <div class="name">Estilo dos alertas</div>
+      <div class="seg" role="group" aria-label="Estilo dos alertas" style="display:grid;grid-template-columns:1fr 1fr 1fr">
+        <button type="button" data-alstyle="A">Lista</button><button type="button" data-alstyle="B">Com ícones</button><button type="button" data-alstyle="C">Quadrados</button>
+      </div>
+      <div class="name">Letra da data, saudação e hora</div>
+      <div class="hfonts" id="hdrFonts" role="group" aria-label="Letra do Início"></div>
+      <div class="seg" role="group" aria-label="Onde usar a letra" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" data-hfwhere="hdr">Só no Início</button><button type="button" data-hfwhere="all">Início e títulos</button></div>
       <div class="name">Início</div>
       <div class="seg" role="group" aria-label="Organização do Início" style="display:grid;grid-template-columns:repeat(4,1fr)">
         <button type="button" data-homelay="gaveta">Gaveta</button><button type="button" data-homelay="lista">Em lista</button><button type="button" data-homelay="pastas">Em pastas</button><button type="button" data-homelay="tudo">Tudo à vista</button>
@@ -7036,17 +7049,25 @@ applyHdrFont();
 document.addEventListener("click",e=>{if(e.target.closest('[data-go="definicoes"]'))setTimeout(buildHdrFonts,50)});
 /* Cor das letras do Início: "ouro" (por defeito, dourado conforme o tema), "auto" (branco/preto) ou uma cor */
 function hdrCol(){try{return localStorage.getItem("casa-letras")||"ouro"}catch(e){return"ouro"}}
+function ringCol(){try{return localStorage.getItem("casa-rebordo")||hdrCol()}catch(e){return"ouro"}}
 function applyHdr(){const v=hdrCol(), r=document.documentElement;
   /* as letras e os rebordos dos ícones mudam juntos */
-  if(v==="ouro"){r.style.removeProperty("--hdrc");r.style.removeProperty("--icoRing")}
-  else{r.style.setProperty("--hdrc",v==="auto"?"var(--fg)":v);r.style.setProperty("--icoRing",v==="auto"?"var(--fg)":v)}
+  /* Pedido (30/11): letras e rebordos separados (o rebordo segue as letras até ser escolhido à parte) */
+  if(v==="ouro")r.style.removeProperty("--hdrc");else r.style.setProperty("--hdrc",v==="auto"?"var(--fg)":v);
+  const rv=ringCol();if(rv==="ouro")r.style.removeProperty("--icoRing");else r.style.setProperty("--icoRing",rv==="auto"?"var(--fg)":rv);
+  document.querySelectorAll("[data-ringcol]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ringcol===rv));
+  {const d=document.getElementById("ringDot"), b=[...document.querySelectorAll("[data-ringcol]")].find(x=>x.dataset.ringcol===rv);if(d)d.style.setProperty("--c",b?b.style.getPropertyValue("--c"):rv);
+   const pk=document.getElementById("ringPick"), kn=!!b;if(pk){pk.parentElement.style.outline=kn?"":"3px solid var(--accent)";pk.parentElement.style.outlineOffset="2px";if(!kn&&/^#/.test(rv))pk.value=rv}}
   document.querySelectorAll("[data-hdrcol]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.hdrcol===v));
   {const d=document.getElementById("hdrDot"), b=[...document.querySelectorAll("[data-hdrcol]")].find(x=>x.dataset.hdrcol===v);if(d)d.style.setProperty("--c",b?b.style.getPropertyValue("--c"):v)}
   const known=[...document.querySelectorAll("[data-hdrcol]")].some(b=>b.dataset.hdrcol===v), pk=document.getElementById("hdrPick");
   if(pk){pk.parentElement.style.outline=known?"":"3px solid var(--accent)";pk.parentElement.style.outlineOffset="2px";if(!known&&/^#/.test(v))pk.value=v}}
-function setHdr(v){try{localStorage.setItem("casa-letras",v)}catch(e){}applyHdr()}
+function setHdr(v){try{if(!localStorage.getItem("casa-rebordo"))localStorage.setItem("casa-rebordo",ringCol());localStorage.setItem("casa-letras",v)}catch(e){}applyHdr()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-hdrcol]");if(b){setHdr(b.dataset.hdrcol);toast(b.getAttribute("aria-label"))}});
 document.getElementById("hdrPick").addEventListener("input",e=>setHdr(e.target.value));
+function setRing(v){try{localStorage.setItem("casa-rebordo",v)}catch(e){}applyHdr()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ringcol]");if(b){setRing(b.dataset.ringcol);toast("Rebordos: "+b.getAttribute("aria-label"))}});
+document.getElementById("ringPick").addEventListener("input",e=>setRing(e.target.value));
 applyHdr();
 /* ---------- Ler fotografia: talão de compras ou etiquetas (Despensa e Carne e Peixe) ----------
    A foto é lida no telemóvel (Tesseract) e não é guardada. Cada linha com um produto vira uma sugestão:
@@ -7201,7 +7222,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v437";
+const APPV="casa-v438";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
