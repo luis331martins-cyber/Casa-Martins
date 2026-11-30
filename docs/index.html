@@ -5635,12 +5635,19 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
   if(t.dataset.openhm){openHm=openHm===t.dataset.openhm?"":t.dataset.openhm;renderHome()}
   else if(t.dataset.edithm){editHm=t.dataset.edithm;renderHome()}
   else if(t.dataset.cancelhm){editHm="";renderHome()}
-  else if(t.dataset.delhm){const h=homes().find(x=>x.id===t.dataset.delhm);if(h&&confirm(`Apagar "${h.name}"?`)){(h.files||[]).forEach(f=>{if(fb&&houseCode)fb.delFile(houseCode,f.id).catch(()=>{})});editHm="";hmCardSync(h,true);delBill(h.id);renderHome();toast("Apagado")}}});
+  else if(t.dataset.delhm){const h=homes().find(x=>x.id===t.dataset.delhm);if(h&&confirm(`Apagar "${h.name}"?`)){(h.files||[]).forEach(f=>{if(fb&&houseCode)fb.delFile(houseCode,f.id).catch(()=>{})});editHm="";hmCardSync(h,true);if(h.accd){const m=hmAccSync({...h},true);if(m)setTimeout(()=>toast(m),700)}delBill(h.id);renderHome();toast("Apagado")}}});
 document.addEventListener("submit",e=>{const id=e.target.dataset.hmform;if(!id)return;e.preventDefault();const f=e.target;const num=y=>{y=String(y).trim();return y===""?null:parseFloat(y.replace(",","."))};
   const old=id==="new"?null:homes().find(x=>x.id===id);const h={...(old||{}),id:old?old.id:uid(),kind:"home",name:f.n.value.trim(),room:f.r.value,type:f.t.value};
   h.grp=f.g.value;delete h.parts;{const P=hmParts(f.p.value);if(P.length>1||(P.length===1&&f.p.value.trim())){h.parts=P;f.v.value=String(Math.round(P.reduce((t,x)=>t+x,0)*100)/100)}}
   for(const [k,v] of [["date",f.d.value||null],["value",num(f.v.value)],["shop",f.s.value.trim()||null],["war",+f.w.value||null],["wv",num(f.wv.value)],["wx",+f.wx.value||null],["pay",f.pay.value||null],["payc",f.payc.checked&&f.pay.value?1:null],["frn",+f.frn.value||null],["frf",+f.frn.value&&f.frf.value||null],["frp",+f.frn.value?num(f.frp.value):null],["brand",f.b.value.trim()||null],["notes",f.x.value.trim()||null]])if(v==null)delete h[k];else h[k]=v;
-  editHm="";openHm=h.id;putBill(h);const cc=hmCardSync(h);renderHome();toast(cc?`Guardado e lançado no ${cc}`:old?"Guardado":"Guardado. Toca nele para juntar a fatura.")});
+  const ab=hmAccSync(h);editHm="";openHm=h.id;putBill(h);const cc=hmCardSync(h);renderHome();toast(cc?`Guardado e lançado no ${cc}`:ab?`Guardado · ${ab}`:old?"Guardado":"Guardado. Toca nele para juntar a fatura.")});
+/* Pedido (30/11): compra da Casa paga com uma conta do banco desconta no saldo (h.accd={a: conta, v: valor já descontado}); mudar o valor, a conta ou apagar acerta a diferença */
+function hmAccSync(h,del){const prev=h.accd||null, acc=!del&&h.pay&&bills.find(b=>b.id===h.pay&&b.kind==="account"), want=acc&&!(+h.frn)?Math.round(hmVal(h)*100)/100:0;
+  const move=(id,d)=>{const a=bills.find(b=>b.id===id&&b.kind==="account");if(!a||Math.abs(d)<.005)return null;const na={...a,bal:Math.round(((+a.bal||0)+d)*100)/100,at:Date.now()};putBill(na);return`${bankLabel(a.name)} ${d<0?"−":"+"}${eur(Math.abs(d))} · saldo ${eur(na.bal)}`};
+  /* compras antigas (antes de 30/11) já estavam no saldo: só se marca, sem descontar */
+  if(!prev&&!del&&acc&&want>0&&h.date&&h.date<"2026-11-30"){h.accd={a:acc.id,v:want};return null}
+  let msg=null;if(prev&&(!acc||prev.a!==acc.id)){msg=move(prev.a,+prev.v||0);delete h.accd}
+  if(acc&&want>0){const done=prev&&prev.a===acc.id?+prev.v||0:0;msg=move(acc.id,-(want-done))||msg;h.accd={a:acc.id,v:want}}else delete h.accd;return msg}
 /* Pedido (03/11): compra da Casa paga com cartão de crédito entra nos movimentos do cartão e soma ao usado (acerta se mudar; sai se apagar) */
 function hmCardSync(h,del){let out="";cards().forEach(c=>{const had=(c.buys||[]).filter(y=>y.hm===h.id), nv=Math.round(hmVal(h)*100)/100, d=h.date||ymd(new Date()), n=h.shop||"Casa", w="🏠 "+h.name+(+h.frn?` (${h.frn}×)`:"");
   const add=!del&&h.payc&&h.pay===c.id&&isCredit(c)&&nv>0&&!(+h.frn);if(add)out=c.name;if(!had.length&&!add)return;if(add&&had.length===1&&had[0].v===nv&&had[0].d===d&&had[0].n===n&&had[0].w===w){out="";return}
@@ -7094,7 +7101,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v416";
+const APPV="casa-v417";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
