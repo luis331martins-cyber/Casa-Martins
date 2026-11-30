@@ -508,11 +508,11 @@ header.hdr #sub{grid-column:1/-1;margin:0}header.hdr #sub:empty{display:none}
 :root[data-icons="branco"] #tab-inicio .ico.ios svg.sf{fill:var(--v1)!important;filter:none}
 :root[data-icons="branco"] #tab-inicio .ico.ios svg.sf .tail{stroke:var(--v1)!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios{background:#fff!important}
-:root[data-icons="branco"][data-icobg] #tab-inicio .ico.ios,:root[data-icons="branco"][data-icobg] #tab-inicio .fold .fb .ico.ios{background:linear-gradient(180deg,color-mix(in srgb,var(--icobg) 88%,#fff),var(--icobg))!important}
+:root[data-icons="branco"][data-icobgon] #tab-inicio .ico.ios,:root[data-icons="branco"][data-icobgon] #tab-inicio .fold .fb .ico.ios{background:var(--icobg)!important;background-image:none!important}
 .tintlbl{font-size:13px;color:var(--muted);margin-top:8px}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{display:block;width:19px!important;height:19px!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--v1)!important}
-:root[data-icons="branco"][data-tint] #tab-inicio .ico.ios svg.sf{fill:var(--tint)!important}:root[data-icons="branco"][data-tint] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--tint)!important}:root[data-icons="branco"][data-tint] #tab-inicio .ico.ios svg.sf .tail{stroke:var(--tint)!important}
+:root[data-icons="branco"][data-tinton] #tab-inicio .ico.ios svg.sf{fill:var(--tint)!important}:root[data-icons="branco"][data-tinton] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--tint)!important}:root[data-icons="branco"][data-tinton] #tab-inicio .ico.ios svg.sf .tail{stroke:var(--tint)!important}
 .tintrow{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}.tintrow button{width:34px;height:34px;border-radius:50%;padding:0;border:0;background:var(--c);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.18)}.tintrow button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
 .fold .lbl{font-size:14px;font-weight:600;line-height:1.15;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.25)}
 .fold:active .fb{transform:scale(.94)}
@@ -7146,15 +7146,15 @@ const ICO_ST=["ios","branco","3d"], TINTS=["#ffffff","#d4a03a","#ff9500","#ff3b3
 function iconStyle(){try{const v=localStorage.getItem("casa-icones");return ICO_ST.includes(v)?v:"ios"}catch(e){return"ios"}}
 function iconTint(){try{return localStorage.getItem("casa-tint")||""}catch(e){return""}}
 function iconBg(){try{return localStorage.getItem("casa-icobg")||""}catch(e){return""}}
-function applyIcons(){const st=iconStyle();root.dataset.icons=st;const tn=iconTint();if(tn){root.style.setProperty("--tint",tn);root.dataset.tint=""}else delete root.dataset.tint;
-  const bg=iconBg();if(bg){root.style.setProperty("--icobg",bg);root.dataset.icobg=""}else delete root.dataset.icobg;
+function applyIcons(){const st=iconStyle();root.dataset.icons=st;const tn=iconTint();if(tn){root.style.setProperty("--tint",tn);root.dataset.tinton="1"}else delete root.dataset.tinton;
+  const bg=iconBg();if(bg){root.style.setProperty("--icobg",bg);root.dataset.icobgon="1"}else delete root.dataset.icobgon;
   const tb=document.getElementById("tintBox");if(tb)tb.hidden=st!=="branco";
   const br=document.getElementById("bgRow");if(br)br.innerHTML=ICOBGS.map(c=>`<button type="button" data-icobg="${c==="#ffffff"?"":c}" style="--c:${c}" aria-label="Fundo" aria-pressed="${(c==="#ffffff"?"":c)===bg}"></button>`).join("");
   const tr=document.getElementById("tintRow");if(tr){tr.innerHTML=`<button type="button" data-tint="" style="--c:conic-gradient(#ff3b30,#ff9500,#ffcc00,#34c759,#007aff,#af52de,#ff3b30)" aria-label="Cor de cada app" aria-pressed="${!tn}"></button>`+TINTS.map(c=>`<button type="button" data-tint="${c}" style="--c:${c}" aria-label="Cor" aria-pressed="${c===tn}"></button>`).join("")}
   document.querySelectorAll("[data-icostyle]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.icostyle===st))}
 applyIcons();
 document.addEventListener("click",e=>{const t=e.target.closest("#bgRow [data-icobg]");if(!t)return;try{if(t.dataset.icobg)localStorage.setItem("casa-icobg",t.dataset.icobg);else localStorage.removeItem("casa-icobg")}catch(err){}applyIcons();toast("Cor do fundo mudada")});
-document.addEventListener("click",e=>{const t=e.target.closest("[data-tint]");if(!t)return;try{if(t.dataset.tint)localStorage.setItem("casa-tint",t.dataset.tint);else localStorage.removeItem("casa-tint")}catch(err){}applyIcons();toast(t.dataset.tint?"Cor dos ícones mudada":"Cada ícone com a sua cor")});
+document.addEventListener("click",e=>{const t=e.target.closest("#tintRow [data-tint]");if(!t)return;try{if(t.dataset.tint)localStorage.setItem("casa-tint",t.dataset.tint);else localStorage.removeItem("casa-tint")}catch(err){}applyIcons();toast(t.dataset.tint?"Cor dos ícones mudada":"Cada ícone com a sua cor")});
 function applyAlStyle(){const st=alStyle();document.querySelectorAll("[data-alstyle]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.alstyle===st))}
 applyAlStyle();
 document.addEventListener("click",e=>{const t=e.target.closest("[data-alstyle]");if(!t)return;try{localStorage.setItem("casa-alertas",t.dataset.alstyle)}catch(err){}applyAlStyle();safe("Alertas",renderAlerts);
@@ -7186,7 +7186,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v432";
+const APPV="casa-v433";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
