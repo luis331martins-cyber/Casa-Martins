@@ -502,26 +502,15 @@ header.hdr #sub{grid-column:1/-1;margin:0}header.hdr #sub:empty{display:none}
 :root[data-icons="ios"] #tab-inicio .fold .fb .ico.i-health svg.sf{fill:#ff2d55!important}
 #tab-inicio .fold .fb .ico img.e3d{width:26px;height:26px}
 
-/* Pedido (30/11): mais estilos de ícones, como os do iPhone (iOS 18/26): Transparente (vidro), Tingido (uma só cor) e Branco */
-:root[data-icons="vidro"] #tab-inicio .ico.ios{background:rgba(255,255,255,.22)!important;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -1px 2px rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.14)!important}
-:root[data-icons="vidro"] #tab-inicio .ico.ios::before{background:linear-gradient(160deg,rgba(255,255,255,.45),rgba(255,255,255,0) 45%);box-shadow:none}
-:root[data-icons="vidro"] #tab-inicio .ico.ios svg.sf{fill:color-mix(in srgb,var(--fg) 78%,transparent)!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
-:root[data-icons="vidro"] #tab-inicio .ico.ios svg.sf .tail{stroke:color-mix(in srgb,var(--fg) 78%,transparent)!important}
-:root[data-icons="vidro"] #tab-inicio .fold .fb .ico.ios{background:rgba(255,255,255,.3)!important}
-:root[data-icons="tinto"] #tab-inicio .ico.ios{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 34%,#1c1c1e),color-mix(in srgb,var(--tint) 14%,#000))!important;box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 .5px 0 rgba(255,255,255,.15)!important}
-:root[data-icons="tinto"] #tab-inicio .ico.ios::before{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 50%);box-shadow:none}
-:root[data-icons="tinto"] #tab-inicio .ico.ios svg.sf{fill:color-mix(in srgb,var(--tint) 85%,#fff)!important;filter:none}
-:root[data-icons="tinto"] #tab-inicio .ico.ios svg.sf .tail{stroke:color-mix(in srgb,var(--tint) 85%,#fff)!important}
-:root[data-icons="tinto"] #tab-inicio .fold .fb .ico.ios{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 34%,#1c1c1e),color-mix(in srgb,var(--tint) 14%,#000))!important}
+/* Pedido (30/11): ícones Brancos (quadrado branco com o símbolo a cor; a cor pode ser a de cada app ou uma só, escolhida) */
 :root[data-icons="branco"] #tab-inicio .ico.ios{background:linear-gradient(180deg,#fff,#ececf0)!important;box-shadow:0 3px 8px rgba(0,0,0,.18)!important}
 :root[data-icons="branco"] #tab-inicio .ico.ios::before{display:none}
 :root[data-icons="branco"] #tab-inicio .ico.ios svg.sf{fill:var(--v1)!important;filter:none}
 :root[data-icons="branco"] #tab-inicio .ico.ios svg.sf .tail{stroke:var(--v1)!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios{background:#fff!important}
-:root:is([data-icons="vidro"],[data-icons="tinto"],[data-icons="branco"]) #tab-inicio .fold .fb .ico.ios svg.sf{display:block;width:19px!important;height:19px!important}
-:root[data-icons="vidro"] #tab-inicio .fold .fb .ico.ios svg.sf{fill:color-mix(in srgb,var(--fg) 78%,transparent)!important}
-:root[data-icons="tinto"] #tab-inicio .fold .fb .ico.ios svg.sf{fill:color-mix(in srgb,var(--tint) 85%,#fff)!important}
+:root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{display:block;width:19px!important;height:19px!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--v1)!important}
+:root[data-icons="branco"][data-tint] #tab-inicio .ico.ios svg.sf{fill:var(--tint)!important}:root[data-icons="branco"][data-tint] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--tint)!important}:root[data-icons="branco"][data-tint] #tab-inicio .ico.ios svg.sf .tail{stroke:var(--tint)!important}
 .tintrow{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}.tintrow button{width:34px;height:34px;border-radius:50%;padding:0;border:0;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}.tintrow button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
 .fold .lbl{font-size:14px;font-weight:600;line-height:1.15;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.25)}
 .fold:active .fb{transform:scale(.94)}
@@ -1325,10 +1314,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
       </div>
       <div class="name">Estilo dos ícones</div>
       <div class="seg" role="group" aria-label="Estilo dos ícones" style="display:grid;grid-template-columns:1fr 1fr 1fr">
-        <button type="button" data-icostyle="ios">iPhone</button><button type="button" data-icostyle="vidro">Transparente</button><button type="button" data-icostyle="tinto">Tingido</button>
-      </div>
-      <div class="seg" role="group" aria-label="Estilo dos ícones (mais)" style="display:grid;grid-template-columns:1fr 1fr;margin-top:6px">
-        <button type="button" data-icostyle="branco">Branco</button><button type="button" data-icostyle="3d">3D</button>
+        <button type="button" data-icostyle="ios">iPhone</button><button type="button" data-icostyle="branco">Branco</button><button type="button" data-icostyle="3d">3D</button>
       </div>
       <div class="tintrow" id="tintRow" hidden></div>
       <div class="name">Estilo dos alertas</div>
@@ -7153,20 +7139,20 @@ markTheme();
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tema]");if(t)setTheme(t.dataset.tema)});
 /* Estilo dos ícones do Início (cada telemóvel escolhe): iPhone (símbolo branco sobre cor sóbria, por defeito) ou 3D (imagens guardadas na app) */
 /* Pedido (30/11): "Cores" = quadrado colorido com símbolo branco também no modo escuro */
-const ICO_ST=["ios","vidro","tinto","branco","3d"], TINTS=["#e0a63a","#ff9f0a","#ff453a","#ff6fa8","#bf5af2","#5e5ce6","#0a84ff","#30d158","#8e8e93"];
+const ICO_ST=["ios","branco","3d"], TINTS=["#d4a03a","#ff9500","#ff3b30","#ff4f8b","#af52de","#5856d6","#007aff","#34c759","#636366","#1c1c1e"];
 function iconStyle(){try{const v=localStorage.getItem("casa-icones");return ICO_ST.includes(v)?v:"ios"}catch(e){return"ios"}}
-function iconTint(){try{return localStorage.getItem("casa-tint")||TINTS[0]}catch(e){return TINTS[0]}}
-function applyIcons(){const st=iconStyle();root.dataset.icons=st;root.style.setProperty("--tint",iconTint());
-  const tr=document.getElementById("tintRow");if(tr){tr.hidden=st!=="tinto";tr.innerHTML=TINTS.map(c=>`<button type="button" data-tint="${c}" style="--c:${c}" aria-label="Cor" aria-pressed="${c===iconTint()}"></button>`).join("")}
+function iconTint(){try{return localStorage.getItem("casa-tint")||""}catch(e){return""}}
+function applyIcons(){const st=iconStyle();root.dataset.icons=st;const tn=iconTint();if(tn){root.style.setProperty("--tint",tn);root.dataset.tint=""}else delete root.dataset.tint;
+  const tr=document.getElementById("tintRow");if(tr){tr.hidden=st!=="branco";tr.innerHTML=`<button type="button" data-tint="" style="--c:conic-gradient(#ff3b30,#ff9500,#ffcc00,#34c759,#007aff,#af52de,#ff3b30)" aria-label="Cor de cada app" aria-pressed="${!tn}"></button>`+TINTS.map(c=>`<button type="button" data-tint="${c}" style="--c:${c}" aria-label="Cor" aria-pressed="${c===tn}"></button>`).join("")}
   document.querySelectorAll("[data-icostyle]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.icostyle===st))}
 applyIcons();
-document.addEventListener("click",e=>{const t=e.target.closest("[data-tint]");if(!t)return;try{localStorage.setItem("casa-tint",t.dataset.tint)}catch(err){}applyIcons()});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-tint]");if(!t)return;try{if(t.dataset.tint)localStorage.setItem("casa-tint",t.dataset.tint);else localStorage.removeItem("casa-tint")}catch(err){}applyIcons();toast(t.dataset.tint?"Cor dos ícones mudada":"Cada ícone com a sua cor")});
 function applyAlStyle(){const st=alStyle();document.querySelectorAll("[data-alstyle]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.alstyle===st))}
 applyAlStyle();
 document.addEventListener("click",e=>{const t=e.target.closest("[data-alstyle]");if(!t)return;try{localStorage.setItem("casa-alertas",t.dataset.alstyle)}catch(err){}applyAlStyle();safe("Alertas",renderAlerts);
   toast({A:"Alertas em lista",B:"Alertas com ícones",C:"Alertas em quadrados"}[t.dataset.alstyle])});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-icostyle]");if(!t)return;try{localStorage.setItem("casa-icones",t.dataset.icostyle)}catch(err){}applyIcons();
-  toast({ios:"Ícones como as apps do iPhone",vidro:"Ícones transparentes",tinto:"Ícones tingidos (escolhe a cor)",branco:"Ícones brancos","3d":"Ícones 3D"}[t.dataset.icostyle])});
+  toast({ios:"Ícones como as apps do iPhone",branco:"Ícones brancos (podes escolher a cor)","3d":"Ícones 3D"}[t.dataset.icostyle])});
 document.getElementById("wallColorsBtn").addEventListener("click",()=>{const f=document.getElementById("wallColors");f.hidden=!f.hidden});
 document.getElementById("wallColors").addEventListener("submit",e=>{e.preventDefault();
   const a=document.getElementById("wallA").value, b=document.getElementById("wallB").value;
@@ -7192,7 +7178,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v430";
+const APPV="casa-v431";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
