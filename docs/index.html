@@ -512,6 +512,11 @@ header.hdr #sub{grid-column:1/-1;margin:0}header.hdr #sub:empty{display:none}
 /* Pedido (30/11): também no estilo iPhone, escolher a cor do fundo (mantém o brilho do iPhone) e dos símbolos */
 :root:root[data-icons="ios"][data-icobgon] #tab-inicio .ico.ios,:root:root[data-icons="ios"][data-icobgon] #tab-inicio .fold .fb .ico.ios{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(0,0,0,.16)),var(--icobg)!important}
 .tintlbl{font-size:13px;color:var(--muted);margin-top:8px}
+/* Pedido (30/11): escolhas de cor fechadas; abrem ao tocar */
+.cpick{margin-top:8px}.cpick>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;cursor:pointer;font-size:15px}.cpick>summary::-webkit-details-marker{display:none}
+.cpick>summary::after{content:"›";font-size:22px;line-height:1;color:var(--muted);transition:transform .2s}.cpick[open]>summary::after{transform:rotate(90deg)}
+.cpick>summary span{flex:1}.cpick.big>summary{font-size:1.2rem;font-weight:400}.cpick .hdrcols{margin:4px 0 8px}
+.cdot{width:26px;height:26px;border-radius:50%;background:var(--c,#fff);box-shadow:inset 0 0 0 1.5px rgba(127,127,127,.35);flex:none}
 :root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf{fill:color-mix(in srgb,var(--v1) 70%,#fff)!important}:root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf .tail{stroke:color-mix(in srgb,var(--v1) 70%,#fff)!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{display:block;width:19px!important;height:19px!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--v1)!important}
@@ -1321,7 +1326,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
       <div class="seg" role="group" aria-label="Estilo dos ícones" style="display:grid;grid-template-columns:1fr 1fr 1fr">
         <button type="button" data-icostyle="ios">iPhone</button><button type="button" data-icostyle="branco">Branco</button><button type="button" data-icostyle="3d">3D</button>
       </div>
-      <div id="tintBox" hidden><div class="tintlbl">Cor do fundo</div><div class="tintrow" id="bgRow"></div><div class="tintlbl">Cor dos símbolos</div><div class="tintrow" id="tintRow"></div></div>
+      <div id="tintBox" hidden><details class="cpick"><summary><span>Cor do fundo</span><i class="cdot" id="bgDot"></i></summary><div class="tintrow" id="bgRow"></div></details><details class="cpick"><summary><span>Cor dos símbolos</span><i class="cdot" id="tintDot"></i></summary><div class="tintrow" id="tintRow"></div></details></div>
       <div class="name">Estilo dos alertas</div>
       <div class="seg" role="group" aria-label="Estilo dos alertas" style="display:grid;grid-template-columns:1fr 1fr 1fr">
         <button type="button" data-alstyle="A">Lista</button><button type="button" data-alstyle="B">Com ícones</button><button type="button" data-alstyle="C">Quadrados</button>
@@ -1329,7 +1334,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
       <div class="name">Letra da data, saudação e hora</div>
       <div class="hfonts" id="hdrFonts" role="group" aria-label="Letra do Início"></div>
       <div class="seg" role="group" aria-label="Onde usar a letra" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" data-hfwhere="hdr">Só no Início</button><button type="button" data-hfwhere="all">Início e títulos</button></div>
-      <div class="name">Cor das letras e dos rebordos do Início</div>
+      <details class="cpick big"><summary><span>Cor das letras e dos rebordos do Início</span><i class="cdot" id="hdrDot"></i></summary>
       <div class="hdrcols" role="group" aria-label="Cor das letras do Início">
         <button type="button" data-hdrcol="ouro" style="--c:linear-gradient(135deg,#f5dc95,#b8892f)" aria-label="Dourado"></button>
         <button type="button" data-hdrcol="auto" style="--c:linear-gradient(135deg,#fff 50%,#1c1c1e 50%)" aria-label="Branco ou preto, conforme o tema"></button>
@@ -1341,7 +1346,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
         <button type="button" data-hdrcol="#0a84ff" style="--c:#0a84ff" aria-label="Azul"></button>
         <button type="button" data-hdrcol="#bf5af2" style="--c:#bf5af2" aria-label="Roxo"></button>
         <label aria-label="Outra cor"><input type="color" id="hdrPick" value="#e7c46e"></label>
-      </div>
+      </div></details>
       <div class="name">Início</div>
       <div class="seg" role="group" aria-label="Organização do Início" style="display:grid;grid-template-columns:repeat(4,1fr)">
         <button type="button" data-homelay="gaveta">Gaveta</button><button type="button" data-homelay="lista">Em lista</button><button type="button" data-homelay="pastas">Em pastas</button><button type="button" data-homelay="tudo">Tudo à vista</button>
@@ -7030,8 +7035,9 @@ function hdrCol(){try{return localStorage.getItem("casa-letras")||"ouro"}catch(e
 function applyHdr(){const v=hdrCol(), r=document.documentElement;
   /* as letras e os rebordos dos ícones mudam juntos */
   if(v==="ouro"){r.style.removeProperty("--hdrc");r.style.removeProperty("--icoRing")}
-  else{r.style.setProperty("--hdrc",v==="auto"?"var(--fg)":v);r.style.setProperty("--icoRing",v==="auto"?"color-mix(in srgb,var(--fg) 40%,transparent)":v)}
+  else{r.style.setProperty("--hdrc",v==="auto"?"var(--fg)":v);r.style.setProperty("--icoRing",v==="auto"?"var(--fg)":v)}
   document.querySelectorAll("[data-hdrcol]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.hdrcol===v));
+  {const d=document.getElementById("hdrDot"), b=[...document.querySelectorAll("[data-hdrcol]")].find(x=>x.dataset.hdrcol===v);if(d)d.style.setProperty("--c",b?b.style.getPropertyValue("--c"):v)}
   const known=[...document.querySelectorAll("[data-hdrcol]")].some(b=>b.dataset.hdrcol===v), pk=document.getElementById("hdrPick");
   if(pk){pk.parentElement.style.outline=known?"":"3px solid var(--accent)";pk.parentElement.style.outlineOffset="2px";if(!known&&/^#/.test(v))pk.value=v}}
 function setHdr(v){try{localStorage.setItem("casa-letras",v)}catch(e){}applyHdr()}
@@ -7153,6 +7159,8 @@ function applyIcons(){const st=iconStyle();root.dataset.icons=st;const tn=iconTi
   const bg=iconBg();if(bg){root.style.setProperty("--icobg",bg);root.dataset.icobgon="1"}else delete root.dataset.icobgon;
   const tb=document.getElementById("tintBox");if(tb)tb.hidden=st==="3d";
   const br=document.getElementById("bgRow");if(br)br.innerHTML=ICOBGS.filter(c=>!(st==="branco"&&c==="#ffffff")).map(c=>`<button type="button" data-icobg="${c}" style="--c:${c||(st==="branco"?"#ffffff":"conic-gradient(#ff3b30,#ff9500,#ffcc00,#34c759,#007aff,#af52de,#ff3b30)")}" aria-label="${c?"Fundo":st==="branco"?"Branco":"Cor de cada app"}" aria-pressed="${c===bg}"></button>`).join("");
+  const RB="conic-gradient(#ff3b30,#ff9500,#ffcc00,#34c759,#007aff,#af52de,#ff3b30)", bd=document.getElementById("bgDot"), td=document.getElementById("tintDot");
+  if(bd)bd.style.setProperty("--c",bg||(st==="branco"?"#ffffff":RB));if(td)td.style.setProperty("--c",tn||RB);
   const tr=document.getElementById("tintRow");if(tr){tr.innerHTML=`<button type="button" data-tint="" style="--c:conic-gradient(#ff3b30,#ff9500,#ffcc00,#34c759,#007aff,#af52de,#ff3b30)" aria-label="Cor de cada app" aria-pressed="${!tn}"></button>`+TINTS.map(c=>`<button type="button" data-tint="${c}" style="--c:${c}" aria-label="Cor" aria-pressed="${c===tn}"></button>`).join("")}
   document.querySelectorAll("[data-icostyle]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.icostyle===st))}
 applyIcons();
@@ -7189,7 +7197,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v435";
+const APPV="casa-v436";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
