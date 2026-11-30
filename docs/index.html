@@ -512,7 +512,7 @@ header.hdr #sub{grid-column:1/-1;margin:0}header.hdr #sub:empty{display:none}
 /* Pedido (30/11): também no estilo iPhone, escolher a cor do fundo (mantém o brilho do iPhone) e dos símbolos */
 :root:root[data-icons="ios"][data-icobgon] #tab-inicio .ico.ios,:root:root[data-icons="ios"][data-icobgon] #tab-inicio .fold .fb .ico.ios{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(0,0,0,.16)),var(--icobg)!important}
 .tintlbl{font-size:13px;color:var(--muted);margin-top:8px}
-:root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf{fill:#fff!important}:root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf .tail{stroke:#fff!important}
+:root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf{fill:color-mix(in srgb,var(--v1) 70%,#fff)!important}:root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf .tail{stroke:color-mix(in srgb,var(--v1) 70%,#fff)!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{display:block;width:19px!important;height:19px!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--v1)!important}
 :root:root:is([data-icons="ios"],[data-icons="branco"])[data-tinton] #tab-inicio .ico.ios svg.sf{fill:var(--tint)!important}:root:root:is([data-icons="ios"],[data-icons="branco"])[data-tinton] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--tint)!important}:root:root:is([data-icons="ios"],[data-icons="branco"])[data-tinton] #tab-inicio .ico.ios svg.sf .tail{stroke:var(--tint)!important}
@@ -7189,7 +7189,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v434";
+const APPV="casa-v435";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
