@@ -3305,7 +3305,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
     const pv=new Date(viewY,viewM-1,1), pvN=pv.toLocaleDateString("pt-PT",{month:"long"}), pvD=lastBizDay(pv.getFullYear(),pv.getMonth()).getDate();
     let meta=(g?`<span class="ok">Recebida</span>${askInc(b)?` · entrou a ${pvD} de ${pvN}`:""}`:(b.day?"Dia "+b.day:askInc(b)?`Entra a ${pvD} de ${pvN} (último dia útil)`:"Sem dia fixo"))+(b.dd&&!g?" · automática":"")+only;
     /* Pedido (30/11): descontos feitos pela entidade antes de o ordenado entrar (pensão de alimentos e outros) — só registo, não mexe no saldo */
-    {const D=(b.desc||{})[k];if(D&&(+D.pa||+D.ou))meta+=`<br><span style="color:var(--warn)">Descontado pela entidade: ${[+D.pa?`pensão de alimentos ${eur(+D.pa)}`:"",+D.ou?`${esc(D.on||"outro")} ${eur(+D.ou)}`:""].filter(Boolean).join(" · ")}</span> <span class="loanlink" data-descask="${b.id}|${k}" role="button">✎</span>`;
+    {const D=descOf(b,k);if(D&&(+D.pa||+D.ou))meta+=`<br><span style="color:var(--warn)">Descontado pela entidade: ${[+D.pa?`pensão de alimentos ${eur(+D.pa)}`:"",+D.ou?`${esc(D.on||"outro")} ${eur(+D.ou)}`:""].filter(Boolean).join(" · ")}</span> <span class="loanlink" data-descask="${b.id}|${k}" role="button">✎</span>`;
      else if(!isCaixa(b)&&(/ordenado|vencimento|sal[aá]rio/i.test(b.name||"")||b.desc))meta+=` · <span class="loanlink" data-descask="${b.id}|${k}" role="button">＋ descontos no ordenado</span>`}
     const cx=isCaixa(b)&&b.caixa&&b.caixa[k];
     /* Caixa: total e empresa escrevem-se aqui mesmo (apagar os dois tira o valor); aparecem também os meses com dinheiro por levantar */
@@ -6838,18 +6838,19 @@ function renderIncAsk(){const box=document.getElementById("incAskBox");if(!box)r
       :`<form class="askrow" data-incask="${b.id}|${k}" autocomplete="off"><span class="n">${esc(b.name)}<small>${mn}${b.day?" · dia "+b.day:""}</small></span>
         <input name="v" type="text" inputmode="decimal" placeholder="${val(monthAmt(b,askInc(b)?nextK(k):k))}" aria-label="Valor de ${esc(b.name)}">
         ${incAccSel(b)}<button type="submit" class="btn">✓</button><button type="button" class="btn ghost" data-incsame="${b.id}|${k}">Igual</button></form>`).join("")}
-/* Pedido (30/11): descontos no ordenado (b.desc[mês]={pa: pensão de alimentos, ou: outro, on: o que é}) */
+/* Pedido (30/11): descontos no ordenado (b.desc[mês]={pa: pensão de alimentos, ou: outro, on: o que é}) — repetem todos os meses até mudares */
+const descOf=(b,k)=>{const d=b.desc||{};if(d[k])return d[k];const m=Object.keys(d).filter(x=>x<k).sort().pop();return m?d[m]:null};
 document.addEventListener("click",e=>{const t=e.target.closest("[data-descask]");if(!t)return;e.preventDefault();e.stopPropagation();const [id,k]=t.dataset.descask.split("|"), b=bills.find(x=>x.id===id);if(!b)return;
-  const D=(b.desc||{})[k]||{}, last=Object.keys(b.desc||{}).filter(m=>m<k).sort().pop(), L=last?b.desc[last]:{}, vv=v=>+v?(Math.round(+v*100)/100).toFixed(2).replace(".",","):"";
-  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">✂️ Descontos no ${esc(b.name)}</div><div class="rdm">${esc(mFull(k))} · o que a entidade descontou antes de o dinheiro entrar. É só para registo: não mexe no saldo (o valor que entrou já vem descontado).</div>
+  const D=descOf(b,k)||{}, L={}, vv=v=>+v?(Math.round(+v*100)/100).toFixed(2).replace(".",","):"";
+  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">✂️ Descontos no ${esc(b.name)}</div><div class="rdm">${esc(mFull(k))} · o que a entidade descontou antes de o dinheiro entrar. É só para registo: não mexe no saldo (o valor que entrou já vem descontado). Repete-se todos os meses até mudares.</div>
     <label class="f">Pensão de alimentos (€)<input id="dsPa" type="text" inputmode="decimal" placeholder="${vv(L.pa)||"0,00"}" value="${vv(D.pa)}"></label>
     <label class="f">Outro desconto (€)<input id="dsOu" type="text" inputmode="decimal" placeholder="0,00" value="${vv(D.ou)}"></label>
-    <label class="f">O que é o outro desconto<input id="dsOn" type="text" placeholder="ex.: a esclarecer com a advogada" value="${esc(D.on||"")}"></label>
-    <button type="button" class="btn" data-ds="ok">Guardar</button>${D.pa||D.ou?`<button type="button" class="btn ghost" data-ds="del" style="color:var(--bad)">Tirar os descontos deste mês</button>`:""}<button type="button" class="btn ghost" data-ds="x">Cancelar</button></div>`;
+    <label class="f">O que é o outro desconto<input id="dsOn" type="text" placeholder="ex.: dívida antiga" value="${esc(D.on||"")}"></label>
+    <button type="button" class="btn" data-ds="ok">Guardar</button>${D.pa||D.ou?`<button type="button" class="btn ghost" data-ds="del" style="color:var(--bad)">Deixou de descontar (a partir deste mês)</button>`:""}<button type="button" class="btn ghost" data-ds="x">Cancelar</button></div>`;
   o.addEventListener("click",ev=>{const q=ev.target.closest("[data-ds]");if(ev.target!==o&&!q)return;const a=q?q.dataset.ds:"x";if(a==="x"){o.remove();return}
-    const desc={...(b.desc||{})};if(a==="del")delete desc[k];else{const pa=numIn(o.querySelector("#dsPa").value), ou=numIn(o.querySelector("#dsOu").value), on=o.querySelector("#dsOn").value.trim();
+    const desc={...(b.desc||{})};Object.keys(desc).forEach(m=>{if(m>k)delete desc[m]});if(a==="del")desc[k]={};else{const pa=numIn(o.querySelector("#dsPa").value), ou=numIn(o.querySelector("#dsOu").value), on=o.querySelector("#dsOn").value.trim();
       if(!(pa>0)&&!(ou>0)){toast("Escreve pelo menos um valor");return}desc[k]={...(pa>0?{pa:Math.round(pa*100)/100}:{}),...(ou>0?{ou:Math.round(ou*100)/100}:{}),...(on?{on}:{})}}
-    o.remove();const n={...b,desc};if(!Object.keys(desc).length)delete n.desc;putBill(n);toast(a==="del"?"Descontos tirados":"Descontos registados ✓")});
+    o.remove();const n={...b,desc};if(!Object.keys(desc).some(m=>desc[m].pa||desc[m].ou))delete n.desc;putBill(n);toast(a==="del"?"Descontos parados a partir deste mês":"Descontos registados ✓ (todos os meses)")});
   document.body.appendChild(o);setTimeout(()=>o.querySelector("#dsPa").focus(),50)},true);
 /* Pedido (30/11): em que banco entrou (o saldo desse banco sobe ao confirmar) */
 function incAccSel(b){const A=accounts();if(!A.length)return"";const def=b.acc||((A.find(a=>/cgd|caixa/i.test(a.name))||A[0]).id);
@@ -7140,7 +7141,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v423";
+const APPV="casa-v424";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
