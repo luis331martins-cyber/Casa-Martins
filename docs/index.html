@@ -5360,7 +5360,7 @@ function xgPaySync(n,del){const val=del?0:Math.round((+n.v||0)*100)/100, acc=!de
   const move=(id,d)=>{const a=bills.find(b=>b.id===id&&b.kind==="account");if(!a||Math.abs(d)<.005)return null;const na={...a,bal:Math.round(((+a.bal||0)+d)*100)/100,at:Date.now()};putBill(na);return`${bankLabel(a.name)} ${d<0?"−":"+"}${eur(Math.abs(d))} · saldo ${eur(na.bal)}`};
   if(prev&&(!acc||prev.a!==acc.id)){msg=move(prev.a,+prev.v||0);delete n.accd}
   if(acc&&val>0){const done=prev&&prev.a===acc.id?+prev.v||0:0;msg=move(acc.id,-(val-done))||msg;n.accd={a:acc.id,v:val}}else delete n.accd;
-  cards().forEach(c=>{const had=(c.buys||[]).filter(y=>y.xg===n.id), add=!del&&n.pay===c.id&&isCredit(c)&&val>0;if(!had.length&&!add)return;if(add&&had.length===1&&had[0].v===val)return;
+  cards().forEach(c=>{const had=(c.buys||[]).filter(y=>y.xg===n.id), add=!del&&n.pay===c.id&&isCredit(c)&&val>0;if(!had.length&&!add)return;if(add&&had.length===1&&had[0].v===val&&had[0].d===(n.okd||had[0].d))return;
     let buys=(c.buys||[]).filter(y=>y.xg!==n.id), used=c.used!=null?(+c.used||0)-had.reduce((t,y)=>t+(+y.v||0),0):null;
     if(add){buys=[...buys,{id:uid(),v:val,d:n.okd||ymd(new Date()),n:"Natal",w:"🎁 "+n.t,xg:n.id}].sort((a,b)=>a.d.localeCompare(b.d)).slice(-80);used=(used||0)+val;msg=`lançado no ${c.name}`}
     putBill({...c,buys,...(used!=null?{used:Math.max(0,Math.round(used*100)/100),usedAt:Date.now()}:{})})});return msg}
@@ -5368,12 +5368,13 @@ function xgVal(id,gid,iid,ask){const x=evtById(id), g=x&&(x.gl||[]).find(y=>y.id
   const o=document.createElement("div");o.className="rdovl";
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">${ask?"🎁 Comprado!":"🎁 Valor do presente"}</div><div class="rdm">${esc(i.t)} · para ${esc(g.p)}</div>
     <label class="f">Quanto custou<span style="display:flex;align-items:center;gap:8px"><input id="xgvV" type="text" inputmode="decimal" placeholder="0,00" value="${+i.v?(+i.v).toFixed(2).replace(".",","):""}" style="flex:1;min-width:0;font-size:22px;font-weight:700;text-align:right"><b style="font-size:22px">€</b></span></label>
+    <label class="f">Dia da compra<input id="xgvD" type="date" value="${esc(i.okd||ymd(new Date()))}"></label>
     <label class="f">Pago com<select id="xgvP"><option value="">— (não mexer no banco)</option>${accounts().map(a=>`<option value="${a.id}"${i.pay===a.id?" selected":""}>🏦 ${esc(bankLabel(a.name))}</option>`).join("")}${cards().filter(isCredit).map(c=>`<option value="${c.id}"${i.pay===c.id?" selected":""}>💳 ${esc(c.name)}</option>`).join("")}</select></label>
     <button type="button" class="btn" data-xgvq="ok">Guardar</button>${+i.v?`<button type="button" class="btn ghost" data-xgvq="del" style="color:var(--bad)">Tirar o valor</button>`:""}<button type="button" class="btn ghost" data-xgvq="x">${ask?"Ponho depois":"Cancelar"}</button></div>`;
-  let pm=null;const set=(v,pay)=>xgPut(id,G=>G.map(y=>y.id===gid?{...y,ideas:y.ideas.map(z=>{if(z.id!==iid)return z;const n={...z};if(v>0)n.v=Math.round(v*100)/100;else delete n.v;if(pay)n.pay=pay;else delete n.pay;pm=xgPaySync(n,!(v>0));return n})}:y));
+  let pm=null;const set=(v,pay,dd)=>xgPut(id,G=>G.map(y=>y.id===gid?{...y,ideas:y.ideas.map(z=>{if(z.id!==iid)return z;const n={...z};if(v>0)n.v=Math.round(v*100)/100;else delete n.v;if(pay)n.pay=pay;else delete n.pay;if(dd)n.okd=dd;pm=xgPaySync(n,!(v>0));return n})}:y));
   o.addEventListener("click",ev=>{const q=ev.target.closest("[data-xgvq]");if(ev.target!==o&&!q)return;const a=q?q.dataset.xgvq:"x";
     if(a==="x"){o.remove();if(ask)toast("🎁 Comprado ✓");return}if(a==="del"){o.remove();set(0,"");toast("Valor tirado");return}
-    const v=numIn(o.querySelector("#xgvV").value);if(!(v>0)){toast("Escreve o valor");return}o.remove();set(v,o.querySelector("#xgvP").value);toast(`${i.t}: ${eur(v)}${pm?` · ${pm}`:""}`)});
+    const v=numIn(o.querySelector("#xgvV").value);if(!(v>0)){toast("Escreve o valor");return}o.remove();set(v,o.querySelector("#xgvP").value,o.querySelector("#xgvD").value);toast(`${i.t}: ${eur(v)}${pm?` · ${pm}`:""}`)});
   o.querySelector("#xgvV").addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();o.querySelector('[data-xgvq="ok"]').click()}});
   o.querySelector("#xgvV").addEventListener("blur",ev=>{const v=numIn(ev.target.value);if(v>0)ev.target.value=v.toFixed(2).replace(".",",")});
   document.body.appendChild(o);setTimeout(()=>{const n=o.querySelector("#xgvV");n.focus();n.select()},50)}
@@ -7123,7 +7124,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v420";
+const APPV="casa-v421";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
