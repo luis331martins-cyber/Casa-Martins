@@ -509,10 +509,13 @@ header.hdr #sub{grid-column:1/-1;margin:0}header.hdr #sub:empty{display:none}
 :root[data-icons="branco"] #tab-inicio .ico.ios svg.sf .tail{stroke:var(--v1)!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios{background:#fff!important}
 :root[data-icons="branco"][data-icobgon] #tab-inicio .ico.ios,:root[data-icons="branco"][data-icobgon] #tab-inicio .fold .fb .ico.ios{background:var(--icobg)!important;background-image:none!important}
+/* Pedido (30/11): também no estilo iPhone, escolher a cor do fundo (mantém o brilho do iPhone) e dos símbolos */
+:root:root[data-icons="ios"][data-icobgon] #tab-inicio .ico.ios,:root:root[data-icons="ios"][data-icobgon] #tab-inicio .fold .fb .ico.ios{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(0,0,0,.16)),var(--icobg)!important}
 .tintlbl{font-size:13px;color:var(--muted);margin-top:8px}
+:root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf{fill:#fff!important}:root:root[data-icons="ios"][data-icobgon]:not([data-tinton]) #tab-inicio .ico.ios svg.sf .tail{stroke:#fff!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{display:block;width:19px!important;height:19px!important}
 :root[data-icons="branco"] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--v1)!important}
-:root[data-icons="branco"][data-tinton] #tab-inicio .ico.ios svg.sf{fill:var(--tint)!important}:root[data-icons="branco"][data-tinton] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--tint)!important}:root[data-icons="branco"][data-tinton] #tab-inicio .ico.ios svg.sf .tail{stroke:var(--tint)!important}
+:root:root:is([data-icons="ios"],[data-icons="branco"])[data-tinton] #tab-inicio .ico.ios svg.sf{fill:var(--tint)!important}:root:root:is([data-icons="ios"],[data-icons="branco"])[data-tinton] #tab-inicio .fold .fb .ico.ios svg.sf{fill:var(--tint)!important}:root:root:is([data-icons="ios"],[data-icons="branco"])[data-tinton] #tab-inicio .ico.ios svg.sf .tail{stroke:var(--tint)!important}
 .tintrow{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}.tintrow button{width:34px;height:34px;border-radius:50%;padding:0;border:0;background:var(--c);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.18)}.tintrow button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
 .fold .lbl{font-size:14px;font-weight:600;line-height:1.15;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.25)}
 .fold:active .fb{transform:scale(.94)}
@@ -7142,14 +7145,14 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-tema]");if
 /* Estilo dos ícones do Início (cada telemóvel escolhe): iPhone (símbolo branco sobre cor sóbria, por defeito) ou 3D (imagens guardadas na app) */
 /* Pedido (30/11): "Cores" = quadrado colorido com símbolo branco também no modo escuro */
 const ICO_ST=["ios","branco","3d"], TINTS=["#ffffff","#d4a03a","#ff9500","#ff3b30","#ff4f8b","#af52de","#5856d6","#007aff","#34c759","#636366","#1c1c1e"],
-  ICOBGS=["#ffffff","#f5ecd9","#fde2e4","#e3f0ff","#e6f6ea","#ece6fb","#e5e5ea","#d4a03a","#1f3a68","#1e4d33","#6b2140","#2c2c2e","#000000"];
+  ICOBGS=["","#ffffff","#f5ecd9","#fde2e4","#e3f0ff","#e6f6ea","#ece6fb","#e5e5ea","#d4a03a","#ff9500","#ff3b30","#ff2d55","#af52de","#5856d6","#007aff","#30b0c7","#34c759","#1f3a68","#1e4d33","#6b2140","#2c2c2e","#000000"];
 function iconStyle(){try{const v=localStorage.getItem("casa-icones");return ICO_ST.includes(v)?v:"ios"}catch(e){return"ios"}}
 function iconTint(){try{return localStorage.getItem("casa-tint")||""}catch(e){return""}}
 function iconBg(){try{return localStorage.getItem("casa-icobg")||""}catch(e){return""}}
 function applyIcons(){const st=iconStyle();root.dataset.icons=st;const tn=iconTint();if(tn){root.style.setProperty("--tint",tn);root.dataset.tinton="1"}else delete root.dataset.tinton;
   const bg=iconBg();if(bg){root.style.setProperty("--icobg",bg);root.dataset.icobgon="1"}else delete root.dataset.icobgon;
-  const tb=document.getElementById("tintBox");if(tb)tb.hidden=st!=="branco";
-  const br=document.getElementById("bgRow");if(br)br.innerHTML=ICOBGS.map(c=>`<button type="button" data-icobg="${c==="#ffffff"?"":c}" style="--c:${c}" aria-label="Fundo" aria-pressed="${(c==="#ffffff"?"":c)===bg}"></button>`).join("");
+  const tb=document.getElementById("tintBox");if(tb)tb.hidden=st==="3d";
+  const br=document.getElementById("bgRow");if(br)br.innerHTML=ICOBGS.filter(c=>!(st==="branco"&&c==="#ffffff")).map(c=>`<button type="button" data-icobg="${c}" style="--c:${c||(st==="branco"?"#ffffff":"conic-gradient(#ff3b30,#ff9500,#ffcc00,#34c759,#007aff,#af52de,#ff3b30)")}" aria-label="${c?"Fundo":st==="branco"?"Branco":"Cor de cada app"}" aria-pressed="${c===bg}"></button>`).join("");
   const tr=document.getElementById("tintRow");if(tr){tr.innerHTML=`<button type="button" data-tint="" style="--c:conic-gradient(#ff3b30,#ff9500,#ffcc00,#34c759,#007aff,#af52de,#ff3b30)" aria-label="Cor de cada app" aria-pressed="${!tn}"></button>`+TINTS.map(c=>`<button type="button" data-tint="${c}" style="--c:${c}" aria-label="Cor" aria-pressed="${c===tn}"></button>`).join("")}
   document.querySelectorAll("[data-icostyle]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.icostyle===st))}
 applyIcons();
@@ -7186,7 +7189,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v433";
+const APPV="casa-v434";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
