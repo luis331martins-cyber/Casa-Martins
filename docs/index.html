@@ -3293,9 +3293,13 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
       <button class="back" type="button" data-editbill="${b.id}" style="align-self:flex-start;font-weight:500">Editar ${esc(b.name)}</button>`:""}
     </div>`}).join("");{const cb=document.getElementById("cardSpBox");if(cb)cb.innerHTML=cardSpendBox(k)}
   /* Pedido (30/11): compras da Casa pagas com uma conta do banco aparecem nos Gastos do mês (já saíram do saldo) */
-  {const hb=document.getElementById("hmSpBox");if(hb){const H=hmMonth(k), tot=H.reduce((t,h)=>t+(+h.accd.v||0),0);
-    hb.innerHTML=H.length?`<div class="budget"><div class="head"><span class="bic" style="font-size:22px;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,#ff9500 16%,transparent);flex:none">🏠</span><span class="bt" style="flex:1;min-width:0"><div class="name">Compras da Casa</div><div class="meta">${H.length} compra${H.length===1?"":"s"} · já saiu do banco</div></span><div class="amt">${eur(tot)}</div></div>
-      ${H.map(h=>`<button type="button" class="spend" data-go="casa" style="width:100%"><span class="t">${h.date?fmtD(h.date).replace(/ \d{4}$/,""):""}</span><span>${esc(h.name)}${h.shop?` <span style="color:var(--muted)">· ${esc(h.shop)}</span>`:""} <small style="color:var(--muted)">· ${esc(bankLabel((bills.find(b=>b.id===h.accd.a)||{}).name||""))}</small></span><b>${eur(+h.accd.v)}</b></button>`).join("")}</div>`:""}}
+  /* Pedido (30/11): Compras da Casa e Presentes de Natal nos Gastos, a abrir e fechar como os outros (toca no nome) */
+  {const hb=document.getElementById("hmSpBox");if(hb){const H=hmMonth(k), tot=H.reduce((t,h)=>t+(+h.accd.v||0),0), G=xgMonth(k), gt=G.reduce((t,g)=>t+g.v,0);
+    const box=(id,ic,bg,name,meta,amt,rows)=>{const op=openBud===id;return`<div class="budget"><div class="head"><button type="button" class="bname wi" data-openbud="${id}" aria-expanded="${op}"><span class="bic" style="font-size:22px;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:${bg};flex:none">${ic}</span><span class="bt"><div class="name">${name}</div><div class="meta">${meta}</div></span></button><div class="amt">${eur(amt)}</div></div>${op?rows:""}</div>`};
+    hb.innerHTML=(H.length?box("hmsp","🏠","color-mix(in srgb,#ff9500 16%,transparent)","Compras da Casa",`${H.length} compra${H.length===1?"":"s"} · já saiu do banco`,tot,
+        H.map(h=>`<button type="button" class="spend" data-go="casa" style="width:100%"><span class="t">${h.date?fmtD(h.date).replace(/ \d{4}$/,""):""}</span><span>${esc(h.name)}${h.shop?` <span style="color:var(--muted)">· ${esc(h.shop)}</span>`:""} <small style="color:var(--muted)">· ${esc(bankLabel((bills.find(b=>b.id===h.accd.a)||{}).name||""))}</small></span><b>${eur(+h.accd.v)}</b></button>`).join("")):"")
+      +(G.length?box("xgsp","🎁","color-mix(in srgb,#d7263d 14%,transparent)","Presentes de Natal",`${G.length} presente${G.length===1?"":"s"} comprado${G.length===1?"":"s"}`,gt,
+        G.map(g=>`<button type="button" class="spend" data-go="eventos" style="width:100%"><span class="t">${g.d?fmtD(g.d).replace(/ \d{4}$/,""):""}</span><span>${esc(g.t)} <span style="color:var(--muted)">· ${esc(g.p)}</span></span><b>${eur(g.v)}</b></button>`).join("")):"")}}
   const incRow=b=>{if(b.id===editBill)return editRow(b,"Receita");
     const g=isPaid(b,k), only=b.amounts&&b.amounts[k]!=null?` · só em ${mName}`:"";
     const pv=new Date(viewY,viewM-1,1), pvN=pv.toLocaleDateString("pt-PT",{month:"long"}), pvD=lastBizDay(pv.getFullYear(),pv.getMonth()).getDate();
@@ -3369,7 +3373,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
     document.getElementById("ctiles").innerHTML=tile("pagar","euro","#ff6b5e","#c4231b","A pagar",e0(sum(uB)),uB.length?`${uB.length} por pagar`:"tudo pago ✓",late)+
       /* Receitas: tudo o que entra no mês (recebido + por receber + acerto) */
       tile("receitas","cash","#4cd964","#1e8f3a","Receitas",e0(sum(inc)+acL.reduce((t,x)=>t+Math.max(0,x.tot),0)),(()=>{const fl=sum(uI)+acL.filter(x=>!x.dn).reduce((t,x)=>t+Math.max(0,x.tot),0);return fl>0.004?`falta receber ${e0(fl)}`:"tudo recebido ✓"})(),0)+
-      tile("gastos","cart","#4aa3ff","#0a5bc4","Gastos",e0(buds.reduce((t,b)=>t+spentOf(b,k),0)+hmMonth(k).reduce((t,h)=>t+(+h.accd.v||0),0)),buds.length?(buds.some(b=>monthAmt(b,k)>0)?`ainda podes ${e0(bLeft)}`:"gasto este mês"):"sem gastos do mês",0)+
+      tile("gastos","cart","#4aa3ff","#0a5bc4","Gastos",e0(buds.reduce((t,b)=>t+spentOf(b,k),0)+hmMonth(k).reduce((t,h)=>t+(+h.accd.v||0),0)+xgMonth(k).reduce((t,g)=>t+g.v,0)),buds.length?(buds.some(b=>monthAmt(b,k)>0)?`ainda podes ${e0(bLeft)}`:"gasto este mês"):"sem gastos do mês",0)+
       (cards().some(isCredit)?(()=>{const G=cardSpendGroups(k,true), x=cardSpendSum(k), one=G.length===1, g=G[0];
         const sub=one?`fecha ${dShort(g.close)}${g.debit?` · débito ${dShort(g.debit)}`:""}`:G.map(g=>`${esc(g.c.name.split(" ")[0])} ${e0(g.tot)} · ${dShort(g.close)}`).join("<br>");
         return tile("cartao","card","#a78bfa","#5b3fd6",one?`Cartão ${esc(g.c.name)}`:"Cartões",e0(x.tot),sub,0)})():"");
@@ -5365,7 +5369,7 @@ function xgVal(id,gid,iid,ask){const x=evtById(id), g=x&&(x.gl||[]).find(y=>y.id
   document.body.appendChild(o);setTimeout(()=>{const n=o.querySelector("#xgvV");n.focus();n.select()},50)}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-xgok],[data-xgdel],[data-xgcopy],[data-xgv]");if(!t)return;const ds=t.dataset;
   if(ds.xgv){e.preventDefault();e.stopPropagation();const [id,gid,iid]=ds.xgv.split("|");xgVal(id,gid,iid);return}
-  if(ds.xgok){const [id,gid,iid]=ds.xgok.split("|");xgPut(id,G=>G.map(g=>g.id===gid?{...g,ideas:g.ideas.map(i=>i.id===iid?{...i,ok:t.checked}:i)}:g));
+  if(ds.xgok){const [id,gid,iid]=ds.xgok.split("|");xgPut(id,G=>G.map(g=>g.id===gid?{...g,ideas:g.ideas.map(i=>{if(i.id!==iid)return i;const n={...i,ok:t.checked};if(t.checked)n.okd=ymd(new Date());else delete n.okd;return n})}:g));
     if(t.checked){const g=(evtById(id).gl||[]).find(y=>y.id===gid), i=g&&g.ideas.find(y=>y.id===iid);if(i&&!(+i.v>0))setTimeout(()=>xgVal(id,gid,iid,true),150);else toast("🎁 Comprado ✓")}return}
   if(ds.xgdel){e.preventDefault();const [id,gid,iid]=ds.xgdel.split("|"), x=evtById(id), g=x&&(x.gl||[]).find(y=>y.id===gid);if(!g)return;
     if(iid)xgPut(id,G=>G.map(y=>y.id===gid?{...y,ideas:y.ideas.filter(i=>i.id!==iid)}:y));else if(confirm(`Tirar ${g.p} da lista do Natal?`))xgPut(id,G=>G.filter(y=>y.id!==gid));return}
@@ -5647,6 +5651,8 @@ document.addEventListener("submit",e=>{const id=e.target.dataset.hmform;if(!id)r
   for(const [k,v] of [["date",f.d.value||null],["value",num(f.v.value)],["shop",f.s.value.trim()||null],["war",+f.w.value||null],["wv",num(f.wv.value)],["wx",+f.wx.value||null],["pay",f.pay.value||null],["payc",f.payc.checked&&f.pay.value?1:null],["frn",+f.frn.value||null],["frf",+f.frn.value&&f.frf.value||null],["frp",+f.frn.value?num(f.frp.value):null],["brand",f.b.value.trim()||null],["notes",f.x.value.trim()||null]])if(v==null)delete h[k];else h[k]=v;
   const ab=hmAccSync(h);editHm="";openHm=h.id;putBill(h);const cc=hmCardSync(h);renderHome();toast(cc?`Guardado e lançado no ${cc}`:ab?`Guardado · ${ab}`:old?"Guardado":"Guardado. Toca nele para juntar a fatura.")});
 /* Pedido (30/11): compra da Casa paga com uma conta do banco desconta no saldo (h.accd={a: conta, v: valor já descontado}); mudar o valor, a conta ou apagar acerta a diferença */
+/* presentes de Natal comprados (com valor) — contam no mês das Contas em que se marcaram como comprados (i.okd) */
+const xgMonth=k=>{const L=[];(typeof evts==="function"?evts():[]).filter(x=>x.type==="Natal").forEach(x=>(x.gl||[]).forEach(g=>(g.ideas||[]).forEach(i=>{if(i.ok&&+i.v>0){const d=i.okd||x.date||"";if(d&&houseKey(new Date(d+"T12:00"))===k)L.push({p:g.p,t:i.t,v:+i.v,d:i.okd||""})}})));return L.sort((a,b)=>(b.d||"").localeCompare(a.d||""))};
 const hmMonth=k=>(typeof homes==="function"?homes():[]).filter(h=>h.accd&&+h.accd.v>0&&h.date&&houseKey(new Date(h.date+"T12:00"))===k).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
 function hmAccSync(h,del){const prev=h.accd||null, acc=!del&&h.pay&&bills.find(b=>b.id===h.pay&&b.kind==="account"), want=acc&&!(+h.frn)?Math.round(hmVal(h)*100)/100:0;
   const move=(id,d)=>{const a=bills.find(b=>b.id===id&&b.kind==="account");if(!a||Math.abs(d)<.005)return null;const na={...a,bal:Math.round(((+a.bal||0)+d)*100)/100,at:Date.now()};putBill(na);return`${bankLabel(a.name)} ${d<0?"−":"+"}${eur(Math.abs(d))} · saldo ${eur(na.bal)}`};
@@ -7107,7 +7113,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v418";
+const APPV="casa-v419";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
