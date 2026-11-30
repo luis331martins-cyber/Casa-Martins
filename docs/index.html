@@ -4620,7 +4620,7 @@ function frInStmt(c,sk){const D=stmtDates(c,sk), d=(D.close||sk+"-28"), inM=(fir
     ...homes().filter(h=>h.pay===c.id&&+h.frn&&h.frf).map(h=>{const i=inM(h.frf,+h.frn), F=hmFr(h);return i&&F?{id:"fr-"+h.id,v:F.pay,d,n:`💳 🏠 ${h.name} (${i}/${h.frn})`,fr:1}:null})].filter(Boolean)}
 /* Pedido (15/11): o quadro roxo das Contas mostra o que se gastou no mês (pela data da compra); o plafond e o extrato ficam no separador Cartões.
    mo=false (avisos do fecho do extrato) conta pelo extrato */
-const spIn=(c,x,k,sk,mo)=>mo?x.d.slice(0,7)===k:(c.cd?stmtK(c,x.d)===sk:x.d.slice(0,7)===sk);
+const spIn=(c,x,k,sk,mo)=>mo?houseKey(new Date(x.d+"T12:00"))===k:(c.cd?stmtK(c,x.d)===sk:x.d.slice(0,7)===sk);
 function cardSpendGroups(k,mo){const cur=ymOf(new Date());return cards().filter(isCredit).map(c=>{const sk=c.cd?(k===cur?stmtK(c):k):k, L=(c.buys||[]).filter(x=>x.v>0&&!x.adj&&!x.frb&&spIn(c,x,k,sk,mo));return{c,sk,L,tot:Math.round(L.reduce((t,x)=>t+x.v,0)*100)/100,...stmtDates(c,sk)}})}
 const cardSpendSum=k=>{const G=cardSpendGroups(k,true);return{tot:Math.round(G.reduce((t,g)=>t+g.tot,0)*100)/100,n:G.reduce((t,g)=>t+g.L.length,0)}};
 function cardSpendBox(k){const cur=ymOf(new Date()), C=cards().filter(isCredit);if(!C.length)return"";
@@ -5371,7 +5371,7 @@ function xgVal(id,gid,iid,ask){const x=evtById(id), g=x&&(x.gl||[]).find(y=>y.id
     <label class="f">Dia da compra<input id="xgvD" type="date" value="${esc(i.okd||ymd(new Date()))}"></label>
     <label class="f">Pago com<select id="xgvP"><option value="">— (não mexer no banco)</option>${accounts().map(a=>`<option value="${a.id}"${i.pay===a.id?" selected":""}>🏦 ${esc(bankLabel(a.name))}</option>`).join("")}${cards().filter(isCredit).map(c=>`<option value="${c.id}"${i.pay===c.id?" selected":""}>💳 ${esc(c.name)}</option>`).join("")}</select></label>
     <button type="button" class="btn" data-xgvq="ok">Guardar</button>${+i.v?`<button type="button" class="btn ghost" data-xgvq="del" style="color:var(--bad)">Tirar o valor</button>`:""}<button type="button" class="btn ghost" data-xgvq="x">${ask?"Ponho depois":"Cancelar"}</button></div>`;
-  let pm=null;const set=(v,pay,dd)=>xgPut(id,G=>G.map(y=>y.id===gid?{...y,ideas:y.ideas.map(z=>{if(z.id!==iid)return z;const n={...z};if(v>0)n.v=Math.round(v*100)/100;else delete n.v;if(pay)n.pay=pay;else delete n.pay;if(dd)n.okd=dd;pm=xgPaySync(n,!(v>0));return n})}:y));
+  let pm=null;const set=(v,pay,dd)=>xgPut(id,G=>G.map(y=>y.id===gid?{...y,ideas:y.ideas.map(z=>{if(z.id!==iid)return z;const n={...z};if(v>0)n.v=Math.round(v*100)/100;else delete n.v;if(pay){n.pay=pay;n.ok=true}else delete n.pay;if(dd)n.okd=dd;pm=xgPaySync(n,!(v>0));return n})}:y));
   o.addEventListener("click",ev=>{const q=ev.target.closest("[data-xgvq]");if(ev.target!==o&&!q)return;const a=q?q.dataset.xgvq:"x";
     if(a==="x"){o.remove();if(ask)toast("🎁 Comprado ✓");return}if(a==="del"){o.remove();set(0,"");toast("Valor tirado");return}
     const v=numIn(o.querySelector("#xgvV").value);if(!(v>0)){toast("Escreve o valor");return}o.remove();set(v,o.querySelector("#xgvP").value,o.querySelector("#xgvD").value);toast(`${i.t}: ${eur(v)}${pm?` · ${pm}`:""}`)});
@@ -7124,7 +7124,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v421";
+const APPV="casa-v422";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
