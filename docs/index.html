@@ -2315,6 +2315,9 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   itemFormFn=itemForm;
   const unitShort=i=>!i.unit||i.unit==="un"?"un.":i.qty===1&&SING[i.unit]?SING[i.unit]:i.unit;
   /* ✓ = já atualizei este produto (guardado no editar) · 🛒 = pôr já nas compras (ou tirar) */
+  /* Pedido (01/12): em "Em uso + stock" com "Cada caixa traz N" mostra as caixas e o que têm lá dentro */
+  const resPack=i=>{if(!(+i.packN>0))return"";const nm=/saco/i.test(i.name)||BAGC.includes(i.cat)&&!/caixa/i.test(i.name)?["saco","sacos"]:["caixa","caixas"], N=String(i.packN).replace(".",","), u=i.packU||"un.", r=+i.res||0;
+    return`<div class="meta" style="padding-right:96px">${nm[0]} de ${N} ${u}${r?` · ${r} ${r===1?nm[0]:nm[1]} guardad${nm[0]==="saco"?"o":"a"}${r===1?"":"s"} (${String(Math.round(r*i.packN*100)/100).replace(".",",")} ${u})`:""}${i.use?` · 1 aberto${nm[0]==="caixa"?"a":""}`:""}</div>`};
   const revB=i=>i.rev?` <span class="revok" title="Já atualizado">✓</span>`:"";
   const listB=i=>{const on=(i.lvl??2)<2&&!skipOn(i);return`<button type="button" class="tolist${on?" on":""}" data-tolist="${i.id}" aria-pressed="${on}" aria-label="${on?"Tirar das compras":"Pôr nas compras"}: ${esc(i.name)}">${on?"🛒✓":"🛒"}</button>`};
   const row=i=>{if(i.id===editItem)return itemForm(i);const e=expText(i.exp), m=[hasBags(i)&&i.bags.length?bagText(i):packText(i),e,lbTag(i)].filter(Boolean).join(" · ");
@@ -2324,7 +2327,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
     /* em uso + reserva: só botões — "Em uso" liga/desliga e os guardados com −/+; o estado só aparece se for Pouco/Acabou */
     if(isRes(i)){const rs=i.res!=null, on=i.use!=null?!!i.use:(i.lvl??2)>0;return `
       <div class="item rsi${bNow?" bnew":""}">
-        <button type="button" class="bname" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><div class="name">${esc(i.name)}</div>${bTop}</button>
+        <button type="button" class="bname" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><div class="name">${esc(i.name)}</div>${bTop}${resPack(i)}</button>
         <div class="rsctl">
           <span class="rsl"><button type="button" class="usep${on?" on":""}" data-use="${i.id}" aria-pressed="${on}">${on?"✓ Em uso":"Em uso"}</button>${gaugeOn(i)?`<button type="button" class="fillb" data-fill="${i.id}" aria-label="${esc(i.name)}: ${on?FILL[fillOf(i)][0].toLowerCase()+". Toca para mudar":"acabou"}">${fillSVG(i,!on)}</button>`:""}${(i.lvl??2)<2&&!gaugeOn(i)?`<span class="lvlb ${lc}">${lt}</span>`:""}</span>
           <div class="qrow" role="group" aria-label="Stock de ${esc(i.name)}"><span class="bql">Stock</span>
@@ -7275,7 +7278,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v442";
+const APPV="casa-v443";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
