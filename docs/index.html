@@ -191,7 +191,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px}
 .usecat i{position:absolute;top:-6px;right:-6px;font-style:normal;background:#ff3b30;color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;font-weight:800}
 #useBox .catback,#pickBox .catback{align-self:flex-start}.usetog{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;padding:4px 0;text-align:left;color:var(--fg)}.usechk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px}.userow.on .usechk{background:#ff9500;border-color:#ff9500}
 .usecath{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:800;margin:8px 2px 4px}.usesel{display:flex;flex-wrap:wrap;gap:6px}.usesel .chip.on{background:#ff9500;color:#fff;font-size:13px}.usel .b2cat{margin-top:8px}.userow{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line)}.userow.on{background:color-mix(in srgb,#ff9500 12%,transparent);border-radius:10px}
-.userow .mt{flex:1;min-width:0}.userow.hasbag{flex-wrap:wrap}.userow:has(.ubsz){flex-wrap:wrap}.ubsz{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--muted);background:rgba(255,149,0,.1);border-radius:12px;padding:8px 10px;margin:2px 0 4px}.ubsz .qin{width:64px}.ubsz select{font-size:15px;width:auto;flex:none;padding:6px 8px;min-height:0}.ubsz .chip{flex:none}.ubags{flex-basis:100%;display:grid;gap:6px;margin:2px 0 4px}.ubag{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card2,rgba(120,120,128,.08));border-radius:12px;padding:6px 8px}.ubag.on{background:rgba(255,149,0,.16)}.ubag .mt{flex:1 1 100%;font-size:15px}.ubag .mt small{display:inline;color:var(--muted);margin-left:6px}.ubag .chip{margin-left:auto}.ubag .qb{width:36px;height:36px}.ubag .qin{width:52px}.usebar{display:grid;grid-template-columns:1fr 2fr;gap:8px;position:sticky;bottom:0}.usebar .btn[disabled]{opacity:.45}
+.userow .mt{flex:1;min-width:0}.userow.hasbag{flex-wrap:wrap}.userow:has(.ubsz){flex-wrap:wrap}.ubsz{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--muted);background:rgba(255,149,0,.1);border-radius:12px;padding:8px 10px;margin:2px 0 4px}.ubsz .qin{width:64px}.ubsz select{font-size:15px;width:auto;flex:none;padding:6px 8px;min-height:0}.ubsz .chip{flex:none}.ubags{flex-basis:100%;display:grid;gap:6px;margin:2px 0 4px}.ubag{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card2,rgba(120,120,128,.08));border-radius:12px;padding:6px 8px}.ubag.on{background:rgba(255,149,0,.16)}.ubag .mt{flex:1 1 100%;font-size:15px}.ubag .mt small{display:inline;color:var(--muted);margin-left:6px}.ubag .chip{margin-left:auto}.ubag .qb{width:36px;height:36px}.ubag .qin{width:52px}.usebar{display:grid;grid-template-columns:1fr 2fr;gap:8px;position:sticky;bottom:0;background:var(--surface);padding:8px 0 2px;z-index:2}.usebar .btn[disabled]{opacity:.45}
 .hmsum{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:12px}
 .hmsr{display:grid;grid-template-columns:26px 1fr 28% 84px;align-items:center;gap:8px;background:none;padding:4px 0;text-align:left;color:var(--fg);font-size:14px}.hmse{font-size:18px}.hmsn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hmsb{height:8px;border-radius:999px;background:var(--fill);overflow:hidden}.hmsb i{display:block;height:100%;border-radius:999px}.hmsr b{font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
@@ -2701,7 +2701,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-useask]");
     if(q.dataset.ua==="none"){useAskDone();toast("Ok, nada hoje 👍");return}
     show("despensa");setTimeout(()=>{const b=document.getElementById("useBox");if(b&&b.hidden)document.getElementById("useOpen").click();(b||document.body).scrollIntoView({block:"start",behavior:"smooth"})},120)});document.body.appendChild(o)},true);
 /* ---------- Dar baixa: escolher 1 ou vários produtos e quanto se gastou; o stock desce logo ---------- */
-let useBag={}, useSel={}, useQ="", useCat="", useMeal="", useMealOf={};
+let useFill={}, useW={}, useLv={}, useBag={}, useSel={}, useQ="", useCat="", useMeal="", useMealOf={};
 /* Pedido (17/11): para não esquecer nada, o Dar baixa pergunta por refeição (pequeno-almoço, almoço, lanche, jantar) e mostra o que costumam gastar
    em cada uma. Aprende com as baixas: usestats.m[refeição][produto]=nº de vezes; antes de haver histórico usa palavras habituais. */
 const USE_MEALS=[["pa","☕","Pequeno-almoço",/leite|pao|cereais|iogurte|manteiga|cafe|fiambre|queijo|sumo|compota|torrad|cha\b|bolacha|aveia|fruta|banana|ovo/],
@@ -2717,7 +2717,7 @@ const useAmt=i=>{const N=x=>String(x).replace(".",",");if(hasBags(i))return bagT
   const pk=+i.packN>0?i.packN:0, pu=i.packU||"un.";
   if(isRes(i)){const t=resText(i)||"em uso";if(!pk)return t;const r=+i.res||0, nm=ubName(i).slice(1);
     return`${i.use?`1 ${nm[0]} abert${/^(saco|pacote)$/.test(nm[0])?"o":"a"}`:""}${i.use&&r?" + ":""}${r?`${r} ${r===1?nm[0]:nm[1]} guardad${/^(saco|pacote)$/.test(nm[0])?"o":"a"}${r===1?"":"s"}`:""}${i.use||r?"":t} · cada ${nm[0]} com ${N(pk)} ${pu}`}
-  if(i.qty==null)return"tenho";
+  if(i.qty==null)return"em casa";
   if(pk&&i.unit&&i.unit!=="un"&&COUNTU.includes(i.unit)){const nm=SING[i.unit]||i.unit;return`${qtyText(i)} · cada ${nm} com ${N(pk)} ${pu} (${N(Math.round(i.qty*pk*100)/100)} ${pu})`}
   if(pk&&packBuy(i)){const k=Math.round(i.qty/pk*10)/10;return`${qtyText(i)} (≈ ${N(k)} ${k===1?"saco":"sacos"} de ${N(pk)})`}
   return qtyText(i)};
@@ -2733,7 +2733,7 @@ const useBagsOf=i=>hasBags(i)?[...i.bags]:usePackU(i)?packBags(i):null;
 const useTot=id=>useBag[id]?Math.round(useBag[id].reduce((a,b)=>a+(+b||0),0)*100)/100:(useSel[id]||0);
 const ubU=i=>hasBags(i)?bagUL(i):(i.packU||"un."), ubStep=i=>({g:50,kg:.1,ml:50,L:.1}[ubU(i)]||1);
 /* Pedido (01/12): saco, pacote, garrafa, lata, caixa sem dizer quanto traz (ex.: bacalhau "2 un.") — no Dar baixa pergunta-se uma vez quanto traz cada um */
-const ubNeeds=i=>!hasBags(i)&&!(+i.packN>0)&&!i.med&&(isRes(i)?(i.use||(+i.res||0)>0):i.qty!=null&&(+i.qty||0)>0&&(i.unit&&i.unit!=="un"&&i.unit!=="doses"&&COUNTU.includes(i.unit)||BAGC.includes(i.cat)&&(!i.unit||i.unit==="un")));
+const ubNeeds=i=>!hasBags(i)&&!(+i.packN>0)&&!i.med&&(isRes(i)?false:i.qty!=null&&(+i.qty||0)>0&&(i.unit&&i.unit!=="un"&&i.unit!=="doses"&&COUNTU.includes(i.unit)||BAGC.includes(i.cat)&&(!i.unit||i.unit==="un")));
 const ubPkName=i=>i.unit&&SING[i.unit]&&i.unit!=="un"?SING[i.unit]:/pacote|bacalhau|arroz|massa|leite/i.test(i.name)?"pacote":/garraf|azeite|[oó]leo|vinho|[aá]gua|sumo|detergente|lix[ií]via|champ/i.test(i.name)?"garrafa":/lata|atum|salsicha/i.test(i.name)?"lata":/caixa/i.test(i.name)?"caixa":BAGC.includes(i.cat)?"saco ou pacote":"embalagem";
 const ubName=i=>({garrafas:["Garrafa","garrafa","garrafas"],latas:["Lata","lata","latas"]})[i.unit]||(isRes(i)&&/garraf|azeite|[oó]leo|vinho|detergente|lix[ií]via|champ/i.test(i.name)?["Garrafa","garrafa","garrafas"]:null)||(/caixa/i.test(i.name)||!BAGC.includes(i.cat)&&i.unit==="caixas"?["Caixa","caixa","caixas"]:i.unit==="pacotes"&&!BAGC.includes(i.cat)?["Pacote","pacote","pacotes"]:/pacote|bacalhau/i.test(i.name)?["Pacote","pacote","pacotes"]:["Saco","saco","sacos"]);
 const ubText=(i,bg)=>{const N=ubName(i);return`${bg.length} ${bg.length===1?N[1]:N[2]}: ${bg.map(x=>String(x).replace(".",",")).join(" + ")} ${ubU(i)}`};
@@ -2741,6 +2741,20 @@ function useBagLeft(i,take){return useBagsOf(i).map((x,k)=>Math.round(Math.max(0
 function useApplyBags(it,take){const bg=useBagLeft(it,take);if(hasBags(it)){setBags(it,bg);return}if(BAGC.includes(it.cat)){const u=it.packU==="g"||it.packU==="kg"?it.packU:null;setBags(it,bg,u?{bagU:u}:{});return}
   if(isRes(it)){const tot=bagSum(bg), full=Math.floor(tot/it.packN+1e-9), part=tot-full*it.packN>1e-9;setRes(it,part||full>0,part?full:Math.max(0,full-1),null,["fill","mb"]);return}
   setQty(it.id,Math.round(bagSum(bg)/it.packN*100)/100)}
+/* Pedido (01/12): o Dar baixa segue a forma de contar de cada produto:
+   garrafas/frascos em uso → como ficou o aberto (cheio, a meio, quase no fim, acabou); ao peso → quanto em g/kg (ml/L); sem quantidade → pouco/acabou */
+const useMode=i=>useBagsOf(i)?"bag":isRes(i)?"fill":i.qty==null?"lvl":["kg","g","L","ml"].includes(i.unit)?"w":"n";
+const FILLB=[[4,"Cheio"],[2,"A meio"],[1,"Quase no fim"],[0,"Acabou"]];
+const wSmall=u=>u==="kg"||u==="g"?"g":"ml", wBig=u=>u==="kg"||u==="g"?"kg":"L";
+const wConv=(v,from,to)=>from===to?v:(from==="g"||from==="ml")?v/1000:v*1000;
+function useWAmt(i){const w=useW[i.id];if(!w||!(w.v>0))return 0;return Math.round(wConv(w.v,w.u,i.unit)*1000)/1000}
+function useFillLeft(i,f){const r=+i.res||0;if(f===0){const h=(i.use?1:0)+r-1;return h>0?`${h} ${h===1?"guardado":"guardados"} (abres o próximo)`:"nada (vai para as compras)"}
+  const nm=FILLB.find(x=>x[0]===f)[1].toLowerCase();return i.use?`o aberto ${nm}${r?` + ${r} guardado${r===1?"":"s"}`:""}`:`abres um (${nm})${r>1?` + ${r-1} guardado${r-1===1?"":"s"}`:""}`}
+function useApplyFill(it,f){const r=+it.res||0;
+  if(f===0){const h=(it.use?1:0)+r-1;setRes(it,h>0,Math.max(0,h-1),{fill:4},["mb"]);return}
+  const use=true, res=it.use?r:Math.max(0,r-1), low=f<=1&&!gaugeOn(it)&&res===0;const n=setRes(it,use,res,{fill:f,...(low?{mb:1}:{})},low?[]:["mb"]);return n}
+const useLbl=(it,id,v)=>{const m=useMode(it);if(useBag[id]&&m==="bag")return String(useTot(id)).replace(".",",")+" "+ubU(it);if(m==="fill"&&useFill[id]!=null)return FILLB.find(x=>x[0]===useFill[id])[1].toLowerCase();
+  if(m==="w"&&useW[id]&&useW[id].v>0)return String(useW[id].v).replace(".",",")+" "+useW[id].u;if(m==="lvl"&&useLv[id]!=null)return useLv[id]?"pouco":"acabou";return["fill","w","lvl"].includes(m)?"(escolhe)":"−"+v};
 function useApply(it,k){if(!k)return;
   if(usePackU(it)){const bg=packLeft(it,k);if(BAGC.includes(it.cat)){setBags(it,bg);return}
     if(isRes(it)){const tot=bagSum(bg), full=Math.floor(tot/it.packN+1e-9), part=tot-full*it.packN>1e-9;setRes(it,part||full>0,part?full:Math.max(0,full-1),null,["fill","mb"]);return}
@@ -2816,6 +2830,11 @@ function useRender(){const box=document.getElementById("useBox"), q=srNorm(useQ.
     return`<div class="ubags">${B.map((x,k)=>{const t=+T[k]||0, all=t>=x-1e-9;return`<div class="ubag${t?" on":""}"><span class="mt"><b>${nm[0]} ${k+1}</b><small>tem ${N(x)} ${u}${t?all?" · acabou":` · fica ${N(Math.round((x-t)*100)/100)}`:""}</small></span><button type="button" class="qb" data-ubag="${i.id}|${k}|-1" aria-label="Menos">−</button><input class="qin" data-ubagv="${i.id}|${k}" type="text" inputmode="decimal" value="${t?N(t):""}" placeholder="0" aria-label="Quanto tiraste do ${nm[1]} ${k+1} (${u})"><button type="button" class="qb" data-ubag="${i.id}|${k}|1" aria-label="Mais">+</button><button type="button" class="chip" data-ubagw="${i.id}|${k}" style="${all?"background:#ff9500;color:#fff":""}">${all?"✓ Acabou":"Acabou"}</button></div>`}).join("")}</div>`};
   const rowU=i=>{const v=useSel[i.id]||0;if(v&&useBagsOf(i)){const B=useBagsOf(i);if(!useBag[i.id]||useBag[i.id].length!==B.length)useBag[i.id]=B.map(()=>0);const tot=useTot(i.id), left=useBagLeft(i,useBag[i.id]);
       return`<div class="userow on hasbag"><button type="button" class="usetog" data-usetog="${i.id}" aria-pressed="true"><span class="usechk">✓</span><span class="mt"><b>${esc(i.name)}</b><small>Escolhe de que ${ubName(i)[1]} tiraste e quanto (${ubU(i)})${tot?`<br><b>Fica: ${left.length?esc(ubText(i,left)):"nada"}</b>`:""}</small></span></button>${bagRows(i)}</div>`}
+    const md=useMode(i);if(v&&(md==="fill"||md==="w"||md==="lvl")){let ctl="", fica="";
+      if(md==="fill"){const f=useFill[i.id];ctl=`<div class="ubsz" style="color:var(--fg)"><span style="flex-basis:100%">${i.use?"Como ficou o que está aberto?":"Abriste um. Como ficou?"}</span>${FILLB.map(([k,l])=>`<button type="button" class="chip" data-usefill="${i.id}|${k}" style="${f===k?"background:#ff9500;color:#fff":""}">${l}</button>`).join("")}</div>`;fica=f!=null?useFillLeft(i,f):""}
+      else if(md==="w"){const w=useW[i.id]||{v:0,u:wSmall(i.unit)};useW[i.id]=w;const a=useWAmt(i), q=Math.max(0,Math.round(((+i.qty||0)-a)*1000)/1000);ctl=`<div class="ubsz" style="color:var(--fg)">Gastei <input class="qin" data-usewv="${i.id}" type="text" inputmode="decimal" value="${w.v?String(w.v).replace(".",","):""}" placeholder="${w.u==="g"||w.u==="ml"?"ex.: 250":"ex.: 0,5"}"><select data-usewu="${i.id}" aria-label="Unidade">${[wSmall(i.unit),wBig(i.unit)].map(u=>`<option${u===w.u?" selected":""}>${u}</option>`).join("")}</select></div>`;fica=a?(q?qtyText({...i,qty:q}):"nada"):""}
+      else{const l=useLv[i.id];ctl=`<div class="ubsz" style="color:var(--fg)">${[[1,"Está a acabar (pouco)"],[0,"Acabou"]].map(([k,t])=>`<button type="button" class="chip" data-uselv="${i.id}|${k}" style="${l===k?"background:#ff9500;color:#fff":""}">${t}</button>`).join("")}</div>`;fica=l!=null?(l?"pouco (vai para Talvez comprar)":"acabou (vai para as compras)"):""}
+      return`<div class="userow on hasbag"><button type="button" class="usetog" data-usetog="${i.id}" aria-pressed="true"><span class="usechk">✓</span><span class="mt"><b>${esc(i.name)}</b><small>Tens ${esc(useAmt(i))}${fica?`<br><b>Fica: ${esc(fica)}</b>`:""}</small></span></button>${ctl}</div>`}
     return`<div class="userow${v?" on":""}"><button type="button" class="usetog" data-usetog="${i.id}" aria-pressed="${!!v}"><span class="usechk">${v?"✓":""}</span><span class="mt"><b>${esc(i.name)}</b><small>Tens ${esc(useAmt(i))}${v?`<br><b>Fica: ${esc(useLeft(i,v))}</b>`:""}</small></span></button>${ubNeeds(i)?`<div class="ubsz">📦 Para ver ${ubPkName(i)==="saco ou pacote"?"saco a saco":ubPkName(i)+" a "+ubPkName(i)}: cada ${ubPkName(i)} traz <input class="qin" data-ubszv="${i.id}" type="text" inputmode="decimal" placeholder="ex.: 6"><select data-ubszu="${i.id}" aria-label="Unidade">${["un.","g","kg","ml","L"].map(u=>`<option>${u}</option>`).join("")}</select><button type="button" class="chip" data-ubsz="${i.id}" style="background:#ff9500;color:#fff">Usar</button></div>`:""}
     ${v?`<div class="qrow"><button type="button" class="qb" data-useq="${i.id}|-1" aria-label="Menos">−</button><span class="qv"><input class="qin" data-useqv="${i.id}" type="text" inputmode="decimal" value="${String(v).replace(".",",")}" aria-label="Quanto gastaste de ${esc(i.name)}"><small>${unitL(i)}</small></span><button type="button" class="qb" data-useq="${i.id}|1" aria-label="Mais">+</button></div>`:""}</div>`};
   let body;
@@ -2829,24 +2848,24 @@ function useRender(){const box=document.getElementById("useBox"), q=srNorm(useQ.
       <div class="usegrid">${cats.map(c=>{const [g1,g2,ic]=CATICO[c]||CATICO["Mercearia"], k=sel.filter(([id])=>(items.find(x=>x.id===id)||{}).cat===c).length;
       return`<button type="button" class="usecat" data-usecat="${esc(c)}" style="--c1:${g1};--c2:${g2}"><span class="b2ci"><svg viewBox="0 0 24 24">${ic}</svg></span><b>${esc(c)}</b>${k?`<i>${k}</i>`:""}</button>`}).join("")}</div>`}
   box.innerHTML=`<div class="useh"><b>➖ Dar baixa</b><input id="useQ" type="search" placeholder="Procurar produto (ex.: leite)" value="${esc(useQ)}" autocomplete="off"></div>
-    ${n?`<div class="usesel">${sel.map(([id,v])=>{const it=items.find(x=>x.id===id);return it?`<span class="chip on">${esc(it.name)} −${useBag[id]?String(useTot(id)).replace(".",",")+" "+ubU(it):v}</span>`:""}).join("")}</div>`:`<p class="note" style="margin:0">Escolhe a categoria (ou procura) e toca nos produtos para os selecionar. Se gastaste mais de 1, acerta com + .</p>`}
+    ${n?`<div class="usesel">${sel.map(([id,v])=>{const it=items.find(x=>x.id===id);return it?`<span class="chip on">${esc(it.name)} ${useLbl(it,id,v).replace(/^(?!−)/,"· ")}</span>`:""}).join("")}</div>`:`<p class="note" style="margin:0">Escolhe a categoria (ou procura) e toca nos produtos para os selecionar. Se gastaste mais de 1, acerta com + .</p>`}
     <div class="usel">${body}</div>
-    ${(()=>{const x=lastBaixa();return x&&!n?`<button type="button" class="btn ghost" data-undobaixa="1" style="width:100%;margin-top:6px">↩︎ Desfazer a última baixa (${x.items.map(o=>`${esc(o.name)} −${o._k}`).join(", ")})</button>`:""})()}
+    ${(()=>{const x=lastBaixa();return x&&!n?`<button type="button" class="btn ghost" data-undobaixa="1" style="width:100%;margin-top:6px">↩︎ Desfazer a última baixa (${x.items.map(o=>`${esc(o.name)}: ${esc(String(o._k))}`).join(", ")})</button>`:""})()}
     <div class="usebar"><button type="button" class="btn ghost" id="useCancel">Fechar</button><button type="button" class="btn" id="useGo"${n?"":" disabled"}>✓ Dar baixa${n?` de ${n} produto${n===1?"":"s"}`:""}</button></div>`;
   const qi=document.getElementById("useQ");qi.oninput=()=>{useQ=qi.value;const pos=qi.selectionStart;useRender();const nq=document.getElementById("useQ");nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-usetog],[data-useall]");if(!t||!t.closest("#useBox"))return;e.preventDefault();e.stopPropagation();
-  if(t.dataset.usetog){const id=t.dataset.usetog;useSel[id]=useSel[id]?0:1;delete useBag[id];if(useSel[id]&&useMeal)useMealOf[id]=useMeal;else if(!useSel[id])delete useMealOf[id]}
+  if(t.dataset.usetog){const id=t.dataset.usetog;useSel[id]=useSel[id]?0:1;delete useBag[id];delete useFill[id];delete useW[id];delete useLv[id];if(useSel[id]&&useMeal)useMealOf[id]=useMeal;else if(!useSel[id])delete useMealOf[id]}
   else{const on=t.dataset.useall==="1";items.filter(i=>!i.med&&useHas(i)&&i.cat===useCat).forEach(i=>{useSel[i.id]=on?(useSel[i.id]||1):0;if(on&&useMeal&&!useMealOf[i.id])useMealOf[i.id]=useMeal;else if(!on)delete useMealOf[i.id]})}
   useRender()},true);
 document.addEventListener("click",e=>{const t=e.target.closest("[data-usemeal]");if(!t||!t.closest("#useBox"))return;e.preventDefault();e.stopPropagation();useMeal=useMeal===t.dataset.usemeal?"":t.dataset.usemeal;useCat="";useRender()},true);
 document.addEventListener("click",e=>{const t=e.target.closest("[data-usecat]");if(!t||!t.closest("#useBox"))return;e.preventDefault();e.stopPropagation();useCat=t.dataset.usecat;useRender();document.getElementById("useBox").scrollIntoView({block:"start",behavior:"smooth"})},true);
-document.getElementById("useOpen").addEventListener("click",()=>{const b=document.getElementById("useBox");b.hidden=!b.hidden;useSel={};useBag={};useQ="";useCat="";useMeal="";useMealOf={};if(!b.hidden)useRender()});
+document.getElementById("useOpen").addEventListener("click",()=>{const b=document.getElementById("useBox");b.hidden=!b.hidden;useSel={};useBag={};useFill={};useW={};useLv={};useQ="";useCat="";useMeal="";useMealOf={};if(!b.hidden)useRender()});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-useq],#useCancel,#useGo");if(!t)return;e.preventDefault();e.stopPropagation();
   if(t.id==="useCancel"){document.getElementById("useBox").hidden=true;useSel={};return}
   if(t.id==="useGo"){const L=Object.entries(useSel).filter(([,v])=>v>0);if(L.length)useAskDone();
     if(L.some(([id])=>useMealOf[id])){const st=useStats(), m={...(st.m||{})};L.forEach(([id])=>{const k=useMealOf[id], it=items.find(i=>i.id===id);if(!k||!it||/limpeza|higiene|casa|animal|farm|beb[eé]/i.test(it.cat||""))return;m[k]={...(m[k]||{}),[id]:((m[k]||{})[id]||0)+1}});putBill({...st,m})}
-    useMealOf={};useMeal="";const snap={at:Date.now(),items:L.map(([id,k])=>{const it=items.find(i=>i.id===id);return it?{...it,_k:useBag[id]?String(useTot(id)).replace(".",",")+" "+ubU(it):k}:null}).filter(Boolean)};try{localStorage.setItem("casa-ultbaixa",JSON.stringify(snap))}catch(e){}
-    L.forEach(([id,k])=>{const it=items.find(i=>i.id===id);if(!it)return;if(useBag[id]&&useBagsOf(it)&&useBag[id].length===useBagsOf(it).length){if(useBag[id].some(x=>+x>0))useApplyBags(it,useBag[id])}else useApply(it,k)});useSel={};useBag={};document.getElementById("useBox").hidden=true;render();undoToast(`Baixa dada a ${L.length} produto${L.length===1?"":"s"} ✓`,undoBaixa);return}
+    useMealOf={};useMeal="";const snap={at:Date.now(),items:L.map(([id,k])=>{const it=items.find(i=>i.id===id);return it?{...it,_k:useLbl(it,id,k).replace(/^−/,"")}:null}).filter(Boolean)};try{localStorage.setItem("casa-ultbaixa",JSON.stringify(snap))}catch(e){}
+    L.forEach(([id,k])=>{const it=items.find(i=>i.id===id);if(!it)return;const md=useMode(it);if(useBag[id]&&useBagsOf(it)&&useBag[id].length===useBagsOf(it).length){if(useBag[id].some(x=>+x>0))useApplyBags(it,useBag[id])}else if(md==="fill"&&useFill[id]!=null)useApplyFill(it,useFill[id]);else if(md==="w"&&useW[id]){const a=useWAmt(it);if(a>0)setQty(it.id,Math.max(0,Math.round(((+it.qty||0)-a)*1000)/1000))}else if(md==="lvl"&&useLv[id]!=null)setLevel(it.id,useLv[id]);else if(md==="n"||md==="bag")useApply(it,k)});useSel={};useBag={};useFill={};useW={};useLv={};document.getElementById("useBox").hidden=true;render();undoToast(`Baixa dada a ${L.length} produto${L.length===1?"":"s"} ✓`,undoBaixa);return}
   const [id,d]=t.dataset.useq.split("|");useSel[id]=Math.max(0,(useSel[id]||0)+(+d));useRender()},true);
 document.addEventListener("click",e=>{if(!e.target.closest("[data-undobaixa]"))return;e.preventDefault();e.stopPropagation();const x=lastBaixa();if(!x)return;if(!confirm(`Desfazer a última baixa? ${x.items.map(o=>o.name).join(", ")} volta${x.items.length===1?"":"m"} ao que tinha${x.items.length===1?"":"m"} antes.`))return;undoBaixa();useRender()},true);
 document.addEventListener("change",e=>{const t=e.target.closest("[data-useqv]");if(!t)return;const v=parseFloat(String(t.value).replace(",","."));useSel[t.dataset.useqv]=v>0?Math.round(v*100)/100:0;useRender()});
@@ -2859,6 +2878,11 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-ubsz]");if
   let n;if(BAGC.includes(it.cat)&&!isRes(it)&&(!it.unit||it.unit==="un")){const k=Math.max(1,Math.round(+it.qty||0));n=setBags({...it,packN:v,packU:u},Array(k).fill(v),u==="g"||u==="kg"?{bagU:u,bagSz:v}:{bagSz:v})}
   else{n={...it,packN:v,packU:u};upsert(n);put(n)}
   useSel[id]=1;delete useBag[id];render();useRender();toast(`${it.name}: cada um traz ${String(v).replace(".",",")} ${u} ✓`)},true);
+document.addEventListener("click",e=>{const t=e.target.closest("[data-usefill],[data-uselv]");if(!t||!t.closest("#useBox"))return;e.preventDefault();e.stopPropagation();
+  if(t.dataset.usefill){const [id,k]=t.dataset.usefill.split("|");useFill[id]=useFill[id]===+k?undefined:+k;if(useFill[id]===undefined)delete useFill[id]}
+  else{const [id,k]=t.dataset.uselv.split("|");if(useLv[id]===+k)delete useLv[id];else useLv[id]=+k}useRender()},true);
+document.addEventListener("change",e=>{const t=e.target.closest("[data-usewv],[data-usewu]");if(!t||!t.closest("#useBox"))return;const id=t.dataset.usewv||t.dataset.usewu;const w=useW[id]||(useW[id]={v:0,u:"g"});
+  if(t.dataset.usewu)w.u=t.value;else{const v=parseFloat(String(t.value).replace(",","."));w.v=v>0?v:0}useRender()});
 /* ---------- Rever os produtos: a app verifica cada produto e sugere correções (com "Aplicar") ---------- */
 function revIssues(){const R=[], NOGAUGE=["Congelados","Carne","Frutas e legumes"];
   items.filter(i=>!i.med).forEach(i=>{const n=i.name||"", gc=guessCat(n);
@@ -7335,7 +7359,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v448";
+const APPV="casa-v449";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
