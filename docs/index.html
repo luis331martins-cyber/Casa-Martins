@@ -4433,10 +4433,12 @@ function renderLoans(){const el=document.getElementById("loanList");if(!el)retur
       <div class="top"><span class="name">${esc(l.name)}</span><span class="amt">${eur(s.am?s.pay:+l.pay||0)}<span style="font-size:13px;font-weight:500">/mês</span></span></div>
       <div class="meta">${s.done?"Pago ✓"+(s.fam?"":" · última prestação em "+mLong(l.last))+(l.bill&&bills.some(b=>b.id===l.bill)?" · já podes apagar a linha nas Contas":""):`Dia ${l.day} · termina em ${mLong(s.fam||s.am?s.last:l.last)}${s.car?` · sem pagar até ${mLong(s.car)}`:""}${l.bill&&bills.some(b=>b.id===l.bill)?" · nas Contas":""}`}${l.taeg?` · TAEG ${String(l.taeg).replace(".",",")}%`:""}</div>
       <div class="lbar"><span style="width:${pct}%"></span></div>
-      <div class="row"><span>${s.paid} de ${s.n} pagas (${pct}%)</span><span>${s.done?"":`Faltam ${s.left} prestações · ${eur(s.leftAmt)}`}</span></div>
+      <div class="row"><span>${s.paid} de ${s.n} pagas (${pct}%)</span><span>${s.done?"":`Faltam ${s.left} prestações${!s.fam&&l.amount?"":` · ${eur(s.leftAmt)}`}`}</span></div>
       ${s.fam?`<div class="row" style="margin-top:6px;font-size:15px"><span><b>Já pagaste</b></span><b>${eur(s.paidAmt)} de ${eur(s.tot)}</b></div><div class="row"><span><b>Ainda deves</b></span><b>${eur(s.leftAmt)}</b></div>`:(()=>{const a=s.done?null:loanAmort(l,s);if(!a)return l.amount?`<div class="row" style="margin-top:2px"><span>Montante pedido ${eur(+l.amount)}</span><span>Total com juros ${eur(s.n*(+l.pay||0))}</span></div>`:"";
         if(a.bad)return`<div class="row" style="margin-top:4px;font-weight:600"><span>⚠️ ${s.n} × ${eur(+l.pay)} = ${eur(s.n*(+l.pay))} é menos do que o montante pedido (${eur(+l.amount)}). Confirma a prestação, o montante e as datas.</span></div>`;
-        return`<div class="row" style="margin-top:6px;font-size:15px"><span><b>Em dívida ao banco</b></span><b>${eur(a.debt)}</b></div>
+        /* Pedido (01/12): em destaque o que ainda falta pagar ao banco com juros; o capital um pouco maior que os juros, sem negrito */
+        return`<div class="row" style="margin-top:6px;font-size:17px;align-items:baseline"><span><b>Falta pagar ao banco</b><span style="display:block;font-size:12px;opacity:.85">capital + juros</span></span><b style="font-size:19px">${eur(Math.round((a.debt+a.intLeft)*100)/100)}</b></div>
+          <div class="row" style="font-size:15px;font-weight:500"><span>Capital em dívida</span><span>${eur(a.debt)}</span></div>
           <div class="row"><span>Juros que ainda vais pagar</span><span>${eur(a.intLeft)}</span></div>
           <div class="row" style="margin-top:2px;opacity:.8"><span>Pedido ${eur(+l.amount)} · juros no total ${eur(a.intTotal)}</span><span>custo ~${a.rate.toFixed(2).replace(".",",")}%/ano</span></div>`})()}
     </button>${s.done?"":`<div style="display:flex;gap:18px;flex-wrap:wrap"><button class="back lplanb" type="button" data-loanam="${l.id}">💶 Amortizar${(l.am||[]).length?` (${l.am.length})`:""}</button><button class="back lplanb" type="button" data-loanplan="${l.id}" aria-expanded="${loanPlanOpen===l.id}">📄 Plano financeiro ${loanPlanOpen===l.id?"▴":"▾"}</button></div>${loanPlanOpen===l.id?loanPlan(l,s):""}`}`}).join("")+(editLoan==="new"?loanForm(null):"")||`<div class="empty">Ainda não há créditos.<br>Toca em “Juntar crédito”.</div>`;
@@ -7273,7 +7275,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v441";
+const APPV="casa-v442";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
