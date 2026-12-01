@@ -2712,7 +2712,15 @@ const useStats=()=>bills.find(b=>b.id==="usestats")||{id:"usestats",kind:"usesta
 function useSug(m,ALL){const st=(useStats().m||{})[m]||{}, M=USE_MEALS.find(x=>x[0]===m);
   const sc=i=>(st[i.id]||0)*10+(M&&M[3].test(srNorm(i.name))?1:0);return ALL.filter(i=>sc(i)>0).sort((a,b)=>sc(b)-sc(a)||a.name.localeCompare(b.name,"pt")).slice(0,14)}
 const useHas=i=>hasBags(i)?bagSum(i.bags||[])>0:isRes(i)?(i.use||(+i.res||0)>0||(i.res==null&&(i.lvl??2)>0)):(+i.qty||0)>0||i.qty==null&&(i.lvl??2)>0;
-const useAmt=i=>hasBags(i)?(bagW(i)?`${i.bags.length} ${i.bags.length===1?"saco":"sacos"} (${String(bagSum(i.bags)).replace(".",",")} ${i.bagU})`:`${String(bagSum(i.bags)).replace(".",",")} un.`):isRes(i)?resText(i)||"em uso":i.qty!=null?qtyText(i):"tenho";
+/* Pedido (01/12): no Dar baixa (e no "Tens…") mostra os sacos/caixas e quanto tem cada um */
+const useAmt=i=>{const N=x=>String(x).replace(".",",");if(hasBags(i))return bagText(i)+(bagW(i)||i.bags.length<2?"":` (${N(bagSum(i.bags))} un.)`);
+  const pk=+i.packN>0?i.packN:0, pu=i.packU||"un.";
+  if(isRes(i)){const t=resText(i)||"em uso";if(!pk)return t;const r=+i.res||0, nm=/saco/i.test(i.name)||BAGC.includes(i.cat)&&!/caixa/i.test(i.name)?["saco","sacos"]:["caixa","caixas"];
+    return`${i.use?`1 ${nm[0]} abert${nm[0]==="saco"?"o":"a"}`:""}${i.use&&r?" + ":""}${r?`${r} ${r===1?nm[0]:nm[1]} guardad${nm[0]==="saco"?"o":"a"}${r===1?"":"s"}`:""}${i.use||r?"":t} · cada ${nm[0]} com ${N(pk)} ${pu}`}
+  if(i.qty==null)return"tenho";
+  if(pk&&i.unit&&i.unit!=="un"&&COUNTU.includes(i.unit)){const nm=SING[i.unit]||i.unit;return`${qtyText(i)} · cada ${nm} com ${N(pk)} ${pu} (${N(Math.round(i.qty*pk*100)/100)} ${pu})`}
+  if(pk&&packBuy(i)){const k=Math.round(i.qty/pk*10)/10;return`${qtyText(i)} (≈ ${N(k)} ${k===1?"saco":"sacos"} de ${N(pk)})`}
+  return qtyText(i)};
 function useApply(it,k){if(!k)return;
   if(isRes(it)){const h=Math.max(0,(it.use?1:0)+(+it.res||0)-k);setRes(it,h>0,Math.max(0,h-1),null,["fill","mb"]);return}
   if(bagW(it)){const bg=[...it.bags].sort((a,b)=>a-b);bg.splice(0,Math.min(bg.length,Math.round(k)));setBags(it,bg);return}
@@ -7278,7 +7286,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v443";
+const APPV="casa-v444";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
