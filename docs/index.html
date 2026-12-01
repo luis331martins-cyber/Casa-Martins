@@ -5068,13 +5068,14 @@ function holdGift(hid,gid){const h=holds().find(x=>x.id===hid);if(!h)return;cons
     <label class="f">Valor por mês (€)<input id="hgV" type="text" inputmode="decimal" value="${g?String(g.v).replace(".",","):""}" placeholder="50"></label>
     <label class="f">Em que dia do mês<input id="hgD" type="number" min="1" max="28" inputmode="numeric" value="${g?g.day:Math.min(28,new Date().getDate())}"></label>
     <label class="f">Começou a entrar em<input id="hgS" type="date" value="${g&&g.start?g.start:ymd(new Date())}"></label>
+    <label class="tick"><input type="checkbox" class="switch" id="hgA"${g&&g.ask===false?"":" checked"}> Perguntar no dia se já entrou</label>
     ${g?"":`<label class="tick"><input type="checkbox" class="switch" id="hgN" checked> <span id="hgNl">Somar já o que entrou</span></label><div class="rdm" style="margin:-4px 0 0">Desliga se o valor da poupança já inclui estes meses.</div>`}
     <button type="button" class="btn" data-hg="ok">Guardar</button>${g?`<button type="button" class="btn danger" data-hg="del">Deixou de dar</button>`:""}<button type="button" class="btn ghost" data-hg="x">Cancelar</button></div>`;
   o.addEventListener("click",ev=>{const q=ev.target.closest("[data-hg]");if(ev.target!==o&&!q)return;const a=q?q.dataset.hg:"x";if(a==="x"){o.remove();return}
     const cur=holds().find(x=>x.id===hid)||h;let n={...cur};
     if(a==="del"){o.remove();n.gifts=(n.gifts||[]).filter(x=>x.id!==gid);if(!n.gifts.length)delete n.gifts;putBill(n);renderSavs();toast("Parado");return}
     const v=numIn(o.querySelector("#hgV").value);if(!(v>0)){toast("Escreve o valor");return}const w=o.querySelector("#hgW").value.trim()||"Alguém", day=Math.min(28,Math.max(1,Math.round(+o.querySelector("#hgD").value)||1)), nowC=o.querySelector("#hgN"), now=nowC&&nowC.checked, start=o.querySelector("#hgS").value||ymd(new Date()), past=g?[]:o._past();o.remove();
-    const ng={id:g?g.id:uid(),w,v:Math.round(v*100)/100,day,start,since:start.slice(0,7)};n.gifts=g?(n.gifts||[]).map(x=>x.id===g.id?ng:x):[...(n.gifts||[]),ng];
+    const ng={id:g?g.id:uid(),w,v:Math.round(v*100)/100,day,start,since:start.slice(0,7),...(o.querySelector("#hgA").checked?{}:{ask:false})};n.gifts=g?(n.gifts||[]).map(x=>x.id===g.id?ng:x):[...(n.gifts||[]),ng];
     /* os meses que já entraram ficam marcados (não somam outra vez sozinhos); só somam agora se pedido */
     past.forEach(m=>{if(now){n=holdMove(n,ng.v,"",`${m}-${String(day).padStart(2,"0")}`,true);n.log[n.log.length-1].w=w}n.giftDone={...(n.giftDone||{}),[m]:[...((n.giftDone||{})[m]||[]),ng.id]}});
     putBill(n);renderSavs();toast(now&&past.length?`+${eur(ng.v*past.length)} de ${w} em ${h.name}`:`🎁 ${w}: ${eur(ng.v)} todos os dias ${day}`)});
@@ -5093,12 +5094,28 @@ function holdAuto(snap){if(holdAutoDone||!bills.length||(snap&&snap.metadata&&sn
     const n=holdMove(h,+h.auto.v,h.auto.from,`${mk}-${String(h.auto.day).padStart(2,"0")}`,true);n.autoDone={...(h.autoDone||{}),[mk]:true};putBill(n);
     setTimeout(()=>toast(`🔁 ${eur(+h.auto.v)} transferidos para ${h.name}`),1500)});
   holds().filter(h=>(h.gifts||[]).length).forEach(h0=>{let h=holds().find(x=>x.id===h0.id)||h0, ch=false;
-    /* apanha também meses em que a app não foi aberta depois do dia */
+    /* apanha também meses em que a app não foi aberta depois do dia; se for para perguntar, pergunta antes de somar */
     h.gifts.forEach(g=>{if(!(+g.v>0))return;let m=g.since||mk;while(m<=mk){const done=(h.giftDone||{})[m]||[];
-      if(!done.includes(g.id)&&(m<mk||t.getDate()>=g.day)){h=holdMove(h,+g.v,"",`${m}-${String(g.day).padStart(2,"0")}`,true);h.log[h.log.length-1].w=g.w;h.giftDone={...(h.giftDone||{}),[m]:[...done,g.id]};ch=true;
+      if(!done.includes(g.id)&&(m<mk||t.getDate()>=g.day)&&g.ask!==false){if(!giftAsk.some(x=>x.hid===h.id&&x.gid===g.id&&x.m===m)&&!giftSeen.has(h.id+g.id+m))giftAsk.push({hid:h.id,gid:g.id,m})}
+      else if(!done.includes(g.id)&&(m<mk||t.getDate()>=g.day)){h=holdMove(h,+g.v,"",`${m}-${String(g.day).padStart(2,"0")}`,true);h.log[h.log.length-1].w=g.w;h.giftDone={...(h.giftDone||{}),[m]:[...done,g.id]};ch=true;
         setTimeout(()=>toast(`🎁 ${eur(+g.v)} de ${g.w} em ${h.name}`),1800)}
       m=ymOf(new Date(+m.slice(0,4),+m.slice(5,7),1))}});
-    if(ch)putBill(h)})}
+    if(ch)putBill(h)});
+  if(giftAsk.length)setTimeout(giftAskNext,2200)}
+/* Pedido (01/12): no dia, perguntar se o dinheiro de fora já entrou (Sim soma; Ainda não volta a perguntar da próxima vez que se abre a app) */
+const giftAsk=[], giftSeen=new Set();
+function giftAskNext(){const q=giftAsk.shift();if(!q)return;const h=holds().find(x=>x.id===q.hid), g=h&&(h.gifts||[]).find(x=>x.id===q.gid);if(!g||((h.giftDone||{})[q.m]||[]).includes(g.id)){giftAskNext();return}
+  if(giftSeen.has(q.hid+q.gid+q.m)){giftAskNext();return}giftSeen.add(q.hid+q.gid+q.m);
+  const o=document.createElement("div");o.className="rdovl";
+  o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">🎁 ${esc(g.w||"Alguém")} já deu?</div><div class="rdm">${eur(+g.v)} para ${esc(h.name)} · ${esc(mLong(q.m))} (dia ${g.day})</div>
+    <label class="f">Valor que entrou (€)<input id="gaV" type="text" inputmode="decimal" value="${String(g.v).replace(".",",")}"></label>
+    <button type="button" class="btn" data-ga="ok">✓ Sim, entrou</button><button type="button" class="btn ghost" data-ga="later">Ainda não (pergunta depois)</button><button type="button" class="btn ghost" data-ga="skip" style="color:var(--bad)">Este mês não deu</button></div>`;
+  o.addEventListener("click",ev=>{const b=ev.target.closest("[data-ga]");if(!b)return;const a=b.dataset.ga;
+    if(a!=="later"){const v=numIn(o.querySelector("#gaV").value);if(a==="ok"&&!(v>0)){toast("Escreve o valor");return}let n=holds().find(x=>x.id===q.hid)||h;
+      if(a==="ok"){n=holdMove(n,Math.round(v*100)/100,"",`${q.m}-${String(g.day).padStart(2,"0")}`,true);n.log[n.log.length-1].w=g.w}
+      n.giftDone={...(n.giftDone||{}),[q.m]:[...((n.giftDone||{})[q.m]||[]),g.id]};putBill(n);renderSavs();toast(a==="ok"?`+${eur(v)} de ${g.w} em ${h.name}`:"Este mês fica sem")}
+    o.remove();setTimeout(giftAskNext,300)});
+  document.body.appendChild(o)}
 /* ---------- Aniversários (kind:"bday") ----------
    {name, md "MM-DD", year (opcional), rel, ideas:[{id,t,done}]} — avisa 7 dias antes, na véspera e no dia */
 const bdays=()=>bills.filter(b=>b.kind==="bday");
@@ -7256,7 +7273,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v440";
+const APPV="casa-v441";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
