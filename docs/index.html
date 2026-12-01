@@ -191,7 +191,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px}
 .usecat i{position:absolute;top:-6px;right:-6px;font-style:normal;background:#ff3b30;color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;font-weight:800}
 #useBox .catback,#pickBox .catback{align-self:flex-start}.usetog{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;padding:4px 0;text-align:left;color:var(--fg)}.usechk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px}.userow.on .usechk{background:#ff9500;border-color:#ff9500}
 .usecath{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:800;margin:8px 2px 4px}.usesel{display:flex;flex-wrap:wrap;gap:6px}.usesel .chip.on{background:#ff9500;color:#fff;font-size:13px}.usel .b2cat{margin-top:8px}.userow{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line)}.userow.on{background:color-mix(in srgb,#ff9500 12%,transparent);border-radius:10px}
-.userow .mt{flex:1;min-width:0}.userow.hasbag{flex-wrap:wrap}.ubags{flex-basis:100%;display:grid;gap:6px;margin:2px 0 4px}.ubag{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card2,rgba(120,120,128,.08));border-radius:12px;padding:6px 8px}.ubag.on{background:rgba(255,149,0,.16)}.ubag .mt{flex:1 1 100%;font-size:15px}.ubag .mt small{display:inline;color:var(--muted);margin-left:6px}.ubag .chip{margin-left:auto}.ubag .qb{width:36px;height:36px}.ubag .qin{width:52px}.usebar{display:grid;grid-template-columns:1fr 2fr;gap:8px;position:sticky;bottom:0}.usebar .btn[disabled]{opacity:.45}
+.userow .mt{flex:1;min-width:0}.userow.hasbag{flex-wrap:wrap}.userow:has(.ubsz){flex-wrap:wrap}.ubsz{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--muted);background:rgba(255,149,0,.1);border-radius:12px;padding:8px 10px;margin:2px 0 4px}.ubsz .qin{width:64px}.ubsz select{font-size:15px;width:auto;flex:none;padding:6px 8px;min-height:0}.ubsz .chip{flex:none}.ubags{flex-basis:100%;display:grid;gap:6px;margin:2px 0 4px}.ubag{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card2,rgba(120,120,128,.08));border-radius:12px;padding:6px 8px}.ubag.on{background:rgba(255,149,0,.16)}.ubag .mt{flex:1 1 100%;font-size:15px}.ubag .mt small{display:inline;color:var(--muted);margin-left:6px}.ubag .chip{margin-left:auto}.ubag .qb{width:36px;height:36px}.ubag .qin{width:52px}.usebar{display:grid;grid-template-columns:1fr 2fr;gap:8px;position:sticky;bottom:0}.usebar .btn[disabled]{opacity:.45}
 .hmsum{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:12px}
 .hmsr{display:grid;grid-template-columns:26px 1fr 28% 84px;align-items:center;gap:8px;background:none;padding:4px 0;text-align:left;color:var(--fg);font-size:14px}.hmse{font-size:18px}.hmsn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hmsb{height:8px;border-radius:999px;background:var(--fill);overflow:hidden}.hmsb i{display:block;height:100%;border-radius:999px}.hmsr b{font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
@@ -1531,7 +1531,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
         <label class="f">Tipo<select id="mCat"><option>Carne</option><option>Peixe</option></select></label>
         <input type="hidden" id="mExp">
         <label class="f">Quantidade<span class="qty"><input id="mQty" type="number" min="0" step="any" inputmode="decimal" placeholder="1"><select id="mUnit" aria-label="Unidade"><option value="un">un.</option><option value="pacotes">pacotes</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option><option value="ml">ml</option><option value="latas">latas</option><option value="garrafas">garrafas</option><option value="caixas">caixas</option><option value="doses">doses</option><option value="sacos">sacos</option></select></span></label>
-        <label class="f">Cada saco/caixa traz<span class="qty"><input id="mPack" type="number" min="0" step="any" inputmode="decimal" placeholder="ex.: 6"><select id="mPackU" aria-label="Unidade"><option>un.</option><option>g</option><option>kg</option><option>doses</option><option>fatias</option></select></span></label>
+        <label class="f">Cada saco/caixa traz<span class="qty"><input id="mPack" type="number" min="0" step="any" inputmode="decimal" placeholder="ex.: 6"><select id="mPackU" aria-label="Unidade"><option>un.</option><option>g</option><option>kg</option><option>doses</option><option>fatias</option><option>ml</option><option>L</option></select></span></label>
         <label class="f">Onde se compra<input id="mShop" list="shopList" placeholder="ex.: Talho" autocapitalize="words"></label>
       </div>
     </form>
@@ -2093,7 +2093,7 @@ const bagSum=b=>Math.round(b.reduce((s,x)=>s+(+x||0),0)*100)/100;
 const bagSize=i=>+i.packN||+i.bagSz||(i.bags&&i.bags.length?Math.max(...i.bags):1);
 /* Pedido (22/11): sacos também em gramas (ou kg): i.bagU="g"|"kg" — cada número é o peso do saco e conta-se ao saco (− tira um saco inteiro) */
 const bagW=i=>hasBags(i)&&(i.bagU==="g"||i.bagU==="kg"), bagUL=i=>bagW(i)?i.bagU:"un.";
-const bagText=i=>i.bags.length?`${i.bags.length} ${i.bags.length===1?"saco":"sacos"}: ${i.bags.map(x=>String(x).replace(".",",")).join(" + ")} ${bagUL(i)}`:"";
+const bagText=i=>i.bags.length?`${i.bags.length} ${(/pacote|bacalhau/i.test(i.name)?["pacote","pacotes"]:["saco","sacos"])[i.bags.length===1?0:1]}: ${i.bags.map(x=>String(x).replace(".",",")).join(" + ")} ${bagUL(i)}`:"";
 function setBags(it,bags,extra){const n0={...it,...extra}, n={...n0,bags,qty:bagW(n0)?bags.length:bagSum(bags),unit:"un",tidy:1};if(!MEAT.includes(n.cat)){n.cnt=true;n.rtidy=1;n.rt2=1;["use","res","want"].forEach(k=>delete n[k])}n.lvl=autoLvl(n,n.qty);if(n.lvl===2)delete n.skip;upsert(n);render();put(n);return n}
 const qtyText=i=>i.qty==null?"":`${String(i.qty).replace(".",",")} ${i.unit==="un"||!i.unit?"un.":i.qty===1&&SING[i.unit]?SING[i.unit]:i.unit}`;
 const PSHOPS=["Continente","Pingo Doce","Lidl","Mercadona","Aldi","Intermarché","Talho","Peixaria","Frutaria","Padaria","Mercado"];
@@ -2299,7 +2299,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
       <label class="f wide">Compro à caixa? Cada caixa traz<span class="qty"><input name="pn" type="number" min="0" step="1" inputmode="numeric" value="${i.packN??""}" placeholder="ex.: 6 (vazio = à unidade)"><select name="pu"><option>un.</option></select></span></label><div hidden><input name="q"><input name="u" value="un"><input name="lo"></div>`:
       hasBags(i)?`<input type="hidden" name="q"><input type="hidden" name="u" value="un">`:`<label class="f wide">Quantidade<span class="stepper"><button type="button" data-step="-1" aria-label="Menos">−</button><input name="q" type="number" min="0" step="any" inputmode="decimal" value="${i.qty??""}" placeholder="—"><button type="button" data-step="1" aria-label="Mais">+</button></span></label>
       <label class="f">Unidade<select name="u">${unitOpts(i.unit)}</select></label>`}
-      ${isRes(i)?"":`<label class="f wide">Cada ${i.unit&&COUNTU.includes(i.unit)&&i.unit!=="un"?(SING[i.unit]||i.unit):"saco/caixa"} traz<span class="qty"><input name="pn" type="number" min="0" step="any" inputmode="decimal" value="${i.packN??""}" placeholder="ex.: 6"><select name="pu">${["un.","g","kg","doses","fatias"].map(u=>`<option${(i.packU||"un.")===u?" selected":""}>${u}</option>`).join("")}</select></span></label>
+      ${isRes(i)?"":`<label class="f wide">Cada ${i.unit&&COUNTU.includes(i.unit)&&i.unit!=="un"?(SING[i.unit]||i.unit):"saco/caixa"} traz<span class="qty"><input name="pn" type="number" min="0" step="any" inputmode="decimal" value="${i.packN??""}" placeholder="ex.: 6"><select name="pu">${["un.","g","kg","ml","L","doses","fatias"].map(u=>`<option${(i.packU||"un.")===u?" selected":""}>${u}</option>`).join("")}</select></span></label>
       <label class="f">“Pouco” quando tiver<input name="lo" type="number" min="0" step="any" inputmode="decimal" value="${i.low??""}" placeholder="${String(unitLow(i.unit)).replace(".",",")}"></label>`}
       <label class="f">Compro de cada vez<input name="bu" type="number" min="0" step="any" inputmode="decimal" value="${i.buy??""}" placeholder="${String(buyOf({...i,low:i.low})).replace(".",",")}"></label>
       <label class="f">Categoria<select name="c">${PCATS.map(c=>`<option${c===i.cat?" selected":""}>${c}</option>`).join("")}</select></label>
@@ -2316,8 +2316,8 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const unitShort=i=>!i.unit||i.unit==="un"?"un.":i.qty===1&&SING[i.unit]?SING[i.unit]:i.unit;
   /* ✓ = já atualizei este produto (guardado no editar) · 🛒 = pôr já nas compras (ou tirar) */
   /* Pedido (01/12): em "Em uso + stock" com "Cada caixa traz N" mostra as caixas e o que têm lá dentro */
-  const resPack=i=>{if(!(+i.packN>0))return"";const nm=/saco/i.test(i.name)||BAGC.includes(i.cat)&&!/caixa/i.test(i.name)?["saco","sacos"]:["caixa","caixas"], N=String(i.packN).replace(".",","), u=i.packU||"un.", r=+i.res||0;
-    return`<div class="meta" style="padding-right:96px">${nm[0]} de ${N} ${u}${r?` · ${r} ${r===1?nm[0]:nm[1]} guardad${nm[0]==="saco"?"o":"a"}${r===1?"":"s"} (${String(Math.round(r*i.packN*100)/100).replace(".",",")} ${u})`:""}${i.use?` · 1 aberto${nm[0]==="caixa"?"a":""}`:""}</div>`};
+  const resPack=i=>{if(!(+i.packN>0))return"";const nm=ubName(i).slice(1), N=String(i.packN).replace(".",","), u=i.packU||"un.", r=+i.res||0;
+    return`<div class="meta" style="padding-right:96px">${nm[0]} de ${N} ${u}${r?` · ${r} ${r===1?nm[0]:nm[1]} guardad${/^(saco|pacote)$/.test(nm[0])?"o":"a"}${r===1?"":"s"} (${String(Math.round(r*i.packN*100)/100).replace(".",",")} ${u})`:""}${i.use?` · 1 abert${/^(saco|pacote)$/.test(nm[0])?"o":"a"}`:""}</div>`};
   const revB=i=>i.rev?` <span class="revok" title="Já atualizado">✓</span>`:"";
   const listB=i=>{const on=(i.lvl??2)<2&&!skipOn(i);return`<button type="button" class="tolist${on?" on":""}" data-tolist="${i.id}" aria-pressed="${on}" aria-label="${on?"Tirar das compras":"Pôr nas compras"}: ${esc(i.name)}">${on?"🛒✓":"🛒"}</button>`};
   const row=i=>{if(i.id===editItem)return itemForm(i);const e=expText(i.exp), m=[hasBags(i)&&i.bags.length?bagText(i):packText(i),e,lbTag(i)].filter(Boolean).join(" · ");
@@ -2715,8 +2715,8 @@ const useHas=i=>hasBags(i)?bagSum(i.bags||[])>0:isRes(i)?(i.use||(+i.res||0)>0||
 /* Pedido (01/12): no Dar baixa (e no "Tens…") mostra os sacos/caixas e quanto tem cada um */
 const useAmt=i=>{const N=x=>String(x).replace(".",",");if(hasBags(i))return bagText(i)+(bagW(i)||i.bags.length<2?"":` (${N(bagSum(i.bags))} un.)`);
   const pk=+i.packN>0?i.packN:0, pu=i.packU||"un.";
-  if(isRes(i)){const t=resText(i)||"em uso";if(!pk)return t;const r=+i.res||0, nm=/saco/i.test(i.name)||BAGC.includes(i.cat)&&!/caixa/i.test(i.name)?["saco","sacos"]:["caixa","caixas"];
-    return`${i.use?`1 ${nm[0]} abert${nm[0]==="saco"?"o":"a"}`:""}${i.use&&r?" + ":""}${r?`${r} ${r===1?nm[0]:nm[1]} guardad${nm[0]==="saco"?"o":"a"}${r===1?"":"s"}`:""}${i.use||r?"":t} · cada ${nm[0]} com ${N(pk)} ${pu}`}
+  if(isRes(i)){const t=resText(i)||"em uso";if(!pk)return t;const r=+i.res||0, nm=ubName(i).slice(1);
+    return`${i.use?`1 ${nm[0]} abert${/^(saco|pacote)$/.test(nm[0])?"o":"a"}`:""}${i.use&&r?" + ":""}${r?`${r} ${r===1?nm[0]:nm[1]} guardad${/^(saco|pacote)$/.test(nm[0])?"o":"a"}${r===1?"":"s"}`:""}${i.use||r?"":t} · cada ${nm[0]} com ${N(pk)} ${pu}`}
   if(i.qty==null)return"tenho";
   if(pk&&i.unit&&i.unit!=="un"&&COUNTU.includes(i.unit)){const nm=SING[i.unit]||i.unit;return`${qtyText(i)} · cada ${nm} com ${N(pk)} ${pu} (${N(Math.round(i.qty*pk*100)/100)} ${pu})`}
   if(pk&&packBuy(i)){const k=Math.round(i.qty/pk*10)/10;return`${qtyText(i)} (≈ ${N(k)} ${k===1?"saco":"sacos"} de ${N(pk)})`}
@@ -2731,8 +2731,11 @@ function packLeft(i,k){const bg=packBags(i);let left=k;while(left>0&&bg.length){
 /* Pedido (01/12): no Dar baixa, os sacos aparecem um a um e escolhe-se de qual se tira e quanto */
 const useBagsOf=i=>hasBags(i)?[...i.bags]:usePackU(i)?packBags(i):null;
 const useTot=id=>useBag[id]?Math.round(useBag[id].reduce((a,b)=>a+(+b||0),0)*100)/100:(useSel[id]||0);
-const ubU=i=>hasBags(i)?bagUL(i):(i.packU||"un."), ubStep=i=>({g:50,kg:.1}[ubU(i)]||1);
-const ubName=i=>/caixa/i.test(i.name)||!BAGC.includes(i.cat)&&i.unit==="caixas"?["Caixa","caixa","caixas"]:i.unit==="pacotes"&&!BAGC.includes(i.cat)?["Pacote","pacote","pacotes"]:["Saco","saco","sacos"];
+const ubU=i=>hasBags(i)?bagUL(i):(i.packU||"un."), ubStep=i=>({g:50,kg:.1,ml:50,L:.1}[ubU(i)]||1);
+/* Pedido (01/12): saco, pacote, garrafa, lata, caixa sem dizer quanto traz (ex.: bacalhau "2 un.") — no Dar baixa pergunta-se uma vez quanto traz cada um */
+const ubNeeds=i=>!hasBags(i)&&!(+i.packN>0)&&!i.med&&(isRes(i)?(i.use||(+i.res||0)>0):i.qty!=null&&(+i.qty||0)>0&&(i.unit&&i.unit!=="un"&&i.unit!=="doses"&&COUNTU.includes(i.unit)||BAGC.includes(i.cat)&&(!i.unit||i.unit==="un")));
+const ubPkName=i=>i.unit&&SING[i.unit]&&i.unit!=="un"?SING[i.unit]:/pacote|bacalhau|arroz|massa|leite/i.test(i.name)?"pacote":/garraf|azeite|[oó]leo|vinho|[aá]gua|sumo|detergente|lix[ií]via|champ/i.test(i.name)?"garrafa":/lata|atum|salsicha/i.test(i.name)?"lata":/caixa/i.test(i.name)?"caixa":BAGC.includes(i.cat)?"saco ou pacote":"embalagem";
+const ubName=i=>({garrafas:["Garrafa","garrafa","garrafas"],latas:["Lata","lata","latas"]})[i.unit]||(isRes(i)&&/garraf|azeite|[oó]leo|vinho|detergente|lix[ií]via|champ/i.test(i.name)?["Garrafa","garrafa","garrafas"]:null)||(/caixa/i.test(i.name)||!BAGC.includes(i.cat)&&i.unit==="caixas"?["Caixa","caixa","caixas"]:i.unit==="pacotes"&&!BAGC.includes(i.cat)?["Pacote","pacote","pacotes"]:/pacote|bacalhau/i.test(i.name)?["Pacote","pacote","pacotes"]:["Saco","saco","sacos"]);
 const ubText=(i,bg)=>{const N=ubName(i);return`${bg.length} ${bg.length===1?N[1]:N[2]}: ${bg.map(x=>String(x).replace(".",",")).join(" + ")} ${ubU(i)}`};
 function useBagLeft(i,take){return useBagsOf(i).map((x,k)=>Math.round(Math.max(0,x-(+take[k]||0))*100)/100).filter(x=>x>0)}
 function useApplyBags(it,take){const bg=useBagLeft(it,take);if(hasBags(it)){setBags(it,bg);return}if(BAGC.includes(it.cat)){const u=it.packU==="g"||it.packU==="kg"?it.packU:null;setBags(it,bg,u?{bagU:u}:{});return}
@@ -2813,7 +2816,7 @@ function useRender(){const box=document.getElementById("useBox"), q=srNorm(useQ.
     return`<div class="ubags">${B.map((x,k)=>{const t=+T[k]||0, all=t>=x-1e-9;return`<div class="ubag${t?" on":""}"><span class="mt"><b>${nm[0]} ${k+1}</b><small>tem ${N(x)} ${u}${t?all?" · acabou":` · fica ${N(Math.round((x-t)*100)/100)}`:""}</small></span><button type="button" class="qb" data-ubag="${i.id}|${k}|-1" aria-label="Menos">−</button><input class="qin" data-ubagv="${i.id}|${k}" type="text" inputmode="decimal" value="${t?N(t):""}" placeholder="0" aria-label="Quanto tiraste do ${nm[1]} ${k+1} (${u})"><button type="button" class="qb" data-ubag="${i.id}|${k}|1" aria-label="Mais">+</button><button type="button" class="chip" data-ubagw="${i.id}|${k}" style="${all?"background:#ff9500;color:#fff":""}">${all?"✓ Acabou":"Acabou"}</button></div>`}).join("")}</div>`};
   const rowU=i=>{const v=useSel[i.id]||0;if(v&&useBagsOf(i)){const B=useBagsOf(i);if(!useBag[i.id]||useBag[i.id].length!==B.length)useBag[i.id]=B.map(()=>0);const tot=useTot(i.id), left=useBagLeft(i,useBag[i.id]);
       return`<div class="userow on hasbag"><button type="button" class="usetog" data-usetog="${i.id}" aria-pressed="true"><span class="usechk">✓</span><span class="mt"><b>${esc(i.name)}</b><small>Escolhe de que ${ubName(i)[1]} tiraste e quanto (${ubU(i)})${tot?`<br><b>Fica: ${left.length?esc(ubText(i,left)):"nada"}</b>`:""}</small></span></button>${bagRows(i)}</div>`}
-    return`<div class="userow${v?" on":""}"><button type="button" class="usetog" data-usetog="${i.id}" aria-pressed="${!!v}"><span class="usechk">${v?"✓":""}</span><span class="mt"><b>${esc(i.name)}</b><small>Tens ${esc(useAmt(i))}${v?`<br><b>Fica: ${esc(useLeft(i,v))}</b>`:""}</small></span></button>
+    return`<div class="userow${v?" on":""}"><button type="button" class="usetog" data-usetog="${i.id}" aria-pressed="${!!v}"><span class="usechk">${v?"✓":""}</span><span class="mt"><b>${esc(i.name)}</b><small>Tens ${esc(useAmt(i))}${v?`<br><b>Fica: ${esc(useLeft(i,v))}</b>`:""}</small></span></button>${ubNeeds(i)?`<div class="ubsz">📦 Para ver ${ubPkName(i)==="saco ou pacote"?"saco a saco":ubPkName(i)+" a "+ubPkName(i)}: cada ${ubPkName(i)} traz <input class="qin" data-ubszv="${i.id}" type="text" inputmode="decimal" placeholder="ex.: 6"><select data-ubszu="${i.id}" aria-label="Unidade">${["un.","g","kg","ml","L"].map(u=>`<option>${u}</option>`).join("")}</select><button type="button" class="chip" data-ubsz="${i.id}" style="background:#ff9500;color:#fff">Usar</button></div>`:""}
     ${v?`<div class="qrow"><button type="button" class="qb" data-useq="${i.id}|-1" aria-label="Menos">−</button><span class="qv"><input class="qin" data-useqv="${i.id}" type="text" inputmode="decimal" value="${String(v).replace(".",",")}" aria-label="Quanto gastaste de ${esc(i.name)}"><small>${unitL(i)}</small></span><button type="button" class="qb" data-useq="${i.id}|1" aria-label="Mais">+</button></div>`:""}</div>`};
   let body;
   if(q){const L=ALL.filter(i=>srNorm(i.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,"pt"));body=L.map(rowU).join("")||`<p class="srnone">Nada encontrado.</p>`}
@@ -2851,6 +2854,11 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-ubag],[dat
   if(t.dataset.ubagw){const [id,k]=t.dataset.ubagw.split("|"), it=items.find(i=>i.id===id);if(!it||!useBag[id])return;const mx=useBagsOf(it)[+k]||0;useBag[id][+k]=(+useBag[id][+k]||0)>=mx-1e-9?0:mx;useRender();return}
   const [id,k,d]=t.dataset.ubag.split("|"), it=items.find(i=>i.id===id);if(!it||!useBag[id])return;const mx=useBagsOf(it)[+k]||0;useBag[id][+k]=Math.max(0,Math.min(mx,Math.round(((+useBag[id][+k]||0)+(+d)*ubStep(it))*100)/100));useRender()},true);
 document.addEventListener("change",e=>{const t=e.target.closest("[data-ubagv]");if(!t)return;const [id,k]=t.dataset.ubagv.split("|"), it=items.find(i=>i.id===id);if(!it||!useBag[id])return;const mx=useBagsOf(it)[+k]||0, v=parseFloat(String(t.value).replace(",","."));useBag[id][+k]=v>0?Math.min(mx,Math.round(v*100)/100):0;useRender()});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-ubsz]");if(!t||!t.closest("#useBox"))return;e.preventDefault();e.stopPropagation();const id=t.dataset.ubsz, it=items.find(i=>i.id===id);if(!it)return;
+  const inp=document.querySelector(`[data-ubszv="${id}"]`), u=document.querySelector(`[data-ubszu="${id}"]`).value, v=parseFloat(String(inp.value).replace(",","."));if(!(v>0)){inp.focus();toast("Escreve quanto traz cada um");return}
+  let n;if(BAGC.includes(it.cat)&&!isRes(it)&&(!it.unit||it.unit==="un")){const k=Math.max(1,Math.round(+it.qty||0));n=setBags({...it,packN:v,packU:u},Array(k).fill(v),u==="g"||u==="kg"?{bagU:u,bagSz:v}:{bagSz:v})}
+  else{n={...it,packN:v,packU:u};upsert(n);put(n)}
+  useSel[id]=1;delete useBag[id];render();useRender();toast(`${it.name}: cada um traz ${String(v).replace(".",",")} ${u} ✓`)},true);
 /* ---------- Rever os produtos: a app verifica cada produto e sugere correções (com "Aplicar") ---------- */
 function revIssues(){const R=[], NOGAUGE=["Congelados","Carne","Frutas e legumes"];
   items.filter(i=>!i.med).forEach(i=>{const n=i.name||"", gc=guessCat(n);
@@ -7327,7 +7335,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v447";
+const APPV="casa-v448";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
