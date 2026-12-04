@@ -1138,6 +1138,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .spad button:active{background:var(--fill)}
 .spad [data-dir=up],.spad [data-tdir=up]{grid-column:2}.spad [data-dir=left],.spad [data-tdir=left]{grid-column:1;grid-row:2}.spad [data-dir=down],.spad [data-tdir=down]{grid-column:2;grid-row:2}.spad [data-dir=right],.spad [data-tdir=right]{grid-column:3;grid-row:2}
 #medToday,#medList,#videoList{gap:0}
+.mhd{background:var(--surface);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:6px}.mhd .hd{display:flex;align-items:center;gap:8px}.mhd .hd b{flex:1;font-weight:600}.mhd .ok{color:var(--good);font-weight:600}.mhd .no{color:var(--bad);font-weight:600}.mhd .miss{display:flex;align-items:center;gap:8px;font-size:15px;border-top:1px solid var(--line);padding-top:6px}.mhd .miss span{flex:1;min-width:0}.mhd .miss .chip{flex:none;border-style:solid;color:var(--accent)}.mhsum{font-size:15px;padding:10px 14px;border-radius:12px;background:rgba(52,199,89,.12)}.mhsum.bad{background:rgba(255,59,48,.1)}
 .dose{display:grid;grid-template-columns:auto auto 1fr;gap:12px;align-items:center;background:var(--surface);padding:11px 16px;position:relative}
 .dose .t{font-variant-numeric:tabular-nums;font-weight:600;min-width:46px}
 .dose.done .t,.dose.done .name{color:var(--muted)}
@@ -1733,6 +1734,10 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     <div class="group" style="gap:8px">
       <h2 id="medTodayTitle">Hoje</h2>
       <div id="medToday" class="group"></div>
+    </div>
+    <div class="group" style="gap:8px">
+      <h2 id="medHistTitle">Últimos 7 dias</h2>
+      <div id="medHist" class="group" style="gap:8px"></div>
     </div>
     <div class="group" style="gap:8px">
       <h2>Medicamentos</h2>
@@ -4324,6 +4329,7 @@ function renderMeds(){
       <div class="meta">${(()=>{const P=medPlan(m,ymd(now));return m.phases&&m.phases.length?esc([m.dose,P?`Fase ${P.idx+1} de ${P.n}: ${String(P.per).replace(".",",")} às ${P.times.join(", ")}${P.until?" até "+fmtD(P.until):""}`:"fases terminadas"].filter(Boolean).join(" · ")):[m.dose,(m.times||[]).join(", "),st].filter(Boolean).map(esc).join(" · ")})()}${m.stock!=null?` · <span style="${low?"color:var(--bad);font-weight:600":""}">restam ${String(m.stock).replace(".",",")}${dl!=null?` (dá para ${dl} dia${dl===1?"":"s"})`:""}</span>`:""}${low?" · nas Compras":""}${m.notes?"<br>"+esc(m.notes):""}</div></button>
       ${m.box&&medActive(m,d)?`<button type="button" class="bump" data-medbuy="${m.id}" style="margin-left:auto;white-space:nowrap">+ Comprei 1 caixa (${m.box})</button>`:""}
       ${medActive(m,d)||m.start>d?`<button type="button" class="bump" data-medend="${m.id}" style="${m.box?"":"margin-left:auto;"}white-space:nowrap">✓ Já acabei</button>`:m.doneAt?`<button type="button" class="bump" data-medagain="${m.id}" style="margin-left:auto;white-space:nowrap">↩︎ Voltar a tomar</button>`:""}</div>`}).join(""):`<div class="empty">Ainda não há medicamentos${medWho?" para "+esc(medWho):""}.</div>`;
+  safe("Últimos 7 dias",renderMedHist);
   document.getElementById("medNew").innerHTML=editMed==="new"?medForm(null):"";
   document.getElementById("addMed").hidden=editMed==="new";
 }
@@ -4347,6 +4353,21 @@ function medTake(id,t,on,d){const m=meds().find(x=>x.id===id);if(!m)return;d=d||
   const P=medPlan(m,d)||{per:+m.per||1}, nm={...m,taken};if(m.stock!=null&&was!==on)nm.stock=Math.max(0,Math.round((m.stock+(on?-1:1)*(+P.per||1))*100)/100);
   putBill(nm);renderMeds();medShopSync();const dl=medDays(nm);
   if(on)toast(dl!=null&&dl<=(nm.warnDays||7)?`${m.name}: só dá para ${dl} dia${dl===1?"":"s"} · está nas Compras`:`${m.who}: ${m.name} tomado`)}
+/* Últimos 7 dias: em cada dia, as tomas que eram para tomar (medicamento ativo nesse dia e já criado à hora da toma) e as que ficaram por marcar */
+function medHistDays(who,n){const out=[];for(let k=1;k<=n;k++){const dt=new Date();dt.setDate(dt.getDate()-k);const d=ymd(dt), due=[];
+    meds().filter(m=>(!who||m.who===who)&&medActive(m,d)).forEach(m=>{const P=medPlan(m,d);(P.times||[]).forEach(t=>{if(m.created&&new Date(d+"T"+t).getTime()<m.created)return;due.push({m,t,done:((m.taken||{})[d]||[]).includes(t)})})});
+    due.sort((a,b)=>a.t.localeCompare(b.t)||String(a.m.who).localeCompare(String(b.m.who),"pt"));out.push({d,k,due})}return out}
+function renderMedHist(){const box=document.getElementById("medHist");if(!box)return;
+  document.getElementById("medHistTitle").textContent="Últimos 7 dias"+(medWho?" · "+medWho:"");
+  const D=medHistDays(medWho,7).filter(x=>x.due.length);
+  if(!D.length){box.innerHTML=`<div class="empty">Não havia tomas nos últimos 7 dias${medWho?" ("+esc(medWho)+")":""}.</div>`;return}
+  const tot=D.reduce((a,x)=>a+x.due.length,0), miss=D.reduce((a,x)=>a+x.due.filter(y=>!y.done).length,0);
+  const lbl=x=>x.k===1?"Ontem":new Date(x.d+"T12:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"short"}).replace(/^./,c=>c.toUpperCase());
+  box.innerHTML=`<div class="mhsum${miss?" bad":""}">${miss?`⚠️ <b>${miss} toma${miss===1?"":"s"} por marcar</b> de ${tot}. Se foi tomada e esqueceram-se de marcar, toca em <b>Foi tomado</b>.`:`✅ <b>Tudo tomado</b>: ${tot} de ${tot} tomas marcadas.`}</div>`+
+    D.map(x=>{const ok=x.due.filter(y=>y.done).length, M=x.due.filter(y=>!y.done);
+      return`<div class="mhd"><div class="hd"><b>${lbl(x)}</b><span class="${M.length?"no":"ok"}">${M.length?"":"✓ "}${ok} de ${x.due.length}</span></div>${M.map(y=>`<div class="miss"><span>❌ ${y.t} · ${esc(y.m.who)} · ${esc(y.m.name)}</span><button type="button" class="chip" data-medlate="${y.m.id}|${y.t}|${x.d}">Foi tomado</button></div>`).join("")}</div>`}).join("")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-medlate]");if(!b)return;const [id,t,d]=b.dataset.medlate.split("|"), m=meds().find(x=>x.id===id);
+  if(m&&confirm(`${m.who}: ${m.name} das ${t} foi tomado nesse dia?`))medTake(id,t,true,d)});
 /* ---------- "Já tomou?": pergunta ao abrir a app pelas tomas que já passaram da hora (até 4 h) e ainda não estão marcadas ---------- */
 const askKey="casa-toma-resposta";
 function askRead(){try{return JSON.parse(localStorage.getItem(askKey)||"{}")}catch(e){return{}}}
@@ -4371,7 +4392,7 @@ document.addEventListener("submit",e=>{const id=e.target.dataset.medform;if(!id)
   const times=faseada?[...new Set(phases.flatMap(p=>p.times))].sort():[0,1,2,3].map(i=>f["t"+i].value).filter(Boolean).sort();
   if(!f.n.value.trim()||!f.w.value.trim())return;if(!times.length){toast("Escreve pelo menos um horário.");return}
   const old=id==="new"?null:meds().find(x=>x.id===id), k=f.k.value===""?null:Math.max(0,parseFloat(String(f.k.value).replace(",","."))||0);
-  const m={...(old||{}),id:old?old.id:uid(),kind:"med",name:f.n.value.trim(),who:f.w.value.trim(),dose:f.d.value.trim(),times:[...new Set(times)],start:f.s.value||ymd(now),end:f.e.value||"",notes:f.o.value.trim(),taken:old&&old.taken||{}};
+  const m={...(old||{}),id:old?old.id:uid(),kind:"med",...(old?(old.created?{created:old.created}:{}):{created:Date.now()}),name:f.n.value.trim(),who:f.w.value.trim(),dose:f.d.value.trim(),times:[...new Set(times)],start:f.s.value||ymd(now),end:f.e.value||"",notes:f.o.value.trim(),taken:old&&old.taken||{}};
   if(k===null)delete m.stock;else m.stock=k;
   if(faseada){m.phases=phases;m.start=phases[0].from;m.end=phases[phases.length-1].to||""}else delete m.phases;
   const bx=parseInt(f.bx.value)||0, pt=parseFloat(String(f.pt.value).replace(",","."))||1;if(bx)m.box=bx;else delete m.box;m.per=pt;m.warnDays=+f.wd.value||7;
@@ -7359,7 +7380,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v449";
+const APPV="casa-v450";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
