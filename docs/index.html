@@ -2119,10 +2119,12 @@ const gaugeAlert=i=>gaugeOn(i)&&(i.use!=null?i.use:(i.lvl??2)>0)&&+i.res>0&&fill
 const skipOn=i=>!!i.skip&&Date.now()-(+i.skip||0)<20*36e5;
 const isMaybe=i=>(i.lvl??2)===2&&!i.mb&&!i.cart&&(i.always||isRes(i)&&i.use&&!(+i.res)&&gaugeOn(i)&&fillOf(i)===2);
 /* Pedido (05/12): "dá para N vezes" (ex.: descalcificante dá para 5) — cada baixa tira 1/N do aberto (usesLeft = vezes que restam no aberto) */
-const usesOn=i=>isRes(i)&&+i.uses>1, usesLeft=i=>{const u=+i.uses, l=+i.usesLeft;return l>0&&l<=u?l:u};
-const resText=i=>i.res==null?"":!i.use?(i.res?`nenhum em uso · ${i.res} em stock`:""):`1 em uso${usesOn(i)?` (${usesLeft(i)}/${i.uses})`:""} · ${i.res?`${i.res} em stock`:"sem stock"}`;
-function usesAfter(i,k){const u=+i.uses, tot=(i.use?usesLeft(i):0)+(+i.res||0)*u-k;if(tot<=0)return{use:false,res:0,left:0};const res=Math.floor((tot-1)/u);return{use:true,res,left:tot-res*u}}
-function usesApply(it,k){const a=usesAfter(it,k);if(!a.use){setRes(it,false,0,null,["usesLeft","fill","mb"]);return}setRes(it,true,a.res,{usesLeft:a.left,fill:Math.max(1,Math.round(a.left/it.uses*4))},["mb"])}
+const USES_AUTO=/descal|decal|anticalc|antical/;
+const usesN=i=>+i.uses>1?+i.uses:i.uses==null&&USES_AUTO.test(String(i.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())?5:0;
+const usesOn=i=>isRes(i)&&usesN(i)>1, usesLeft=i=>{const u=usesN(i), l=+i.usesLeft;return l>0&&l<=u?l:u};
+const resText=i=>i.res==null?"":!i.use?(i.res?`nenhum em uso · ${i.res} em stock`:""):`1 em uso${usesOn(i)?` (${usesLeft(i)}/${usesN(i)})`:""} · ${i.res?`${i.res} em stock`:"sem stock"}`;
+function usesAfter(i,k){const u=usesN(i), tot=(i.use?usesLeft(i):0)+(+i.res||0)*u-k;if(tot<=0)return{use:false,res:0,left:0};const res=Math.floor((tot-1)/u);return{use:true,res,left:tot-res*u}}
+function usesApply(it,k){const a=usesAfter(it,k);if(!a.use){setRes(it,false,0,null,["usesLeft","fill","mb"]);return}setRes(it,true,a.res,{usesLeft:a.left,fill:Math.max(1,Math.round(a.left/usesN(it)*4))},["mb"])}
 function setRes(it,use,res,extra,drop){res=Math.max(0,Math.round(+res||0));use=!!use;
   const n={...it,...extra,use,res,rtidy:1};delete n.qty;if(!use)delete n.usesLeft;(drop||[]).forEach(k=>delete n[k]);n.lvl=resLvl(n);if(n.lvl===2)delete n.skip;upsert(n);render();put(n);return n}
 /* Passa um produto antigo (quantidade) para "em uso + reserva": o "Pouco quando tiver" vira "Quero ter de reserva" (dá o mesmo estado) */
@@ -2304,7 +2306,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
       ${isRes(i)?`<label class="f">Stock<input name="rv" type="number" min="0" step="1" inputmode="numeric" value="${i.res??""}" placeholder="—"></label>
       <label class="f">Quero ter em stock<input name="wv" type="number" min="0" step="1" inputmode="numeric" value="${i.want??""}" placeholder="1"></label>
       <div class="f wide">Símbolo<input type="hidden" name="gg" value="${gaugeOn(i)?shapeOf(i):"tag"}"><div class="ggrow">${GSHAPES.map(([k,l])=>`<button type="button" class="ggopt" data-gg="${k}" aria-pressed="${gaugeOn(i)&&shapeOf(i)===k}">${fillSVG({id:"s",gauge:k,fill:3})}<span>${l}</span></button>`).join("")}<button type="button" class="ggopt" data-gg="tag" aria-pressed="${!gaugeOn(i)}"><span class="lvlb s1" style="margin:7px 0;padding:3px 5px;font-size:10px">Pouco</span><span>Balão</span></button></div></div>
-      <label class="f wide">Cada um dá para (vezes)<input name="uz" type="number" min="0" step="1" inputmode="numeric" value="${+i.uses>1?i.uses:""}" placeholder="ex.: 5 (vazio = não conta vezes)"></label>
+      <label class="f wide">Cada um dá para (vezes)<input name="uz" type="number" min="0" step="1" inputmode="numeric" value="${usesN(i)||""}" placeholder="ex.: 5 (vazio = não conta vezes)"></label>
       <label class="tick wide">Há um em uso (aberto)<input type="checkbox" name="iu"${i.use||(i.use==null&&(i.lvl??2)>0)?" checked":""}></label>
       <label class="f wide">Compro à caixa? Cada caixa traz<span class="qty"><input name="pn" type="number" min="0" step="1" inputmode="numeric" value="${i.packN??""}" placeholder="ex.: 6 (vazio = à unidade)"><select name="pu"><option>un.</option></select></span></label><div hidden><input name="q"><input name="u" value="un"><input name="lo"></div>`:
       hasBags(i)?`<input type="hidden" name="q"><input type="hidden" name="u" value="un">`:`<label class="f wide">Quantidade<span class="stepper"><button type="button" data-step="-1" aria-label="Menos">−</button><input name="q" type="number" min="0" step="any" inputmode="decimal" value="${i.qty??""}" placeholder="—"><button type="button" data-step="1" aria-label="Mais">+</button></span></label>
@@ -2471,7 +2473,7 @@ document.addEventListener("submit",e=>{
   const pn=parseFloat(String(f.pn.value).replace(",","."));delete n.packN;delete n.packU;if(!isNaN(pn)&&pn>0){n.packN=pn;n.packU=f.pu.value}
   if(!isNaN(q)){n.qty=q;n.unit=f.u.value;n.lvl=autoLvl(n,q)}
   if(hasBags(n)){n.qty=bagW(n)?n.bags.length:bagSum(n.bags);n.unit="un";n.lvl=autoLvl(n,n.qty)}
-  if(isRes(n)&&f.uz){const uz=parseInt(f.uz.value);if(uz>1){if(+n.uses!==uz){n.uses=uz;delete n.usesLeft}}else{delete n.uses;delete n.usesLeft}}
+  if(isRes(n)&&f.uz){const uz=parseInt(f.uz.value);if(uz>1){if(usesN(n)!==uz)delete n.usesLeft;n.uses=uz}else if(usesN(n)){n.uses=0;delete n.usesLeft}}
   if(isRes(n)&&f.rv){const rv=parseInt(f.rv.value), wv=parseInt(f.wv.value);delete n.qty;delete n.low;delete n.want;if(wv>=0)n.want=wv;
     if(f.gg){if(f.gg.value===(autoShape(n)||"tag"))delete n.gauge;else n.gauge=f.gg.value}
     if(f.iu)n.use=f.iu.checked;if(rv>=0)n.res=rv;else if(f.iu&&n.res==null&&!n.use)n.res=0;if(n.res!=null)n.lvl=resLvl(n)}
@@ -2740,7 +2742,7 @@ function packBags(i){const pk=+i.packN;if(isRes(i))return[...(i.use?[pk]:[]),...
   let q=Math.max(0,+i.qty||0);const b=[];while(q>1e-9){b.push(Math.round(Math.min(1,q)*pk*100)/100);q=Math.round((q-1)*1000)/1000}return b}
 function packLeft(i,k){const bg=packBags(i);let left=k;while(left>0&&bg.length){const j=bg.indexOf(Math.min(...bg)), t=Math.min(left,bg[j]);bg[j]=Math.round((bg[j]-t)*100)/100;left-=t;if(bg[j]<=0)bg.splice(j,1)}return bg}
 /* Pedido (01/12): no Dar baixa, os sacos aparecem um a um e escolhe-se de qual se tira e quanto */
-const useBagsOf=i=>hasBags(i)?[...i.bags]:usePackU(i)?packBags(i):null;
+const useBagsOf=i=>usesOn(i)?null:hasBags(i)?[...i.bags]:usePackU(i)?packBags(i):null;
 const useTot=id=>useBag[id]?Math.round(useBag[id].reduce((a,b)=>a+(+b||0),0)*100)/100:(useSel[id]||0);
 const ubU=i=>hasBags(i)?bagUL(i):(i.packU||"un."), ubStep=i=>({g:50,kg:.1,ml:50,L:.1}[ubU(i)]||1);
 /* Pedido (01/12): saco, pacote, garrafa, lata, caixa sem dizer quanto traz (ex.: bacalhau "2 un.") — no Dar baixa pergunta-se uma vez quanto traz cada um */
@@ -2828,7 +2830,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-picktog],[
 function useLeft(i,v){try{const N=x=>String(x).replace(".",",");if(usePackU(i)){const bg=packLeft(i,v);if(!bg.length)return"nada";const nm=/caixa/i.test(i.name)||!BAGC.includes(i.cat)&&i.unit==="caixas"?["caixa","caixas"]:["saco","sacos"];return`${bg.length} ${bg.length===1?nm[0]:nm[1]}: ${bg.map(N).join(" + ")} un. (${N(bagSum(bg))} un.)`}
   const c={...i,bags:i.bags?[...i.bags]:i.bags};if(bagW(c)){const bg=[...c.bags].sort((a,b)=>a-b);bg.splice(0,Math.min(bg.length,Math.round(v)));return bg.length?bagText({...c,bags:bg}):"nada"}
   if(hasBags(c)){let bg=[...c.bags], left=v;while(left>0&&bg.length){const j=bg.indexOf(Math.min(...bg)), t=Math.min(left,bg[j]);bg[j]=Math.round((bg[j]-t)*100)/100;left-=t;if(bg[j]<=0)bg.splice(j,1)}return bg.length?bagText({...c,bags:bg}):"nada"}
-  if(usesOn(c)){const a=usesAfter(c,v);return a.use?`o aberto com ${a.left}/${c.uses}${a.res?` + ${a.res} em stock`:""}${!c.use||a.res<(+c.res||0)?" (abres o próximo)":""}`:"nada (vai para as compras)"}
+  if(usesOn(c)){const a=usesAfter(c,v);return a.use?`o aberto com ${a.left}/${usesN(c)}${a.res?` + ${a.res} em stock`:""}${!c.use||a.res<(+c.res||0)?" (abres o próximo)":""}`:"nada (vai para as compras)"}
   if(isRes(c)){const h=Math.max(0,(c.use?1:0)+(+c.res||0)-v);return h?`${h} un.`:"nada"}
   if(c.qty==null)return"acabou";const q=Math.max(0,Math.round(((+c.qty||0)-v*(packBuy(c)?1:unitStep(c.unit)))*100)/100);return q?qtyText({...c,qty:q}):"nada"}catch(e){return""}}
 /* Pedido (01/12): desfazer a última baixa (fica guardada neste telemóvel 2 dias) */
@@ -7387,7 +7389,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v451";
+const APPV="casa-v452";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
