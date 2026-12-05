@@ -1083,9 +1083,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .att .ab label{font-size:14px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:7px 11px;border-radius:999px;cursor:pointer}
 .att .ah{font-size:13px;color:var(--muted);font-weight:600}
 #fileView{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
-#fileView .fv-bar{display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;color:#fff}
+#fileView .fv-bar{display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;color:#fff;background:rgba(28,28,30,.92);border-bottom:.5px solid rgba(255,255,255,.15)}
 #fileView .fv-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#fileView .fv-bar button,#fileView .fv-bar a{background:rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:8px 12px;font:600 14px var(--body);text-decoration:none}
+#fileView .fv-bar b{text-align:center;font:600 17px var(--body)}#fileView .fv-sp{width:86px;flex:none}
+#fileView #fvClose{width:86px;flex:none;display:flex;align-items:center;gap:5px;background:none;color:#0a84ff;padding:6px 0;font:400 17px var(--body)}#fileView #fvClose svg{width:12px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#fileView .fv-tool{display:flex;justify-content:space-between;padding:8px 22px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(28,28,30,.92);border-top:.5px solid rgba(255,255,255,.15)}
+#fileView .fv-tool button{background:none;color:#0a84ff;padding:8px;width:48px;height:44px;display:grid;place-items:center}#fileView .fv-tool svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #fileView .fv-body{flex:1;display:grid;place-items:center;overflow:auto;padding:8px;-webkit-overflow-scrolling:touch}
 #fileView .fv-body img{max-width:100%;max-height:100%}
 #fileView .fv-body iframe{width:100%;height:100%;border:0;background:#fff;border-radius:6px}
@@ -1992,7 +1995,8 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
   <p class="note" id="scanNote" style="margin:0 0 6px"></p><div id="scanList"></div>
   <button class="btn" type="submit" id="scanOk" style="width:100%;margin-top:10px">Juntar à despensa</button></form></div>
 <div id="takeAsk" hidden role="dialog" aria-label="Já tomou?"><div class="ta-box"><div class="ta-h"><b>💊 Já tomou?</b><button type="button" id="taClose" class="back">Fechar</button></div><div class="ta-list"></div></div></div>
-<div id="fileView" hidden role="dialog" aria-label="Anexo"><div class="fv-bar"><button type="button" id="fvClose">Fechar</button><b id="fvName"></b><button type="button" id="fvShare">Partilhar</button><button type="button" id="fvDel" style="color:#ff6b6b">Apagar</button></div><div class="fv-body" id="fvBody"></div></div>
+<div id="fileView" hidden role="dialog" aria-label="Anexo"><div class="fv-bar"><button type="button" id="fvClose"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Fechar</button><b id="fvName"></b><span class="fv-sp"></span></div><div class="fv-body" id="fvBody"></div>
+<div class="fv-tool"><button type="button" id="fvShare" aria-label="Partilhar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18 10h-2"/></svg></button><button type="button" id="fvDel" aria-label="Apagar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4.5h5v2M6.5 6.5l1 13.5h9l1-13.5M10 10v7M14 10v7"/></svg></button></div></div>
 <div class="toast" id="toast" hidden></div>
 <datalist id="shopList"></datalist>
 
@@ -7409,7 +7413,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v456";
+const APPV="casa-v457";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
