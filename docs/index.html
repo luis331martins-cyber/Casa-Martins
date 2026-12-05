@@ -1063,6 +1063,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .rhead{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px 16px;background:transparent;color:var(--fg);font:inherit;text-align:left;border-bottom:.5px solid var(--line)}
 .rhead b{font-size:17px;min-width:0;overflow-wrap:anywhere}.rhead small{color:var(--muted);font-size:13px;display:block;font-weight:400}
 .rhead .edit{color:var(--accent);font-size:15px;flex:none}
+.dthumbs{grid-column:1/-1;display:flex;gap:8px;margin-top:4px}.dth{padding:0;border:0;background:var(--fill);border-radius:8px;overflow:hidden;width:96px;height:62px;flex:none}.dth img{width:100%;height:100%;object-fit:cover;display:block}.dth.blur img{filter:blur(7px);transform:scale(1.1)}
 .rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 16px;position:relative}
 .rrow+.rrow::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
 .rrow .rl{font-weight:500}.rrow .rm{grid-column:1;font-size:13px;color:var(--muted)}
@@ -6491,9 +6492,14 @@ function renderDocs(){safe("Palavras-passe",renderPwds);const sec=document.getEl
   const mask=n=>docShow?esc(n):"•••• "+esc(String(n).replace(/\s/g,"").slice(-3));
   el.innerHTML=whos.map(w=>`<div class="rcard"><div class="rhead" style="cursor:default"><b>${esc(w)}</b></div>${L.filter(d=>d.who===w).sort((a,b)=>ord(a.type)-ord(b.type)||a.type.localeCompare(b.type,"pt")).map(d=>d.id===editRec.doc?recFormFor("doc",d):
     `<div class="rrow"><button type="button" data-recedit="doc|${d.id}" style="background:transparent;padding:0;text-align:left;color:var(--fg);font:inherit;grid-column:1"><span class="rl" style="display:block">${esc(d.type)}</span><span class="rm" style="display:block">${[d.num?`<span style="font-variant-numeric:tabular-nums;color:var(--fg)">${mask(d.num)}</span>`:"",d.date?"Válido até "+fmtD(d.date):"",d.notes?esc(d.notes):"",(d.files||[]).length?"📎 "+d.files.length:""].filter(Boolean).join(" · ")}</span></button>
-      <span class="rs" style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${d.num?`<button type="button" class="bump" data-copydoc="${d.id}">Copiar</button>`:""}${d.ren?`<span class="due ok">🔄 Renovação pedida a ${esc(fmtD(d.ren).replace(/ \d{4}$/,""))}</span>`:dueTag(d.date,90)}${!d.ren&&d.date&&daysTo(d.date)<=90?`<button type="button" class="bump" data-docren="${d.id}">🔄 Já pedi a renovação</button>`:""}</span></div>`).join("")}</div>`).join("")
+      <span class="rs" style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${d.num?`<button type="button" class="bump" data-copydoc="${d.id}">Copiar</button>`:""}${d.ren?`<span class="due ok">🔄 Renovação pedida a ${esc(fmtD(d.ren).replace(/ \d{4}$/,""))}</span>`:dueTag(d.date,90)}${!d.ren&&d.date&&daysTo(d.date)<=90?`<button type="button" class="bump" data-docren="${d.id}">🔄 Já pedi a renovação</button>`:""}</span>${(()=>{const I=(d.files||[]).filter(f=>f.type!=="application/pdf").slice(0,3);return I.length?`<div class="dthumbs">${I.map(f=>`<button type="button" class="dth${docShow?"":" blur"}" data-fopen="${d.id}|${f.id}" aria-label="Ver ${esc(f.name)}"><img data-dthumb="${f.id}" alt=""${docImgS[f.id]?` src="${docImgS[f.id]}"`:""}></button>`).join("")}</div>`:""})()}</div>`).join("")}</div>`).join("")
     +(editRec.doc==="new"?recFormFor("doc",null):"")||`<div class="rcard"><div class="rempty">Ainda não há documentos. Junta o Cartão de Cidadão, passaportes e cartas de condução para seres avisado antes de terminarem.</div></div>`;
-  document.getElementById("addDoc").hidden=editRec.doc==="new"}
+  document.getElementById("addDoc").hidden=editRec.doc==="new";docThumbs()}
+/* Pedido (05/12): miniatura das fotografias do documento por baixo do número (desfocada enquanto os números estão escondidos) */
+const docImg={}, docImgS={}, docImgGo=new Set();
+function docThumbs(){if(!fb||!houseCode||!navigator.onLine)return;document.querySelectorAll("img[data-dthumb]:not([src])").forEach(async im=>{const id=im.dataset.dthumb;if(docImgGo.has(id))return;docImgGo.add(id);
+  try{const d=await fb.getFile(houseCode,id);docImg[id]=d;const img=new Image();img.src=d;await img.decode();const k=Math.min(1,320/Math.max(img.width,img.height)), c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);docImgS[id]=c.toDataURL("image/jpeg",.7);
+    document.querySelectorAll(`img[data-dthumb="${id}"]`).forEach(x=>x.src=docImgS[id])}catch(e){docImgGo.delete(id)}})}
 document.getElementById("docShowSeg").addEventListener("click",e=>{const b=e.target.closest("[data-docshow]");if(b){docShow=b.dataset.docshow==="1";renderDocs()}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-docren]");if(!b)return;e.preventDefault();const d=bills.find(x=>x.id===b.dataset.docren);if(!d)return;
   putBill({...d,ren:ymd(new Date())});renderDocs();if(typeof renderAlerts==="function")safe("Alertas",renderAlerts);toast(`🔄 ${d.type} (${d.who}): renovação pedida · o alerta sai. Quando chegar o novo, atualiza o número e a validade.`)});
@@ -6672,10 +6678,13 @@ async function ocrBig(src){const img=new Image();img.src=src;await img.decode();
 /* Documentos: número e validade a partir da fotografia (Cartão de Cidadão, passaporte, carta…) */
 function parseDocText(raw,type){const t=noAcc(raw), up=raw.toUpperCase(), today=ymd(new Date()), out={};
   /* datas com espaços (como no CC: "15 11 2031") também contam */
-  const D=[...findDates(t),...[...t.matchAll(/\b(\d{2}) (\d{2}) (\d{4})\b/g)].map(m=>({i:m.index,ds:`${m[3]}-${m[2]}-${m[1]}`}))].filter(d=>!isNaN(new Date(d.ds))).sort((a,b)=>a.i-b.i);
+  const D=[...findDates(t),...[...t.matchAll(/\b(\d{2})[ .\/-]{1,3}(\d{2})[ .\/-]{1,3}(\d{4})\b/g)].map(m=>({i:m.index,ds:`${m[3]}-${m[2]}-${m[1]}`}))].filter(d=>!isNaN(new Date(d.ds))).sort((a,b)=>a.i-b.i);
   const m=t.match(/(?:validade|valido ate|data de validade|expiry|date of expiry|expira)\D{0,30}/);
   const cand=D.filter(d=>d.ds>today);
   if(m){const d=D.find(x=>x.i>=m.index&&x.i<=m.index+m[0].length+40);if(d)out.date=d.ds}
+  if(out.date&&out.date<=today)delete out.date;
+  /* verso do CC / passaporte (linhas MRZ): nascimento AAMMDD, dígito, sexo, validade AAMMDD */
+  if(!out.date){const z=up.replace(/\s/g,"").match(/\d{6}\d[MF<]((\d{2})(\d{2})(\d{2}))\d/);if(z){const ds=`20${z[2]}-${z[3]}-${z[4]}`;if(!isNaN(new Date(ds))&&ds>today)out.date=ds}}
   if(!out.date&&cand.length)out.date=cand.map(x=>x.ds).sort().pop();
   /* Cartão de Cidadão: 8 números + 1 número + 2 letras + 1 número; o OCR às vezes lê as letras como números (Z→2, O→0…) */
   const L={"0":"O","1":"I","2":"Z","4":"A","5":"S","6":"G","7":"Z","8":"B"}, ccm=up.match(/\b(\d{8})\s?(\d)\s?([A-Z0-9]{2})\s?([0-9OISZB])\b/);
@@ -6810,7 +6819,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-asksame]")
    Lista no próprio registo: files:[{id,name,type,size,at,by}]; o conteúdo vai para a coleção "files" (só se lê ao abrir). */
 const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(n/1024))+" KB";
 function attBlock(rec){const F=rec.files||[];
-  return`<div class="att">${F.length?`<span class="ah">📎 Anexos</span><div class="al">${F.map(f=>`<button type="button" class="af" data-fopen="${rec.id}|${f.id}">${f.type==="application/pdf"?"📄":"🖼️"}<span>${esc(f.name)}</span><small>${fmtSize(f.size||0)}</small></button>`).join("")}</div>`:""}
+  return`<div class="att">${rec.kind==="doc"&&F.some(f=>f.type!=="application/pdf")?`<button type="button" class="btn ghost" data-docread="${rec.id}" style="width:100%;margin-bottom:8px">📅 Ler o número e a validade das fotos</button>`:""}${F.length?`<span class="ah">📎 Anexos</span><div class="al">${F.map(f=>`<button type="button" class="af" data-fopen="${rec.id}|${f.id}">${f.type==="application/pdf"?"📄":"🖼️"}<span>${esc(f.name)}</span><small>${fmtSize(f.size||0)}</small></button>`).join("")}</div>`:""}
     <div class="ab"><label>📄 Anexar PDF<input type="file" accept="application/pdf,.pdf" data-fadd="${rec.id}" hidden></label><label>📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-fadd="${rec.id}" hidden></label><label>🖼️ Da galeria<input type="file" accept="image/*" data-fadd="${rec.id}" hidden></label></div></div>`}
 const readDataURL=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(f)});
 /* Fotografia de documento: legível mas leve (máx. 1800 px, ~600 KB) */
@@ -6835,15 +6844,23 @@ async function attachFile(recId,file){const rec=bills.find(b=>b.id===recId);if(!
   if(!pdf&&(fresh.kind==="car"||fresh.kind==="doc")){let txt="";
     try{toast("A ler a fotografia…");txt=await ocrImage(data)}catch(err){toast("Anexo guardado, mas não foi possível ler o texto.");return}
     if(fresh.kind==="car"){if(fresh.kind==="car"&&!document.getElementById("tab-carro").hidden)carFromText(txt,null,{src:"foto",carId:fresh.id});return}
-    const g=parseDocText(txt,fresh.type);if(!g.num&&!g.date){toast("Anexo guardado. Não encontrei número nem validade na fotografia.");return}
+    docFill(fresh,txt)}}
+/* Pedido (05/12): preencher o número e a validade a partir do texto lido nas fotografias do documento */
+function docFill(fresh,txt){const g=parseDocText(txt,fresh.type);if(!g.num&&!g.date){toast("Não encontrei número nem validade na fotografia. Tira outra com mais luz, sem reflexos.");return}
     editRec.doc=fresh.id;renderDocs();const form=document.querySelector(`[data-recform="doc|${fresh.id}"]`);if(!form)return;
     const set=(k,v)=>{const el=form[k];if(!el||v==null||el.value===v)return;el.value=v;el.closest("label").style.outline="2px solid #34c759";el.closest("label").style.borderRadius="10px"};
     set("num",g.num);set("date",g.date);
-    form.insertAdjacentHTML("afterbegin",`<p class="note wide" style="margin:0;color:var(--fg)">📷 Li na fotografia: ${[g.num?"<b>número</b> "+esc(g.num):"",g.date?"<b>válido até</b> "+fmtD(g.date):""].filter(Boolean).join(", ")}. Confirma (a verde) e toca em Guardar.</p>`)}}
+    form.insertAdjacentHTML("afterbegin",`<p class="note wide" style="margin:0;color:var(--fg)">📷 Li na fotografia: ${[g.num?"<b>número</b> "+esc(g.num):"",g.date?"<b>válido até</b> "+fmtD(g.date):""].filter(Boolean).join(", ")}. Confirma (a verde) e toca em Guardar.</p>`)}
+/* Ler a validade das fotografias que já estão anexadas */
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-docread]");if(!b)return;e.preventDefault();e.stopPropagation();const rec=bills.find(x=>x.id===b.dataset.docread);if(!rec)return;
+  const F=(rec.files||[]).filter(f=>f.type!=="application/pdf");if(!F.length)return;if(!fb||!houseCode||!navigator.onLine){toast("Precisa de internet.");return}
+  b.disabled=true;b.textContent="A ler as fotografias… (da primeira vez demora mais)";let txt="";
+  try{for(const f of F){const d=docImg[f.id]||await fb.getFile(houseCode,f.id);txt+="\n"+await ocrImage(d)}}catch(err){b.disabled=false;b.textContent="📅 Ler a validade das fotos";toast("Não foi possível ler as fotografias.");return}
+  docFill(bills.find(x=>x.id===rec.id)||rec,txt)},true);
 let fvCur=null, fvUrl="";
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-fopen]");if(!b)return;e.preventDefault();e.stopPropagation();const [rid,fid]=b.dataset.fopen.split("|");
   const rec=bills.find(x=>x.id===rid), f=rec&&(rec.files||[]).find(x=>x.id===fid);if(!f)return;
-  toast("A abrir…");let data;try{data=await fb.getFile(houseCode,fid)}catch(err){toast(navigator.onLine?"Não foi possível abrir o anexo.":"Sem internet para abrir este anexo.");return}
+  toast("A abrir…");let data;try{data=docImg[fid]||await fb.getFile(houseCode,fid)}catch(err){toast(navigator.onLine?"Não foi possível abrir o anexo.":"Sem internet para abrir este anexo.");return}
   const blob=await(await fetch(data)).blob();if(fvUrl)URL.revokeObjectURL(fvUrl);fvUrl=URL.createObjectURL(blob);fvCur={rec:rid,f,blob};
   document.getElementById("fvName").textContent=f.name;
   const body=document.getElementById("fvBody");document.getElementById("fileView").hidden=false;
@@ -7392,7 +7409,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v455";
+const APPV="casa-v456";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
