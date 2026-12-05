@@ -3540,10 +3540,10 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
     const lateL=isCur?uB.filter(b=>b.day&&b.day<today&&!b.dd):[], confL=isCur?uB.filter(b=>b.day&&b.dd&&ddD(b,k)<today):[], groups={};
     const lbd=lastBizDay(viewY,viewM).getDate();
     [...uB.filter(b=>!lateL.includes(b)&&!confL.includes(b)),...uI].forEach(b=>{const d=b.day?Math.min(ddD(b,k),lastD):isInc(b)&&askInc(b)?0:99;(groups[d]=groups[d]||[]).push(b)});
-    acL.filter(x=>!x.dn).forEach(x=>{const d=isCur?Math.max(AC_DAY,today):AC_DAY;(groups[d]=groups[d]||[]).push({acerto:x,name:"Acerto com "+x.w})});
+    acL.filter(x=>!x.dn).forEach(x=>{const d=isCur?Math.max(AC_DAY,today):AC_DAY;(groups[d]=groups[d]||[]).push({acerto:x,name:x.w+" (acerto)"})});
     const dlab=d=>{if(d===99)return"Sem dia fixo";if(d===0){const pv=new Date(viewY,viewM-1,1);return`Fim de ${pv.toLocaleDateString("pt-PT",{month:"long"})} (para este mês)`}const dt=new Date(viewY,viewM,d);if(isCur&&d===today)return"Hoje";if(isCur&&d===today+1)return"Amanhã · "+dt.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric"});
       const w=dt.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric"});return w[0].toUpperCase()+w.slice(1)};
-    const rowOf=b=>b.acerto?`<div class="bill"><button type="button" class="bname wi" data-ctab="receitas"><span class="bic" style="background:#34c759" aria-hidden="true"><svg viewBox="0 0 24 24">${BICS.cash}</svg></span><span class="bt"><div class="name">${esc(b.name)}</div><div class="meta">${isCur&&today>AC_DAY?`<span class="warn">era dia ${AC_DAY}</span> · `:""}metade da Medicare − água · toca para ver</div></span></button><div class="amt" style="color:${b.acerto.tot>=0?"var(--good)":"var(--bad)"}">${b.acerto.tot>=0?"+":"−"}${eur(Math.abs(b.acerto.tot))}</div></div>`:isInc(b)?incRow(b):billRow(b);
+    const rowOf=b=>b.acerto?`<div class="bill inc nochk"><button type="button" class="bname wi" data-ctab="receitas"><span class="bic" style="background:#34c759" aria-hidden="true"><svg viewBox="0 0 24 24">${BICS.cash}</svg></span><span class="bt"><div class="name">${esc(b.name)}</div><div class="meta">${isCur&&today>AC_DAY?`<span class="warn">era dia ${AC_DAY}</span> · `:`Dia ${AC_DAY} · `}toca para ver as contas</div></span></button><div class="amt"><span class="amtfix" style="color:${b.acerto.tot>=0?"var(--good)":"var(--bad)"}">${b.acerto.tot>=0?"+":"−"}${eur(Math.abs(b.acerto.tot))}</span><button type="button" class="paybtn" data-acdone="${esc(b.acerto.w)}|${k}|1|${b.acerto.tot}">✓ ${b.acerto.tot>=0?"Recebido":"Pago"}</button></div></div>`:isInc(b)?incRow(b):billRow(b);
     let h="";if(confL.length){run-=sum(confL);h+=`<div class="tlday" style="color:var(--warn)"><span>Débitos por confirmar</span><span></span></div><div class="group tlg">${confL.map(rowOf).join("")}</div>`}
     if(lateL.length){run-=sum(lateL);h+=`<div class="tlday bad"><span>${lateL.length===1?"Atrasada":"Atrasadas"}</span><span></span></div><div class="group tlg">${lateL.map(rowOf).join("")}</div>`}
     Object.keys(groups).map(Number).sort((a,b)=>a-b).forEach(d=>{const L=groups[d].sort((a,b)=>isInc(b)-isInc(a)||byName(a,b));L.forEach(b=>{run+=b.acerto?b.acerto.tot:isInc(b)?monthAmt(b,k):-monthAmt(b,k)});
@@ -7392,7 +7392,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v454";
+const APPV="casa-v455";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
