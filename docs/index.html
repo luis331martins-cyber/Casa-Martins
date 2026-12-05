@@ -3480,7 +3480,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
   /* Pedido (06/11): uma conta pode trazer uma parte fixa dentro (ex.: Vodafone = mensalidade + prestação do iPhone) */
   const partTxt=(b,k)=>{const P=b.part;if(!P||!P.v)return"";if(P.first&&k<P.first)return"";const st=P.cnt?frState(P.cnt,P.first,+P.v):null;
     if(st&&mIdx(k)>mIdx(st.last))return` · <span class="warn">${esc(P.n)} terminou (${mLong(st.last)}) — confirma o valor</span>`;
-    const rest=Math.round((monthAmt(b,k)-P.v)*100)/100;return`<br>📱 ${esc(P.n)} ${eur(+P.v)}${st?` (${st.paid}/${st.n} · até ${mLong(st.last).replace(" de "," ")})`:""} + ${esc(b.name)} ${eur(rest)}`};
+    const rest=Math.round((monthAmt(b,k)-P.v)*100)/100;return`<br>${/iphone|telem|phone|samsung|xiaomi|tablet|ipad/i.test(P.n||"")?"📱":"➗"} ${esc(P.n)} ${eur(+P.v)}${st?` (${st.paid}/${st.n} · até ${mLong(st.last).replace(" de "," ")})`:""} + ${esc(b.name)} ${eur(rest)}`};
   const billRow=b=>{
     const p=isPaid(b,k), only=b.amounts&&b.amounts[k]!=null?` · só em ${mName}`:"";
     let when=b.day?`${b.dd?"Débito direto · dia":"Dia"} ${b.day}`:b.askPay?"Uma vez por mês · marca quando comprares":b.needDay?`<span class="warn">Falta o dia do débito — toca para o escrever</span>`:"Sem dia fixo";
@@ -7392,7 +7392,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v453";
+const APPV="casa-v454";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
