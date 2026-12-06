@@ -2381,7 +2381,8 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const cartL=sorted.filter(i=>i.lvl<2&&i.cart), want=toBuy.filter(i=>!i.cart);
   const byShop={};[...want,...cartL].forEach(i=>{const k=i.shop||"";(byShop[k]=byShop[k]||[]).push(i)});
   const shopNames=Object.keys(byShop).sort((a,b)=>!a?1:!b?-1:a.localeCompare(b,"pt"));
-  const metaOf=i=>i.lvl===0?"Acabou":"Está a acabar";
+  /* Pedido (06/12): na lista, em vez de só "Está a acabar", mostra o que ainda há em casa (ex.: "Pouco · tens 2 un.") */
+  const metaOf=i=>{if(i.lvl===0)return"Acabou · não tens";const h=i.med?"":pickHas(i);return!h||["em casa","em uso","nada"].includes(h)?"Está a acabar":`Pouco · tens ${esc(h)}`};
   const leftRow=i=>`<div class="b2row"><button type="button" class="b2main" data-cart="${i.id}" aria-label="Pôr ${esc(i.name)} no carrinho"><span class="b2chk" aria-hidden="true"></span><span class="b2t"><b>${esc(i.name)}</b><small>${metaOf(i)}</small></span></button><button type="button" class="b2e" data-sedit="${i.id}" aria-label="Editar ${esc(i.name)}">✏️</button><button type="button" class="b2x" data-skip="${i.id}" aria-label="Não comprei ${esc(i.name)}">✕</button></div>`;
   /* Pedido (21/11): no carrinho acerta-se logo a quantidade que se trouxe (− / +) */
   const bwOf=i=>Array.isArray(i.buyW)&&i.buyW.length?i.buyW:Array(Math.max(1,Math.round(buyAmt(i)))).fill(bagSize(i));
@@ -7415,7 +7416,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v458";
+const APPV="casa-v459";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
