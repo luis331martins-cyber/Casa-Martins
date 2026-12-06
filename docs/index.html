@@ -7361,6 +7361,10 @@ function crQty(it,ln){const q=+ln.q||1, m=noAcc(ln.n).match(/(\d+(?:[.,]\d+)?)\s
   if(m&&["g","kg","ml","l","L"].includes(u)){let v=numPT(m[1]);const su=m[2];const base=su==="kg"?v*1000:su==="l"||su==="lt"?v*1000:su==="cl"?v*10:v;
     const tot=base*q;return Math.round((u==="kg"||u==="l"||u==="L"?tot/1000:tot)*100)/100}
   return /^(kg)$/.test(u)?q:Math.max(1,Math.round(q))}
+/* nome limpo para um produto novo: sem tamanhos nem códigos ("Polpa Tomate Guloso 1kg" → "Polpa Tomate Guloso") */
+const crClean=n=>{const t=String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g|gr|l|lt|ml|cl|un|cb|d)\b.*$/i,"").replace(/\s+\d+\s*[x*]\s*\d.*$/i,"").replace(/\s{2,}/g," ").trim()||String(n).trim();return t.charAt(0).toUpperCase()+t.slice(1).toLowerCase()};
+const crCat=n=>/polpa|molho|pelado|conserva|lata|atum|ketchup|maionese/i.test(noAcc(n))?"Mercearia":guessCat(crClean(n));
+const CR_CATS=[...new Set([...PCATS,...CATS,...MEAT,"Farmácia"])];
 /* Pedido (06/12): em vez de a app agrupar sozinha, aparece cada linha do talão e escolhe-se o produto do carrinho
    (já vem a sugestão quando é clara). Escolher à mão ensina o nome do talão para a próxima vez. */
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.dataset.cartrc)return;const file=t.files&&t.files[0];t.value="";if(!file)return;
@@ -7380,8 +7384,9 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
   const defQ=(it,ln)=>{const N=crPackN(ln);return canU(it)&&N>1&&it.rcUnits?Math.max(1,Math.round(+ln.q||1))*N:crQty(it,ln)};
   const row=(ln,li)=>{const sel=ln.guess, em=ln.em&&items.find(i=>i.id===ln.em);return`<div class="crl" data-li="${li}">
     <div class="crt"><b>${esc(ln.n)}</b><small>${ln.q!==1?"×"+fmt(ln.q)+" · ":""}${ln.v?eur(+ln.v):""}</small></div>
-    <div class="crc"><select class="crsel" data-li="${li}"><option value="">— não é do carrinho —</option><optgroup label="🛒 No carrinho">${cart.map(c=>`<option value="${c.id}"${c.id===sel?" selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>${em?`<optgroup label="Sugestão do Em casa (junta ao carrinho)"><option value="+${em.id}"${"+"+em.id===sel?" selected":""}>${esc(em.name)}</option></optgroup>`:""}<optgroup label="Outro do Em casa (junta ao carrinho)">${restS.filter(x=>!em||x.id!==em.id).map(x=>`<option value="+${x.id}">${esc(x.name)}</option>`).join("")}</optgroup></select>
-    <input class="crq" data-li="${li}" type="text" inputmode="decimal"><small class="cru"></small></div><div class="chips crch" style="gap:6px"></div></div>`};
+    <div class="crc"><select class="crsel" data-li="${li}"><option value="">— não é do carrinho —</option><option value="new">➕ Criar produto novo…</option><optgroup label="🛒 No carrinho">${cart.map(c=>`<option value="${c.id}"${c.id===sel?" selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>${em?`<optgroup label="Sugestão do Em casa (junta ao carrinho)"><option value="+${em.id}"${"+"+em.id===sel?" selected":""}>${esc(em.name)}</option></optgroup>`:""}<optgroup label="Outro do Em casa (junta ao carrinho)">${restS.filter(x=>!em||x.id!==em.id).map(x=>`<option value="+${x.id}">${esc(x.name)}</option>`).join("")}</optgroup></select>
+    <input class="crq" data-li="${li}" type="text" inputmode="decimal"><small class="cru"></small></div>
+    <div class="crnew" hidden style="display:flex;gap:8px"><input class="crnn" value="${esc(crClean(ln.n))}" placeholder="Nome (como lhe chamas em casa)" style="flex:1;min-width:0"><select class="crnc" style="width:42%">${CR_CATS.map(c=>`<option${c===crCat(ln.n)?" selected":""}>${c}</option>`).join("")}</select></div><div class="chips crch" style="gap:6px"></div></div>`};
   const G=lines.map((ln,li)=>[ln,li]), A=G.filter(([ln])=>ln.guess&&!ln.maybe), Q=G.filter(([ln])=>ln.maybe), B=G.filter(([ln])=>!ln.guess);
   const o=document.createElement("div");o.className="rdovl";
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">🧾 O que está no talão</div>
@@ -7393,7 +7398,9 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
     ${bud?`<label class="tick" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;margin-top:6px"><input type="checkbox" id="crG" class="switch" checked> Juntar também o gasto${buds.length>1?"":` em ${esc(bud.name)}`}</label>${buds.length>1?`<select id="crB">${buds.map(b=>`<option value="${b.id}"${b===bud?" selected":""}>${esc(b.name)}</option>`).join("")}</select>`:""}`:""}
     <button type="button" class="btn" data-crq="ok">✓ Pôr as quantidades</button><button type="button" class="btn ghost" data-crq="x">Cancelar</button></div>`;
   /* uma linha: quantidade (embalagens ou soltos) e as opções conforme o produto escolhido */
-  const fill=li=>{const r=o.querySelector(`.crl[data-li="${li}"]`), ln=lines[li], it=tgt(r.querySelector(".crsel").value), q=r.querySelector(".crq"), ch=r.querySelector(".crch");
+  const fill=li=>{const r=o.querySelector(`.crl[data-li="${li}"]`), ln=lines[li], sv=r.querySelector(".crsel").value, nw=r.querySelector(".crnew");nw.hidden=sv!=="new";nw.style.display=sv==="new"?"flex":"none";
+    if(sv==="new"){const q=r.querySelector(".crq");r.classList.remove("off");q.hidden=false;q.value=fmt(Math.max(1,Math.round(+ln.q||1)));r.querySelector(".cru").textContent="un.";r.querySelector(".crch").innerHTML="";paint();return}
+    const it=tgt(sv), q=r.querySelector(".crq"), ch=r.querySelector(".crch");
     r.classList.toggle("off",!it);q.hidden=!it;r.querySelector(".cru").textContent="";ch.innerHTML="";if(!it)return;const v=defQ(it,ln);q.value=fmt(v);r.querySelector(".cru").textContent=uS(it,v);
     const N=crPackN(ln);if(canU(it)&&N>1){const pq=Math.max(1,Math.round(+ln.q||1));ch.innerHTML=`<button type="button" class="chip" data-crset="${li}|${pq}">${pq} embalage${pq===1?"m":"ns"}</button><button type="button" class="chip" data-crset="${li}|${pq*N}">${pq*N} soltos (${pq}×${N})</button>`}paint()};
   const paint=()=>{o.querySelectorAll("[data-crset]").forEach(b=>{const [li,v]=b.dataset.crset.split("|"), cur=numIn(o.querySelector(`.crq[data-li="${li}"]`).value), on=Math.abs(cur-(+v))<.001;b.style.background=on?"var(--accent)":"";b.style.color=on?"#fff":""});
@@ -7403,6 +7410,10 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
   o.addEventListener("input",paint);
   o.addEventListener("click",ev=>{const cs=ev.target.closest("[data-crset]");if(cs){const [li,v]=cs.dataset.crset.split("|");o.querySelector(`.crq[data-li="${li}"]`).value=fmt(v);paint();return}
     const q=ev.target.closest("[data-crq]");if(ev.target!==o&&!q)return;if(!q||q.dataset.crq==="x"){o.remove();return}
+    let nNew=0;o.querySelectorAll(".crl").forEach(r=>{if(r.querySelector(".crsel").value!=="new")return;const ln=lines[+r.dataset.li], nm=r.querySelector(".crnn").value.trim(), cat=r.querySelector(".crnc").value, q=numIn(r.querySelector(".crq").value)||1;if(!nm)return;
+      const ex=items.find(i=>i.name.toLowerCase()===nm.toLowerCase());if(ex){r.querySelector(".crsel").value=(ex.cart?"":"+")+ex.id;return}
+      const n={id:uid(),name:nm.charAt(0).toUpperCase()+nm.slice(1),cat,lvl:0,cart:1,tidy:1,rtidy:1,rt2:1,added:Date.now(),rcAka:[crKey(ln.n)]};
+      if(!MEAT.includes(cat)&&resDefault(n)){n.use=false;n.res=0}else{n.cnt=true;n.qty=0;n.unit="un"}n.buyNow=Math.max(1,Math.round(q));if(g.shop)n.shop=g.shop;upsert(n);put(n);nNew++});
     const tot={}, learn={};o.querySelectorAll(".crl").forEach(r=>{const li=+r.dataset.li, ln=lines[li], val=r.querySelector(".crsel").value, it=tgt(val);
       if(it){const v=numIn(r.querySelector(".crq").value)||0;if(v>0){tot[val]=(tot[val]||0)+v;const N=crPackN(ln), pq=Math.max(1,Math.round(+ln.q||1));
         const L=learn[it.id]=learn[it.id]||{aka:[],un:null};if(val!==ln.guess)L.aka.push(crKey(ln.n));if(canU(it)&&N>1)L.un=Math.abs(v-pq*N)<.001?true:Math.abs(v-pq)<.001?false:L.un}}
@@ -7412,7 +7423,7 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
       const nn={...it,buyNow:isRes(it)||packBuy(it)||boxBuy(it)?Math.max(1,Math.round(v)):Math.round(v*100)/100,unit:it.unit||"un",...(add?{cart:true,lvl:Math.min(1,it.lvl??1)}:{})};delete nn.buyW;
       if(L.aka.length)nn.rcAka=[...new Set([...(it.rcAka||[]),...L.aka])].slice(-12);if(L.un===true)nn.rcUnits=true;else if(L.un===false)delete nn.rcUnits;upsert(nn);put(nn);n++});
     const gG=o.querySelector("#crG"), bsel=o.querySelector("#crB"), bid=gG&&gG.checked?(bsel?bsel.value:bud.id):"";o.remove();render();
-    toast(`🛒 ${n} produto${n===1?"":"s"} do carrinho com a quantidade do talão`);if(bid)setTimeout(()=>rcOpen(file,bid,txt,g,{cart:1}),500)});
+    toast(`🛒 ${n} produto${n===1?"":"s"} do carrinho com a quantidade do talão${nNew?` · ${nNew} novo${nNew===1?"":"s"}`:""}`);if(bid)setTimeout(()=>rcOpen(file,bid,txt,g,{cart:1}),500)});
   document.body.appendChild(o);lines.forEach((ln,li)=>fill(li))});
 const rcIsPdf=f=>f.type==="application/pdf"||/\.pdf$/i.test(f.name||"");
 async function rcRead(file){toast("A ler o talão… (da primeira vez demora mais)");let txt="", g={};
@@ -7636,7 +7647,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v474";
+const APPV="casa-v475";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
