@@ -1064,6 +1064,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .rhead b{font-size:17px;min-width:0;overflow-wrap:anywhere}.rhead small{color:var(--muted);font-size:13px;display:block;font-weight:400}
 .rhead .edit{color:var(--accent);font-size:15px;flex:none}
 .rcgb{flex:none;border:0;background:var(--fill);border-radius:9px;width:34px;height:30px;font-size:16px;opacity:.45;filter:grayscale(1)}.rcgb.on{opacity:1;filter:none;background:color-mix(in srgb,#ff375f 22%,transparent)}
+.crl{padding:9px 0;border-top:.5px solid var(--line);display:flex;flex-direction:column;gap:6px}.crl.off .crt{opacity:.6}.crt{display:flex;justify-content:space-between;gap:10px;font-size:14px}.crt b{font-weight:600;min-width:0}.crt small{color:var(--muted);white-space:nowrap}.crc{display:flex;gap:8px;align-items:center}.crc select{flex:1;min-width:0;font-size:14px}.crq{width:60px;flex:none;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:6px 4px;font-size:16px;background:var(--surface);color:var(--fg)}.crc .cru{width:44px}
 .crrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:.5px solid var(--line)}.crrow.off{opacity:.65}.crrow input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)}.crn{flex:1;min-width:0;display:flex;flex-direction:column}.crn small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}.crv{width:64px;flex:none;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:6px 4px;font-size:16px;background:var(--surface);color:var(--fg)}.cru{width:44px;flex:none;color:var(--muted);font-size:12px}.crh{font-weight:600;margin-top:10px}
 .rcit{background:var(--fill);border-radius:12px;padding:8px 12px}.rcit summary{font-weight:600;cursor:pointer}.rcit div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;border-top:.5px solid var(--line)}.rcit div span{min-width:0}.rcit small{color:var(--muted)}
 .prs{max-height:88vh;overflow:auto}.prl{display:flex;flex-direction:column}.prr{display:flex;justify-content:space-between;gap:10px;align-items:center;background:none;color:var(--fg);text-align:left;padding:9px 2px;border-bottom:.5px solid var(--line);font:inherit;width:100%}.prr .pn{min-width:0;font-size:15px}.prr .pn small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.prr .pv{display:flex;flex-direction:column;align-items:flex-end;flex:none}.prr .pv small{font-size:12px;color:var(--muted)}.prh{background:var(--fill);border-radius:10px;padding:4px 10px;margin:4px 0 6px}.prh div{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0}
@@ -7359,46 +7360,54 @@ function crQty(it,ln){const q=+ln.q||1, m=noAcc(ln.n).match(/(\d+(?:[.,]\d+)?)\s
   if(m&&["g","kg","ml","l","L"].includes(u)){let v=numPT(m[1]);const su=m[2];const base=su==="kg"?v*1000:su==="l"||su==="lt"?v*1000:su==="cl"?v*10:v;
     const tot=base*q;return Math.round((u==="kg"||u==="l"||u==="L"?tot/1000:tot)*100)/100}
   return /^(kg)$/.test(u)?q:Math.max(1,Math.round(q))}
+/* Pedido (06/12): em vez de a app agrupar sozinha, aparece cada linha do talão e escolhe-se o produto do carrinho
+   (já vem a sugestão quando é clara). Escolher à mão ensina o nome do talão para a próxima vez. */
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.dataset.cartrc)return;const file=t.files&&t.files[0];t.value="";if(!file)return;
   const {txt,g}=await rcRead(file);let lines=(g.items||[]).map(y=>({n:y.n,q:y.q,v:y.v}));
   if(!lines.length)lines=scParse(txt).map(y=>({n:y.name,q:y.qty||1}));
-  const cart=items.filter(i=>i.cart&&(i.lvl??2)<2);if(!lines.length){toast("Não consegui ler os produtos do talão. Tenta o PDF ou uma foto direita e com luz.");return}
-  /* cada linha do talão vai para o produto do carrinho que mais se parece */
-  const got={};lines.forEach((ln,li)=>{const best=crBest(ln.n,cart);if(best){(got[best.id]=got[best.id]||[]).push(li);ln.to=best.id}});
-  /* pelo tipo: "BOL GULLON AVELA" é bolacha — se só há um produto desse tipo no carrinho (ex.: "Bolachas Maria") e ainda não lhe calhou nada, vai para ele */
-  lines.forEach((ln,li)=>{if(ln.to)return;const r0=crWords(ln.n)[0];if(!r0||r0.length<4)return;const C=cart.filter(c=>{const w=crWords(c.name)[0];return w&&crHit(w,r0)});
-    if(C.length===1&&!(got[C[0].id]||[]).some(j=>!lines[j].byType&&lines[j].to)){ln.byType=1;ln.to=C[0].id;(got[C[0].id]=got[C[0].id]||[]).push(li)}});
-  const M=cart.filter(c=>got[c.id]), N=cart.filter(c=>!got[c.id]), X=lines.map((ln,li)=>({...ln,li,em:ln.to?null:crBest(ln.n,items.filter(i=>!i.cart))})).filter(x=>!x.to), XM=X.filter(x=>x.em), XN=X.filter(x=>!x.em);
+  const cart=items.filter(i=>i.cart&&(i.lvl??2)<2).sort((a,b)=>a.name.localeCompare(b.name,"pt"));if(!lines.length){toast("Não consegui ler os produtos do talão. Tenta o PDF ou uma foto direita e com luz.");return}
+  const rest=items.filter(i=>!i.cart);
+  lines.forEach(ln=>{const b=crBest(ln.n,cart);ln.guess=b?b.id:"";if(!b){const em=crBest(ln.n,rest);if(em)ln.em=em.id}});
   const buds=bills.filter(b=>isBud(b)&&!isRest(b)), bud=buds.find(b=>/supermerc|mercearia|compras/i.test(b.name||""))||buds[0];
   const uS=(c,v)=>BAGC.includes(c.cat)&&(packBuy(c)||bagW(c))?(v===1?"saco":"sacos"):boxBuy(c)?(v===1?"caixa":"caixas"):!c.unit||c.unit==="un"?"un.":c.unit;
-  const o=document.createElement("div"), crPk={};o.className="rdovl";
-  o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">🧾 Quantidades pelo talão</div>
-    <div class="rdm">Encontrei ${M.length} de ${cart.length} produtos do carrinho. Confirma as quantidades (podes corrigir).</div>
-    ${M.map(c=>{const L=got[c.id].map(li=>lines[li]), pk=Math.round(L.reduce((a,ln)=>a+crQty(c,ln),0)*100)/100, un=crUnits(c,L), v=un&&c.rcUnits?un:pk;crPk[c.id]=[pk,un];
-      return`<div class="crrow" style="flex-wrap:wrap"><input type="checkbox" class="crk" data-id="${c.id}" checked><span class="crn"><b>${esc(c.name)}</b><small>${L.map(ln=>`${esc(ln.n)}${ln.q!==1?" ×"+String(ln.q).replace(".",","):""}`).join(" + ")}</small></span><input class="crv" data-id="${c.id}" type="text" inputmode="decimal" value="${String(v).replace(".",",")}"><small class="cru">${uS(c,v)}</small>
-      ${un?`<div class="chips" style="flex-basis:100%;padding-left:30px;gap:6px"><button type="button" class="chip" data-crset="${c.id}|${pk}">${String(pk).replace(".",",")} embalage${pk===1?"m":"ns"}</button><button type="button" class="chip" data-crset="${c.id}|${un}">${un} soltos (${L.map(ln=>`${String(ln.q).replace(".",",")}×${crPackN(ln)}`).join(" + ")})</button></div>`:""}</div>`}).join("")}
-    ${N.length?`<div class="crh">Não encontrei no talão (${N.length})</div><p class="note" style="margin:0">Ficam como estão. Se não vieram, tira do carrinho com o ✕.</p>${N.map(c=>`<div class="crrow off" style="flex-wrap:wrap"><span class="crn"><b>${esc(c.name)}</b><small>fica ${String(buyAmt(c)).replace(".",",")} ${uS(c,buyAmt(c))}</small></span><select class="crs" data-id="${c.id}" style="flex-basis:100%;font-size:14px"><option value="">É outro nome no talão? Escolhe…</option>${X.map(x=>`<option value="${x.li}">${esc(x.n)}${x.q!==1?" ×"+String(x.q).replace(".",","):""}</option>`).join("")}</select></div>`).join("")}`:""}
-    ${XM.length?`<div class="crh">No talão mas não no carrinho (${XM.length})</div><p class="note" style="margin:0">Já existem no Em casa: marca os que queres juntar.</p>${XM.map(x=>`<div class="crrow"><input type="checkbox" class="crx" data-li="${x.li}" data-id="${x.em.id}"><span class="crn"><b>${esc(x.n)}${x.q!==1?` <small>×${String(x.q).replace(".",",")}</small>`:""}</b><small>→ ${esc(x.em.name)}</small></span></div>`).join("")}`:""}
-    ${XN.length?`<details class="rcit" style="margin-top:8px"><summary>Outros ${XN.length} produtos do talão (não estão no Em casa)</summary>${XN.map(x=>`<div><span>${esc(x.n)}${x.q!==1?` <small>×${String(x.q).replace(".",",")}</small>`:""}</span></div>`).join("")}<p class="note" style="margin:6px 0 2px">Se quiseres algum em casa, junta com “Trouxe mais alguma coisa?”.</p></details>`:""}
+  const tgt=v=>v?items.find(i=>i.id===v.replace(/^\+/,"")):null, fmt=v=>String(v).replace(".",",");
+  const canU=it=>it&&!boxBuy(it)&&!BAGC.includes(it.cat)&&(!it.unit||it.unit==="un");
+  const defQ=(it,ln)=>{const N=crPackN(ln);return canU(it)&&N>1&&it.rcUnits?Math.max(1,Math.round(+ln.q||1))*N:crQty(it,ln)};
+  const row=(ln,li)=>{const sel=ln.guess, em=ln.em&&items.find(i=>i.id===ln.em);return`<div class="crl" data-li="${li}">
+    <div class="crt"><b>${esc(ln.n)}</b><small>${ln.q!==1?"×"+fmt(ln.q)+" · ":""}${ln.v?eur(+ln.v):""}</small></div>
+    <div class="crc"><select class="crsel" data-li="${li}"><option value="">— não é do carrinho —</option><optgroup label="🛒 No carrinho">${cart.map(c=>`<option value="${c.id}"${c.id===sel?" selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>${em?`<optgroup label="Juntar ao carrinho (do Em casa)"><option value="+${em.id}">${esc(em.name)}</option></optgroup>`:""}</select>
+    <input class="crq" data-li="${li}" type="text" inputmode="decimal"><small class="cru"></small></div><div class="chips crch" style="gap:6px"></div></div>`};
+  const G=lines.map((ln,li)=>[ln,li]), A=G.filter(([ln])=>ln.guess), B=G.filter(([ln])=>!ln.guess);
+  const o=document.createElement("div");o.className="rdovl";
+  o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">🧾 O que está no talão</div>
+    <div class="rdm">Em cada linha escolhe o produto do carrinho. Onde já sugeri, confirma; se estiver mal, muda. Duas linhas para o mesmo produto somam.</div>
+    ${A.length?`<div class="crh">✓ Sugeri (${A.length})</div>${A.map(([ln,li])=>row(ln,li)).join("")}`:""}
+    <div class="crh">Resto do talão (${B.length})</div><p class="note" style="margin:0">Escolhe só se for de algum produto do carrinho; o resto fica como está.</p>${B.map(([ln,li])=>row(ln,li)).join("")}
+    <div class="crh">Sem linha do talão</div><p class="note crleft" style="margin:0"></p>
     ${bud?`<label class="tick" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;margin-top:6px"><input type="checkbox" id="crG" class="switch" checked> Juntar também o gasto${buds.length>1?"":` em ${esc(bud.name)}`}</label>${buds.length>1?`<select id="crB">${buds.map(b=>`<option value="${b.id}"${b===bud?" selected":""}>${esc(b.name)}</option>`).join("")}</select>`:""}`:""}
     <button type="button" class="btn" data-crq="ok">✓ Pôr as quantidades</button><button type="button" class="btn ghost" data-crq="x">Cancelar</button></div>`;
-  const crPaint=()=>o.querySelectorAll("[data-crset]").forEach(b=>{const [id,v]=b.dataset.crset.split("|"), cur=numIn(o.querySelector(`.crv[data-id="${id}"]`).value);const on=Math.abs(cur-(+v))<.001;b.style.background=on?"var(--accent)":"";b.style.color=on?"#fff":""});
-  o.addEventListener("input",crPaint);
-  o.addEventListener("click",ev=>{const cs=ev.target.closest("[data-crset]");if(cs){const [id,v]=cs.dataset.crset.split("|");o.querySelector(`.crv[data-id="${id}"]`).value=String(v).replace(".",",");crPaint();return}
+  /* uma linha: quantidade (embalagens ou soltos) e as opções conforme o produto escolhido */
+  const fill=li=>{const r=o.querySelector(`.crl[data-li="${li}"]`), ln=lines[li], it=tgt(r.querySelector(".crsel").value), q=r.querySelector(".crq"), ch=r.querySelector(".crch");
+    r.classList.toggle("off",!it);q.hidden=!it;r.querySelector(".cru").textContent="";ch.innerHTML="";if(!it)return;const v=defQ(it,ln);q.value=fmt(v);r.querySelector(".cru").textContent=uS(it,v);
+    const N=crPackN(ln);if(canU(it)&&N>1){const pq=Math.max(1,Math.round(+ln.q||1));ch.innerHTML=`<button type="button" class="chip" data-crset="${li}|${pq}">${pq} embalage${pq===1?"m":"ns"}</button><button type="button" class="chip" data-crset="${li}|${pq*N}">${pq*N} soltos (${pq}×${N})</button>`}paint()};
+  const paint=()=>{o.querySelectorAll("[data-crset]").forEach(b=>{const [li,v]=b.dataset.crset.split("|"), cur=numIn(o.querySelector(`.crq[data-li="${li}"]`).value), on=Math.abs(cur-(+v))<.001;b.style.background=on?"var(--accent)":"";b.style.color=on?"#fff":""});
+    const used=new Set([...o.querySelectorAll(".crsel")].map(s=>s.value.replace(/^\+/,"")).filter(Boolean)), L=cart.filter(c=>!used.has(c.id));
+    o.querySelector(".crleft").textContent=L.length?`Ficam como estão (${L.length}): ${L.map(c=>c.name).join(", ")}. Se não vieram, tira do carrinho com o ✕.`:"Todos os produtos do carrinho têm uma linha do talão ✓"};
+  o.addEventListener("change",ev=>{const s=ev.target.closest(".crsel");if(s)fill(+s.dataset.li)});
+  o.addEventListener("input",paint);
+  o.addEventListener("click",ev=>{const cs=ev.target.closest("[data-crset]");if(cs){const [li,v]=cs.dataset.crset.split("|");o.querySelector(`.crq[data-li="${li}"]`).value=fmt(v);paint();return}
     const q=ev.target.closest("[data-crq]");if(ev.target!==o&&!q)return;if(!q||q.dataset.crq==="x"){o.remove();return}
-    let n=0;o.querySelectorAll(".crk").forEach(k=>{if(!k.checked)return;const it=items.find(i=>i.id===k.dataset.id);if(!it)return;const v=numIn(o.querySelector(`.crv[data-id="${k.dataset.id}"]`).value);if(!(v>0))return;
-      const nn={...it,buyNow:isRes(it)||packBuy(it)||boxBuy(it)?Math.max(1,Math.round(v)):Math.round(v*100)/100,unit:it.unit||"un"};delete nn.buyW;
-      /* fica a saber se este produto se conta solto (20 iogurtes) ou por embalagem (5) para o próximo talão */
-      const pu=crPk[it.id];if(pu&&pu[1]&&pu[1]!==pu[0]){if(Math.abs(v-pu[1])<.001)nn.rcUnits=true;else if(Math.abs(v-pu[0])<.001)delete nn.rcUnits}
-      upsert(nn);put(nn);n++});
-    /* escolhido à mão: põe a quantidade e fica a saber o nome do talão para a próxima */
-    o.querySelectorAll(".crs").forEach(sl=>{if(sl.value==="")return;const it=items.find(i=>i.id===sl.dataset.id), ln=lines[+sl.value];if(!it||!ln)return;const v=crQty(it,ln), k=crKey(ln.n);
-      const nn={...it,buyNow:v,unit:it.unit||"un",rcAka:[...new Set([...(it.rcAka||[]),k])].slice(-8)};delete nn.buyW;upsert(nn);put(nn);n++});
-    o.querySelectorAll(".crx").forEach(k=>{if(!k.checked)return;const it=items.find(i=>i.id===k.dataset.id);if(!it)return;const v=crQty(it,lines[+k.dataset.li]);
-      const nn={...it,lvl:Math.min(1,it.lvl??1),cart:true,buyNow:(it.cart?buyAmt(it):0)+v,unit:it.unit||"un"};delete nn.buyW;upsert(nn);put(nn);n++});
+    const tot={}, learn={};o.querySelectorAll(".crl").forEach(r=>{const li=+r.dataset.li, ln=lines[li], val=r.querySelector(".crsel").value, it=tgt(val);
+      if(it){const v=numIn(r.querySelector(".crq").value)||0;if(v>0){tot[val]=(tot[val]||0)+v;const N=crPackN(ln), pq=Math.max(1,Math.round(+ln.q||1));
+        const L=learn[it.id]=learn[it.id]||{aka:[],un:null};if(it.id!==ln.guess)L.aka.push(crKey(ln.n));if(canU(it)&&N>1)L.un=Math.abs(v-pq*N)<.001?true:Math.abs(v-pq)<.001?false:L.un}}
+      /* tirou a sugestão: esquece o nome aprendido, se era daí que vinha */
+      if(!it&&ln.guess){const gi=items.find(i=>i.id===ln.guess), k=crKey(ln.n);if(gi&&(gi.rcAka||[]).includes(k)){const nn={...gi,rcAka:gi.rcAka.filter(x=>x!==k)};upsert(nn);put(nn)}}});
+    let n=0;Object.entries(tot).forEach(([val,v])=>{const it=tgt(val);if(!it)return;const add=val.startsWith("+"), L=learn[it.id]||{aka:[]};
+      const nn={...it,buyNow:isRes(it)||packBuy(it)||boxBuy(it)?Math.max(1,Math.round(v)):Math.round(v*100)/100,unit:it.unit||"un",...(add?{cart:true,lvl:Math.min(1,it.lvl??1)}:{})};delete nn.buyW;
+      if(L.aka.length)nn.rcAka=[...new Set([...(it.rcAka||[]),...L.aka])].slice(-12);if(L.un===true)nn.rcUnits=true;else if(L.un===false)delete nn.rcUnits;upsert(nn);put(nn);n++});
     const gG=o.querySelector("#crG"), bsel=o.querySelector("#crB"), bid=gG&&gG.checked?(bsel?bsel.value:bud.id):"";o.remove();render();
-    toast(`🛒 ${n} quantidade${n===1?"":"s"} do talão no carrinho`);if(bid)setTimeout(()=>rcOpen(file,bid,txt,g,{cart:1}),500)});
-  document.body.appendChild(o);crPaint()});
+    toast(`🛒 ${n} produto${n===1?"":"s"} do carrinho com a quantidade do talão`);if(bid)setTimeout(()=>rcOpen(file,bid,txt,g,{cart:1}),500)});
+  document.body.appendChild(o);lines.forEach((ln,li)=>fill(li))});
 const rcIsPdf=f=>f.type==="application/pdf"||/\.pdf$/i.test(f.name||"");
 async function rcRead(file){toast("A ler o talão… (da primeira vez demora mais)");let txt="", g={};
   try{txt=rcIsPdf(file)?await pdfText(file):await ocrImage(await scImage(file));g=rcParse(txt)}catch(err){toast("Não foi possível ler o talão. Podes escrever o valor à mão.")}return{txt,g}}
@@ -7621,7 +7630,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v471";
+const APPV="casa-v472";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
