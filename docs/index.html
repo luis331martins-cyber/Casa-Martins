@@ -2761,7 +2761,9 @@ function useApplyBags(it,take){const bg=useBagLeft(it,take);if(hasBags(it)){setB
   setQty(it.id,Math.round(bagSum(bg)/it.packN*100)/100)}
 /* Pedido (01/12): o Dar baixa segue a forma de contar de cada produto:
    garrafas/frascos em uso → como ficou o aberto (cheio, a meio, quase no fim, acabou); ao peso → quanto em g/kg (ml/L); sem quantidade → pouco/acabou */
-const useMode=i=>useBagsOf(i)?"bag":usesOn(i)?"n":isRes(i)?"fill":i.qty==null?"lvl":["kg","g","L","ml"].includes(i.unit)?"w":"n";
+/* Pedido (06/12): em uso + stock com várias unidades (ou que não é garrafa/pacote) dá-se baixa à unidade; "como ficou" só para uma garrafa/pacote sozinha */
+const resUnits=i=>isRes(i)&&(!gaugeOn(i)||(i.use?1:0)+(+i.res||0)>1);
+const useMode=i=>useBagsOf(i)?"bag":usesOn(i)||resUnits(i)?"n":isRes(i)?"fill":i.qty==null?"lvl":["kg","g","L","ml"].includes(i.unit)?"w":"n";
 const FILLB=[[4,"Cheio"],[2,"A meio"],[1,"Quase no fim"],[0,"Acabou"]];
 const wSmall=u=>u==="kg"||u==="g"?"g":"ml", wBig=u=>u==="kg"||u==="g"?"kg":"L";
 const wConv=(v,from,to)=>from===to?v:(from==="g"||from==="ml")?v/1000:v*1000;
@@ -2836,7 +2838,7 @@ function useLeft(i,v){try{const N=x=>String(x).replace(".",",");if(usePackU(i)){
   const c={...i,bags:i.bags?[...i.bags]:i.bags};if(bagW(c)){const bg=[...c.bags].sort((a,b)=>a-b);bg.splice(0,Math.min(bg.length,Math.round(v)));return bg.length?bagText({...c,bags:bg}):"nada"}
   if(hasBags(c)){let bg=[...c.bags], left=v;while(left>0&&bg.length){const j=bg.indexOf(Math.min(...bg)), t=Math.min(left,bg[j]);bg[j]=Math.round((bg[j]-t)*100)/100;left-=t;if(bg[j]<=0)bg.splice(j,1)}return bg.length?bagText({...c,bags:bg}):"nada"}
   if(usesOn(c)){const a=usesAfter(c,v);return a.use?`o aberto com ${a.left}/${usesN(c)}${a.res?` + ${a.res} em stock`:""}${!c.use||a.res<(+c.res||0)?" (abres o próximo)":""}`:"nada (vai para as compras)"}
-  if(isRes(c)){const h=Math.max(0,(c.use?1:0)+(+c.res||0)-v);return h?`${h} un.`:"nada"}
+  if(isRes(c)){const h=Math.max(0,(c.use?1:0)+(+c.res||0)-v);return h?`1 em uso${h>1?` + ${h-1} em stock`:" · sem stock"}${c.use&&v>=1?" (abres o próximo)":""}`:"nada (vai para as compras)"}
   if(c.qty==null)return"acabou";const q=Math.max(0,Math.round(((+c.qty||0)-v*(packBuy(c)?1:unitStep(c.unit)))*100)/100);return q?qtyText({...c,qty:q}):"nada"}catch(e){return""}}
 /* Pedido (01/12): desfazer a última baixa (fica guardada neste telemóvel 2 dias) */
 function lastBaixa(){try{const x=JSON.parse(localStorage.getItem("casa-ultbaixa")||"null");return x&&Date.now()-x.at<2*864e5&&x.items&&x.items.length?x:null}catch(e){return null}}
@@ -7413,7 +7415,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v457";
+const APPV="casa-v458";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
