@@ -3435,7 +3435,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
         <label class="f wide">${isRest(b)?"Local (restaurante)":"Onde / o quê (opcional)"}<input name="n" maxlength="40" placeholder="${isRest(b)?"ex.: O Manel":"ex.: Continente"}" value="${mode==="edit"?esc(x.n||""):""}"></label>
         ${accounts().length?`<label class="f wide">Pago com (desconta no saldo)<select name="bk"><option value="">Não descontar</option>${accounts().map(a=>`<option value="${a.id}"${((mode==="edit"?x.abk||(x.ab?b.acc:""):b.acc)||"")===a.id?" selected":""}>${esc(bankLabel(a.name))}</option>`).join("")}</select></label>`:""}
         ${suggest(b).length?`<div class="chips wide">${suggest(b).map(n=>`<button type="button" class="chip" data-note="${esc(n)}">${esc(n)}</button>`).join("")}</div>`:""}
-        ${mode==="add"?`<button class="btn wide" type="submit">Juntar gasto</button>`:`<button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-cancelspend="1">Cancelar</button><button class="btn danger wide" type="button" data-delspend="${b.id}|${x.i}">Apagar este gasto</button>`}
+        ${mode==="add"?`<button class="btn wide" type="submit">Juntar gasto</button>`:`${x.f?`<button type="button" class="btn ghost wide" data-fopen="${b.id}|${x.f}">🧾 Ver o talão</button>`:""}<button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-cancelspend="1">Cancelar</button><button class="btn danger wide" type="button" data-delspend="${b.id}|${x.i}">Apagar este gasto</button>`}
       </form>`;
   document.getElementById("budgets").innerHTML=buds.map(b=>{
     if(b.id===editBill)return editRow(b,"Despesa");
@@ -3448,7 +3448,8 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
         <div class="amt">${lim&&left<0?`<span style="color:var(--bad)">${eur(sp)}</span>`:eur(sp)}<small>${lim?`gasto de ${eur(lim).replace(",00","")}`:"gasto"}</small></div>
       </div>
       ${lim?`<div class="minibar${left<0?" over":""}" aria-hidden="true"><span style="width:${pct}%"></span></div>`:""}
-      ${open?`${shopSum(L)}${L.map(x=>`${b.id}|${x.i}`===editSpend?spendForm(b,x,"edit"):`<button type="button" class="spend" data-editspend="${b.id}|${x.i}"><span class="t">Dia ${x.d||"—"}</span><span>${x.card?"💳 ":""}${x.ml?`${(MEALS.find(m=>m[0]===x.ml)||["","🍽️"])[1]} ${esc(x.ml)}${x.n?" · ":""}`:""}${x.ml&&!x.n?"":esc(x.n||"Gasto")}${x.abk&&accounts().length>1?` <small style="color:var(--muted)">· ${esc(bankLabel((bills.find(a=>a.id===x.abk)||{}).name||""))}</small>`:""}</span><b>${eur(+x.v||0)}</b><span class="t">›</span></button>`).join("")||`<p class="note" style="margin:0">Ainda não há gastos em ${mName}.</p>`}
+      ${open?`${shopSum(L)}${L.map(x=>`${b.id}|${x.i}`===editSpend?spendForm(b,x,"edit"):`<button type="button" class="spend" data-editspend="${b.id}|${x.i}"><span class="t">Dia ${x.d||"—"}</span><span>${x.card?"💳 ":""}${x.f?"🧾 ":""}${x.ml?`${(MEALS.find(m=>m[0]===x.ml)||["","🍽️"])[1]} ${esc(x.ml)}${x.n?" · ":""}`:""}${x.ml&&!x.n?"":esc(x.n||"Gasto")}${x.abk&&accounts().length>1?` <small style="color:var(--muted)">· ${esc(bankLabel((bills.find(a=>a.id===x.abk)||{}).name||""))}</small>`:""}</span><b>${eur(+x.v||0)}</b><span class="t">›</span></button>`).join("")||`<p class="note" style="margin:0">Ainda não há gastos em ${mName}.</p>`}
+      ${isRest(b)?"":`<label class="btn ghost" role="button" style="display:block;text-align:center;cursor:pointer;margin-top:6px">🧾 Ler o talão (total, dia e loja)<input type="file" accept="image/*" data-rcpt="${b.id}" hidden></label>`}
       ${spendForm(b,{d:today2},"add")}
       <button class="back" type="button" data-editbill="${b.id}" style="align-self:flex-start;font-weight:500">Editar ${esc(b.name)}</button>`:""}
     </div>`}).join("");{const cb=document.getElementById("cardSpBox");if(cb)cb.innerHTML=cardSpendBox(k)}
@@ -3693,7 +3694,7 @@ document.addEventListener("click",e=>{
   else if(t.dataset.spend){openBud=t.dataset.spend;renderBills();const f=document.querySelector(`[data-spendform="${openBud}"] [name=v]`);if(f)f.focus()}
   else if(t.dataset.delspend){const [id,i]=t.dataset.delspend.split("|"), b=bills.find(x=>x.id===id), k=mKey();if(!b)return;
     const L=[...spends(b,k)], x=L[+i];if(!x||!confirm(`Apagar o gasto de ${eur(+x.v||0)}${x.n?" ("+x.n+")":""}?`))return;
-    L.splice(+i,1);editSpend="";putBill({...b,spent:{...(b.spent||{}),[k]:L}});spendBank(b,-(+x.ab||0),x.abk||b.acc);toast("Gasto apagado")}
+    L.splice(+i,1);editSpend="";const fl=x.f?{files:(b.files||[]).filter(f=>f.id!==x.f)}:{};if(x.f&&fb&&houseCode)fb.delFile(houseCode,x.f).catch(()=>{});putBill({...b,...fl,spent:{...(b.spent||{}),[k]:L}});spendBank(b,-(+x.ab||0),x.abk||b.acc);toast("Gasto apagado")}
 });
 /* Contas bancárias: juntar, atualizar o saldo, apagar */
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
@@ -7299,6 +7300,38 @@ function scParse(text){const out=[];
 async function scImage(file){const url=URL.createObjectURL(file), img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);
   const k=Math.min(1,2000/Math.max(img.width,img.height)), c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
   const g=c.getContext("2d");g.filter="grayscale(1) contrast(1.35)";g.drawImage(img,0,0,c.width,c.height);return c.toDataURL("image/png")}
+/* Pedido (06/12): talão nos Gastos — lê o total, o dia e a loja; junta o gasto no mês do talão (a foto fica no gasto).
+   Opcional: soma também os produtos ao Em casa (desligado por defeito nos talões com mais de 3 dias). */
+const RC_SHOPS=[[/continente/,"Continente"],[/pingo ?doce/,"Pingo Doce"],[/\blidl\b/,"Lidl"],[/auchan|jumbo/,"Auchan"],[/intermarch/,"Intermarché"],[/mercadona/,"Mercadona"],[/minipre|\bdia\b/,"Minipreço"],[/\baldi\b/,"Aldi"],[/el corte/,"El Corte Inglés"],[/apolonia/,"Apolónia"],[/meu super/,"Meu Super"],[/amanhecer/,"Amanhecer"],[/spar\b/,"Spar"]];
+function rcParse(raw){const t=noAcc(raw), L=t.split(/\r?\n/), today=ymd(new Date()), out={};
+  const amt=l=>[...l.matchAll(/(\d{1,4}[.,]\d{2})(?!\d)/g)].map(m=>numPT(m[1])).filter(v=>v>0&&v<5000);
+  const cand=[];L.forEach((l,i)=>{if(/total|a pagar|valor pago|multibanco|\bmb\b|visa|mastercard|cartao|numerario/.test(l)&&!/subtotal|iva|poupan|desconto|artigos|itens|unid|base|cartao (continente|poupa)|saldo/.test(l)){const a=amt(l);(a.length?a:amt(L[i+1]||"")).forEach(v=>cand.push({v,w:/total a pagar|a pagar|^\s*total\b/.test(l)?2:1}))}});
+  if(cand.length){const w=Math.max(...cand.map(c=>c.w));out.v=Math.max(...cand.filter(c=>c.w===w).map(c=>c.v))}
+  const D=findDates(t).map(d=>d.ds).filter(ds=>ds<=today&&dDiff(ds,today)<=400).sort();if(D.length)out.ds=D.pop();
+  for(const [re,n] of RC_SHOPS)if(re.test(t)){out.shop=n;break}
+  return out}
+document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.dataset.rcpt)return;const file=t.files&&t.files[0];t.value="";if(!file)return;
+  const bid=t.dataset.rcpt;toast("A ler o talão… (da primeira vez demora mais)");let txt="", g={};
+  try{txt=await ocrImage(await scImage(file));g=rcParse(txt)}catch(err){toast("Não foi possível ler o talão. Podes escrever o valor à mão.")}
+  const ds=g.ds||ymd(new Date()), old=dDiff(ds,ymd(new Date()))>3, o=document.createElement("div");o.className="rdovl";
+  o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">🧾 Talão</div><div class="rdm">${g.v||g.ds||g.shop?"Confirma o que li (podes corrigir).":"Não consegui ler tudo: escreve o que falta."}</div>
+    <label class="f">Total (€)<input id="rcV" type="text" inputmode="decimal" value="${g.v?g.v.toFixed(2).replace(".",","):""}" placeholder="ex.: 45,30"></label>
+    <label class="f">Dia da compra<input id="rcD" type="date" value="${ds}"></label>
+    <label class="f">Loja<input id="rcS" value="${esc(g.shop||"")}" placeholder="ex.: Continente"></label>
+    <label class="tick" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px"><input type="checkbox" id="rcP" class="switch"${old?"":" checked"}> Somar também os produtos ao Em casa</label>
+    <p class="note" style="margin:0">${old?"Talão antigo: o que compraste já foi quase tudo gasto, por isso não soma os produtos (liga se quiseres).":"Depois mostra os produtos que li para confirmares."}</p>
+    <button type="button" class="btn" data-rcq="ok">✓ Juntar gasto</button><button type="button" class="btn ghost" data-rcq="x">Cancelar</button></div>`;
+  o.addEventListener("click",async ev=>{const q=ev.target.closest("[data-rcq]");if(ev.target!==o&&!q)return;if(!q||q.dataset.rcq==="x"){o.remove();return}
+    const v=Math.round(numIn(o.querySelector("#rcV").value)*100)/100, d=o.querySelector("#rcD").value||ymd(new Date()), n=o.querySelector("#rcS").value.trim().slice(0,40), prods=o.querySelector("#rcP").checked;
+    if(!(v>0)){toast("Escreve o total");return}o.remove();
+    let fid="";if(store&&fb&&houseCode&&navigator.onLine){try{const data=await shrinkDoc(file), parts=[];for(let i=0;i<data.length;i+=900000)parts.push(data.slice(i,i+900000));fid=uid();await fb.putFile(houseCode,fid,parts);
+      var fmeta={id:fid,name:`Talão ${n||""} ${fmtD(d)}`.replace(/\s+/g," ").trim(),type:"image/jpeg",size:Math.round(data.length*.75),at:Date.now()}}catch(err){fid=""}}
+    const b=bills.find(x=>x.id===bid);if(!b)return;const k=d.slice(0,7), x={v,d:+d.slice(8,10),...(n?{n}:{}),...(fid?{f:fid}:{})};
+    putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),x]},...(fid?{files:[...(b.files||[]),fmeta]}:{})});
+    toast(`🧾 ${eur(v)}${n?" · "+n:""} juntado em ${mFull(k).split(" de ")[0]}${k!==mKey()?" (muda de mês para o ver)":""}`);
+    if(prods){scWhere="despensa";scFound=scParse(txt).map(y=>({...y,match:scMatch(y.name),on:true}));document.getElementById("scanTitle").textContent=`🧾 Produtos do talão (${scFound.length})`;
+      document.getElementById("scanNote").textContent="Confirma os nomes e as quantidades. Desmarca o que não for para juntar ao Em casa.";document.getElementById("scanSheet").hidden=false;scRender()}});
+  document.body.appendChild(o)});
 let scWhere="despensa", scFound=[];
 function scRender(){const L=document.getElementById("scanList");
   L.innerHTML=scFound.map((x,i)=>{const m=x.match;return`<div class="sc-row"><input type="checkbox" data-sci="${i}"${x.on?" checked":""} aria-label="Juntar"><input type="text" data-scn="${i}" value="${esc(x.name)}"><input type="number" step="any" min="0" inputmode="decimal" data-scq="${i}" value="${x.qty}">
@@ -7416,7 +7449,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v459";
+const APPV="casa-v460";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
