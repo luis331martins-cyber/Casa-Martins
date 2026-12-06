@@ -422,12 +422,12 @@ form.addbill{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-i
 #useBox .usegrid{grid-template-columns:repeat(4,1fr);gap:12px 6px}#useBox .usecat{flex-direction:column;justify-content:flex-start;background:none;color:var(--fg);padding:0;font-size:11.5px;text-align:center;gap:4px}#useBox .usecat .b2ci{width:52px;height:52px;border-radius:14px;background:linear-gradient(180deg,var(--c1),var(--c2));display:grid;place-items:center}#useBox .usecat .b2ci svg{width:26px;height:26px;stroke:#fff}#useBox .usecat b{font-weight:600;line-height:1.15}#useBox .usecat i{top:-4px;right:6px;background:#ff9500}
 #useBox .usetog .pico{order:-1}#useBox .usetog .mt{flex:1}#useBox .usetog .usechk{order:3}#useBox .userow{border-radius:14px;padding:6px;border-bottom:0}#useBox .userow+.userow{margin-top:2px}
 .ctg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ctile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border-radius:18px;background:var(--surface);color:var(--fg);font:inherit;text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.08);border:0;min-height:128px}
-.ctile .cico{width:40px!important;height:40px!important;border-radius:11px;margin-bottom:8px}.ctile .cico svg{width:22px!important;height:22px!important}
-.ctile b{font-size:15px;font-weight:700}.ctile small{font-size:12px;color:var(--muted)}
-.ctile .need{position:absolute;top:12px;right:10px;font-size:11px;font-weight:700;color:#ff3b30;background:rgba(255,59,48,.1);border-radius:999px;padding:3px 8px}
-.ctile .bar{width:100%;height:5px;border-radius:3px;background:var(--line);margin-top:auto;overflow:hidden}.ctile .bar i{display:block;height:100%;background:#34c759;border-radius:3px}
-.ctile.add{align-items:center;justify-content:center;color:var(--accent);font-weight:600;background:rgba(255,255,255,.45);box-shadow:none;border:1.5px dashed var(--line)}
+.ctg .ctile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border-radius:18px;background:var(--surface);color:var(--fg);font:inherit;text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.08);border:0;min-height:128px}
+.ctg .ctile .cico{width:40px!important;height:40px!important;border-radius:11px;margin-bottom:8px}.ctg .ctile .cico svg{width:22px!important;height:22px!important}
+.ctg .ctile b{font-size:15px;font-weight:700}.ctg .ctile small{font-size:12px;color:var(--muted)}
+.ctg .ctile .need{position:absolute;top:12px;right:10px;font-size:11px;font-weight:700;color:#ff3b30;background:rgba(255,59,48,.1);border-radius:999px;padding:3px 8px}
+.ctg .ctile .bar{width:100%;height:5px;border-radius:3px;background:var(--line);margin-top:auto;overflow:hidden}.ctg .ctile .bar i{display:block;height:100%;background:#34c759;border-radius:3px}
+
 .stat2{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.stat2 button{background:var(--surface);border:0;border-radius:16px;padding:10px 12px;text-align:left;font:inherit;color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08)}.stat2 b{display:block;font-size:26px;font-weight:800;line-height:1.1}.stat2 span{font-size:12px;color:var(--muted)}
 #tab-despensa.home #pantry{order:1}
 .ecrow .addopen:not(.ghost){background:#34c759}
@@ -3698,7 +3698,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
     let meta=(g?`<span class="ok">Recebida</span>${askInc(b)?` · entrou a ${pvD} de ${pvN}`:""}`:(b.day?"Dia "+b.day:askInc(b)?`Entra a ${pvD} de ${pvN} (último dia útil)`:"Sem dia fixo"))+(b.dd&&!g?" · automática":"")+only;
     /* Pedido (30/11): descontos feitos pela entidade antes de o ordenado entrar (pensão de alimentos e outros) — só registo, não mexe no saldo */
     {const D=descOf(b,k);if(D&&(+D.pa||+D.ou))meta+=`<br><span style="color:var(--warn)">Descontado pela entidade: ${[+D.pa?`pensão de alimentos ${eur(+D.pa)}`:"",+D.ou?`${esc(D.on||"outro")} ${eur(+D.ou)}`:""].filter(Boolean).join(" · ")}</span> <span class="loanlink" data-descask="${b.id}|${k}" role="button">✎</span>`;
-     else if(!isCaixa(b)&&(/ordenado|vencimento|sal[aá]rio/i.test(b.name||"")||b.desc))meta+=` · <span class="loanlink" data-descask="${b.id}|${k}" role="button">＋ descontos no ordenado</span>`}
+     else if(!isCaixa(b)&&(/ordenado|vencimento|sal[aá]rio/i.test(b.name||"")||b.desc))meta+=` · <span class="loanlink" data-descask="${b.id}|${k}" role="button" style="display:inline-block">＋ descontos</span>`}
     const cx=isCaixa(b)&&b.caixa&&b.caixa[k];
     /* Caixa: total e empresa escrevem-se aqui mesmo (apagar os dois tira o valor); aparecem também os meses com dinheiro por levantar */
     const cxM=isCaixa(b)?[k,...Object.keys(b.caixa||{}).filter(m=>m!==k&&b.caixa[m]&&b.caixa[m].e>0&&!(b.lev&&b.lev[m]))].sort():[];
