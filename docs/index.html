@@ -3039,6 +3039,14 @@ async function linkAdd(h){const raw=decodeURIComponent(h.slice(h.indexOf(":")+1)
     const txt=L.map(i=>`• ${i.name}: tinhas ${i.bt.h||"?"} → ficou ${i.bt.a||lbHad(i)}${i.bt.q?` (${i.bt.q})`:""}`).join("\n");
     if(!confirm(`Compras de hoje (${L.length}):\n\n${txt}\n\nDesfazer todas? Voltam ao que tinhas antes e ficam no carrinho para pores as quantidades certas.`)){render();return}
     L.forEach(it=>{const n=lbUndo(it);if(n){upsert(n);put(n)}});qtyOpen=true;render();window.scrollTo(0,0);toast(`↩︎ ${L.length} compras desfeitas · estão no carrinho`);return}
+  /* Pedido (06/12): #juntar-gasto:Orçamento~AAAA-MM-DD~valor~onde|… → junta gastos num orçamento sem descontar no saldo (o banco já foi descontado) */
+  if(h.startsWith("#juntar-gasto:")){if(!P.length)return;const R=P.map(x=>{const [bn,ds,v,n]=x.split("~").map(y=>(y||"").trim());return{bn,ds,v:Math.round(parseFloat(String(v).replace(",","."))*100)/100,n}}).filter(r=>r.bn&&/^\d{4}-\d{2}-\d{2}$/.test(r.ds)&&r.v>0);
+    if(!R.length)return;show("despesas");
+    const fb2=r=>bills.find(b=>isBud(b)&&noAcc(b.name||"").toLowerCase()===noAcc(r.bn).toLowerCase())||bills.find(b=>isBud(b)&&noAcc(b.name||"").toLowerCase().includes(noAcc(r.bn).toLowerCase()));
+    const miss=R.filter(r=>!fb2(r));if(miss.length){toast(`Não encontrei o orçamento ${miss[0].bn}`);return}
+    if(!confirm(`Juntar ${R.length} gasto${R.length===1?"":"s"}?\n\n${R.map(r=>`• ${fb2(r).name}: ${eur(r.v)} · ${fmtD(r.ds)}${r.n?" · "+r.n:""}`).join("\n")}\n\nNão desconta no saldo das contas.`))return;
+    R.forEach(r=>{const b=bills.find(x=>x.id===fb2(r).id), k=r.ds.slice(0,7);putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),{v:r.v,d:+r.ds.slice(8,10),...(r.n?{n:r.n}:{})}]}})});
+    renderBills();toast(`✓ ${R.length} gasto${R.length===1?"":"s"} juntado${R.length===1?"":"s"}`);return}
   /* Pedido (22/11): #juntar-carrinho:Pernas de frango|… → põe esses produtos já no carrinho das Compras (cria em Carne se não existirem) */
   if(h.startsWith("#juntar-carrinho:")){if(!P.length)return;const nn=t=>noAcc(String(t||"").toLowerCase()).trim();
     P.forEach(name=>{const it=items.find(i=>nn(i.name)===nn(name));let n;
@@ -3054,7 +3062,7 @@ async function linkAdd(h){const raw=decodeURIComponent(h.slice(h.indexOf(":")+1)
     const have=new Set(escOf("mat").map(m=>noAcc(m.name)));let n=0;P.forEach(t=>{if(have.has(noAcc(t)))return;have.add(noAcc(t));putBill({id:uid(),kind:"esc",t:"mat",name:t,done:true});n++});
     renderEscola();toast(`${n} juntado${n===1?"":"s"}`)}}
 /* Guarda o pedido até a app estar pronta (por exemplo, depois de entrar com o PIN) */
-function route(h){if(/^#juntar-(aula|material|casa|carrinho|desfazer|datas):/.test(h)){try{localStorage.setItem("casa-pendente",h)}catch(e){}history.replaceState(null,"",location.pathname);return}
+function route(h){if(/^#juntar-(aula|material|casa|carrinho|desfazer|datas|gasto):/.test(h)){try{localStorage.setItem("casa-pendente",h)}catch(e){}history.replaceState(null,"",location.pathname);return}
   if(/^#tomei:/.test(h)){const [id,d,t]=decodeURIComponent(h.slice(7)).split("|");show("meds");setTimeout(()=>medTake(id,t,true,d),800);history.replaceState(null,"",location.pathname+"#medicamentos");return}
   if(ROUTES[h])show(ROUTES[h])}
 route(location.hash);
@@ -7744,7 +7752,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v487";
+const APPV="casa-v488";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
