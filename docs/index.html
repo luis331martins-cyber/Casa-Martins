@@ -2166,7 +2166,7 @@ function setRes(it,use,res,extra,drop){res=Math.max(0,Math.round(+res||0));use=!
 /* Que produtos usam "em uso + guardados": limpeza, higiene e coisas que se abrem e duram (azeite, café, detergente…).
    Iogurtes, leite, ovos, fruta, congelados, arroz, massa, latas… contam-se à unidade. Escolhido à mão no produto (mchosen), manda isso. */
 const RES_NAME=/azeite|[oó]leo|vinagre|caf[eé]|a[cç][uú]car|\bsal\b|farinha|detergente|amaciador|l[ií]x[ií]via|champ[oô]|\bgel\b|sabonete|pasta de dentes|dent[ií]fric|desodori|papel|guardanapo|\brolo|esponja|sacos? do lixo|ketchup|maionese|mostarda|\bmel\b|compota|molho|tempero|caldo|fermento|\bch[aá]\b|cereais|limpa|ambientador|creme|protetor|cotonete|algod[aã]o|pensos|fraldas|toalhitas|pastilhas|sal fino|especiarias|canela|oregãos|orégãos|pimenta|manteiga de amendoim|nutella|chocolate em p[oó]|cacau/i;
-const resDefault=i=>["Limpeza","Higiene"].includes(i.cat)||(!["Laticínios e frios","Congelados","Frutas e legumes"].includes(i.cat)&&RES_NAME.test(i.name||""));
+const resDefault=i=>!UNIT_NAME.test(i.name||"")&&!!((i.gauge&&i.gauge!=="tag")||autoShape(i))&&(["Limpeza","Higiene"].includes(i.cat)||(!["Laticínios e frios","Congelados","Frutas e legumes"].includes(i.cat)&&RES_NAME.test(i.name||"")));
 /* Líquidos (garrafa ou pote) com nível do que está aberto: i.fill 4 cheio · 3 quase cheio · 2 meio · 1 quase vazio · 0 vazio.
    Iogurtes, carne e medicamentos não (contam-se à unidade). Só nos produtos "em uso + stock", e só quando há um em uso. */
 const LIQ_NAME=/l[ií]quido|acetona|[aá]lcool|listerine|espuma|dess?entop|\bcif\b|azeite|[oó]leo|vinagre|leite|natas|sumo|[aá]gua|refrigerante|cerveja|vinho|bebida|xarope|detergente|amaciador|l[ií]x[ií]via|champ[oô]|condicionador|\bgel\b|sabonete l[ií]quido|lava.?loi[cç]a|limpa|tira.?n[oó]doas|desinfetante|amon[ií]aco|elixir|colut[oó]rio|ketchup|maionese|mostarda|\bmel\b|compota|doce de|molho|manteiga de amendoim|nutella|creme|lo[cç][aã]o/i;
@@ -2256,6 +2256,8 @@ function resTidy(){if(resTidyDone)return;resTidyDone=true;let c=0;
   for(const it of items.filter(i=>!i.rv2&&/ecodecalk|caf[eé] delta/i.test(i.name||""))){const n={...it,rv2:1};if(/ecodecalk/i.test(n.name))n.shop="Worten";else{n.want=1;n.wset=1}n.lvl=n.res!=null?resLvl(n):n.lvl;upsert(n);put(n)}
   /* 06/12: Espetadas Tropicais é 1 saco de 6 (uma vez: rv3) */
   for(const it of items.filter(i=>!i.rv3&&/espetadas tropicais/i.test(i.name||"")&&!Array.isArray(i.bags))){const n={...it,rv3:1,bags:[6],qty:6,unit:"un"};delete n.packN;delete n.packU;delete n.bagU;n.lvl=autoLvl(n,6);if(n.lvl===2)delete n.skip;upsert(n);put(n)}
+  /* 06/12: só duas formas de contar: nível (garrafa/frasco/pacote) ou número. O "1 aberto + N guardados" sem nível passa a número (uma vez: rv4) */
+  for(const it of items.filter(i=>!i.rv4&&isRes(i)&&!gaugeOn(i))){const n={...it,rv4:1,mchosen:1,rt2:1,rtidy:1};delete n.gauge;delete n.usesLeft;delete n.fill;resToCnt(n);n.lvl=autoLvl(n,+n.qty||0);if(n.lvl===2)delete n.skip;upsert(n);put(n)}
   /* produtos com desenho: o estado passa a seguir o nível do aberto (ex.: garrafa cheia sem stock já não vai às compras) */
   for(const it of items.filter(i=>i.res!=null&&isRes(i)&&i.lvl!==resLvl(i))){const n={...it,lvl:resLvl(it)};if(n.lvl===2)delete n.skip;upsert(n);put(n)}
   /* o separador Peixe saiu: o peixe passa para Congelados (conta-se à unidade, com sacos se tiver) */
@@ -2375,7 +2377,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
       <label class="f wide">Produto<input name="n" value="${esc(i.name)}" required></label>
       ${BAGC.includes(i.cat)?`<label class="f wide">Sacos em casa<span class="chips">${(i.bags||[]).map((x,k)=>`<button type="button" class="chip" data-bagdel="${i.id}|${k}" aria-label="Tirar saco de ${x} ${bagUL(i)}">Saco de ${String(x).replace(".",",")} ${bagUL(i)} ✕</button>`).join("")||`<span class="note" style="text-transform:none">Sacos com quantidades diferentes (ex.: um com 6 e outro com 2)? Junta-os aqui.</span>`}</span>
         <span class="qty"><input name="bagn" type="number" min="0" step="any" inputmode="decimal" placeholder="quanto tem o saco"><select name="bagu" data-bagu="${i.id}" aria-label="Unidade do saco">${["un.","g","kg"].map(u=>`<option${(i.bagU||"un.")===u?" selected":""}>${u}</option>`).join("")}</select><button type="button" class="btn" data-bagadd="${i.id}">+ Juntar saco</button></span>${hasBags(i)?`<button type="button" class="chip" data-bagoff="${i.id}" style="justify-self:start">Deixar de contar por sacos</button>`:""}</label>`:""}
-      ${!MEAT.includes(i.cat)&&!i.med?`<label class="f wide">Como contar<select name="mo"><option value="res"${isRes(i)?" selected":""}>Em uso + stock</option><option value="cnt"${isRes(i)?"":" selected"}>À unidade / peso (ex.: ovos, iogurtes, arroz)</option></select></label>`:""}
+      ${!MEAT.includes(i.cat)&&!i.med?`<label class="f wide">Como contar<select name="mo"><option value="res"${isRes(i)?" selected":""}>Nível (garrafa, frasco, pacote)</option><option value="cnt"${isRes(i)?"":" selected"}>Contar (número, ex.: rolos, iogurtes, caixas)</option></select></label>`:""}
       ${isRes(i)?`<label class="f">Stock<input name="rv" type="number" min="0" step="1" inputmode="numeric" value="${i.res??""}" placeholder="—"></label>
       <label class="f">Quero ter em stock<input name="wv" type="number" min="0" step="1" inputmode="numeric" value="${i.want??""}" placeholder="1"></label>
       <div class="f wide">Símbolo<input type="hidden" name="gg" value="${gaugeOn(i)?shapeOf(i):"tag"}"><div class="ggrow">${GSHAPES.map(([k,l])=>`<button type="button" class="ggopt" data-gg="${k}" aria-pressed="${gaugeOn(i)&&shapeOf(i)===k}">${fillSVG({id:"s",gauge:k,fill:3})}<span>${l}</span></button>`).join("")}<button type="button" class="ggopt" data-gg="tag" aria-pressed="${!gaugeOn(i)}"><span class="lvlb s1" style="margin:7px 0;padding:3px 5px;font-size:10px">Pouco</span><span>Balão</span></button></div></div>
@@ -7821,7 +7823,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v500";
+const APPV="casa-v501";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
