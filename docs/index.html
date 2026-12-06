@@ -2427,7 +2427,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
       <div class="item rsi rsi2 d2${bNow?" bnew":""}">
         <div class="rshd">${dotB(i)}<button type="button" class="bname" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><div class="name">${esc(i.name)}</div><div class="rstat">${st}</div>${bTop}</button></div>
         <div class="d2l"><span class="lab">${fem?"A aberta":"O aberto"}</span>${on?`<div class="lvb" role="group" aria-label="Como está ${o} abert${o}">${[[4,fem?"Cheia":"Cheio"],[2,"Meio"],[1,"Pouco"],[0,"Acabou"]].map(([k,t])=>`<button type="button" data-lvset="${i.id}|${k}" class="${k&&k===fk?"on l"+k:""}">${t}</button>`).join("")}</div>`:r?`<button type="button" class="tobuy" data-opn="${i.id}">Abrir ${fem?"uma":"um"}</button>`:`<span class="note2">nenhum${fem?"a":""}</span>`}</div>
-        <div class="d2l"><span class="lab">${G}</span><div class="qrow" role="group" aria-label="${G} de ${esc(i.name)}"><button type="button" class="qb" data-rg="${i.id}|-1" aria-label="Menos ${fem?"uma":"um"}">−</button><span class="qv">${r}</span><button type="button" class="qb" data-rg="${i.id}|1" aria-label="Mais ${fem?"uma":"um"}">+</button></div><button type="button" class="minb" data-minset="${i.id}">${av}</button></div>
+        <div class="d2l"><span class="lab">${G}</span><div class="qrow" role="group" aria-label="${G} de ${esc(i.name)}"><button type="button" class="qb" data-rg="${i.id}|-1" aria-label="Menos ${fem?"uma":"um"}">−</button><span class="qv">${r}</span><button type="button" class="qb" data-rg="${i.id}|1" aria-label="Mais ${fem?"uma":"um"}">+</button></div></div>
       </div>`}
     if(isRes(i)){const on=i.use!=null?!!i.use:(i.lvl??2)>0, lv=i.lvl??2, N=(on?1:0)+(+i.res||0), g=gaugeOn(i)&&on, f=fillOf(i), fk=f>=3?4:f===2?2:1;return `
       <div class="item rsi rsi2 d2${bNow?" bnew":""}">
@@ -2443,7 +2443,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
           <button type="button" class="qb" data-q="${i.id}|-1" aria-label="Menos ${esc(i.name)}">−</button>
           <span class="qv">${hasBags(i)?`${i.bags.length}<small>${i.bags.length===1?"saco":"sacos"}</small>`:`${i.qty==null?"—":String(i.qty).replace(".",",")}<small>${i.qty==null?"qtd.":unitShort(i)}</small>`}</span>
           <button type="button" class="qb" data-q="${i.id}|1" aria-label="Mais ${esc(i.name)}">+</button>
-        </div></div>${!MEAT.includes(i.cat)&&!hasBags(i)&&!i.med?`<div class="d2l" style="margin-top:2px"><button type="button" class="minb" data-minset="${i.id}">🛒 com ${String(lowOf(i)).replace(".",",")}${i.unit&&i.unit!=="un"?" "+unitShort(i):""}</button></div>`:""}
+        </div></div>
       </div>`};
   const groups=cats=>cats.map(cat=>{const list=sorted.filter(i=>i.cat===cat);return list.length?`<h3>${cat}</h3>`+list.map(row).join(""):""}).join("");
 
@@ -7847,7 +7847,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v504";
+const APPV="casa-v505";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
