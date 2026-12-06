@@ -420,7 +420,7 @@ form.addbill{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-i
 .pico .pk{position:absolute;right:-5px;bottom:-3px;font-size:10px;line-height:1;background:#ff9f0a;border-radius:50%;width:19px!important;height:19px!important;min-width:0;padding:0;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
 .pmid{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;font:inherit;color:var(--fg)}.pmid b{display:block;font-size:16px;font-weight:600;overflow-wrap:anywhere}.pmid small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}.pmid small.pw{color:#ff9f0a;font-weight:600}.pmid small.px{color:var(--bad);font-weight:600}.pmid small:empty{display:none}
 .pmid>button.pmid{display:block;width:100%}.pr .qrow .qv small{font-size:10px}.pr .lvb{margin-top:6px;gap:3px}.pr .lvb button{padding:4px 8px;font-size:11.5px}
-.pr .qrow .qb{width:30px;height:30px;font-size:19px}.pr .qrow .qv{min-width:26px}
+.pnum{flex:none;background:none;border:0;padding:0 2px;min-width:52px;text-align:center;font:inherit;font-size:12px;color:var(--muted);line-height:1.15}.pnum b{display:block;font-size:18px;color:var(--fg);text-decoration:underline dotted;text-underline-offset:3px}.pm1{flex:none;background:var(--fill);color:var(--accent);font:inherit;font-weight:700;font-size:15px;border:0;border-radius:999px;padding:8px 13px}
 .catr{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;background:none;color:var(--fg);font:inherit;text-align:left;position:relative}
 .catr+.catr::before{content:"";position:absolute;top:0;left:66px;right:0;border-top:1px solid rgba(255,255,255,.12)}
 .catr .cico{width:40px!important;height:40px!important;flex:none;border-radius:10px}.catr .cico svg{width:22px!important;height:22px!important}
@@ -2357,7 +2357,7 @@ const catTiles=(cats,list,k)=>`<div class="ctg">${cats.map(c=>{const L=list.filt
   return `<button type="button" class="ctile" data-catopen="${k}|${c}"><span class="cico" style="background:linear-gradient(180deg,${g1},${g2})"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></span>${nb?`<span class="need">${nb} ${nb===1?"falta":"faltam"}</span>`:""}<b>${c}</b><small>${L.length?L.length+" produto"+(L.length===1?"":"s"):"vazio"}</small><span class="bar"><i style="width:${ok}%"></i></span></button>`}).join("")}<button type="button" class="ctile add" data-addopen="pAdd">＋ Adicionar</button></div>`;
 const catGrid=(cats,list,k)=>k==="p"?catTiles(cats,list,k):`<div class="catg">${cats.map(c=>{const L=list.filter(i=>i.cat===c), nb=L.filter(i=>(i.lvl??2)<2).length, [g1,g2,ic]=CATICO[c]||CATICO["Mercearia"];
   return `<button type="button" class="capp" data-catopen="${k}|${c}"><span class="cico" style="background:linear-gradient(180deg,${g1},${g2})"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${nb?`<span class="nbadge">${nb}</span>`:""}</span><span class="lbl">${c}</span><span class="cnt">${L.length?L.length+" produto"+(L.length===1?"":"s"):"vazio"}</span></button>`}).join("")}</div>`;
-const catHead=(c,k,lb)=>`<div class="cathead"><button type="button" class="catback" data-catopen="${k}|"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>${lb||"Categorias"}</button><h3>${c}</h3>${k==="s"?"":`<button type="button" class="lockb${qLock?"":" on"}" data-qlock="1">${qLock?"Alterar":"✓ Concluído"}</button>`}</div>`;
+const catHead=(c,k,lb)=>`<div class="cathead"><button type="button" class="catback" data-catopen="${k}|"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>${lb||"Categorias"}</button><h3>${c}</h3>${k!=="m"?"<span></span>":`<button type="button" class="lockb${qLock?"":" on"}" data-qlock="1">${qLock?"Alterar":"✓ Concluído"}</button>`}</div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-catopen]");if(!b)return;const [k,c]=b.dataset.catopen.split("|");catSel[k]=c;editItem="";qLock=true;
   const sel=k==="s"?null:document.getElementById(k==="p"?"newCat":"mCat");if(c&&sel)sel.value=c;render();(document.getElementById({p:"pantry",m:"meat",s:"shop"}[k])).scrollIntoView({block:"start",behavior:"smooth"})});
 function setLevel(id,lvl){const it=items.find(i=>i.id===id);if(!it||it.lvl===lvl)return;const n={...it,lvl};if(lvl===2)delete n.skip;upsert(n);render();put(n)}
@@ -2476,12 +2476,12 @@ function render(){document.body.classList.toggle("qopen",!qLock);
       sub=!on?(r?`nenhum${fem?"a":""} abert${o}`:"Acabou"):lv===1?(i.wset&&r<wantOf(i)&&f>1?"Comprar · últim"+o:"Pouco"):`tens ${N} ${N===1?nm[0]:nm[1]}`;
       if(!on&&r)cls="";
       lvb=on?`<div class="lvb" role="group" aria-label="Como está ${o} abert${o}">${[[4,fem?"Cheia":"Cheio"],[2,"Meio"],[1,"Pouco"],[0,"Acabou"]].map(([k,t])=>`<button type="button" data-lvset="${i.id}|${k}" class="${k&&k===fk?"on l"+k:""}">${t}</button>`).join("")}</div>`:r?`<div class="lvb"><button type="button" data-opn="${i.id}" class="on l4">Abrir ${fem?"uma":"um"}</button></div>`:"";
-      ctl=`<div class="qrow" role="group" aria-label="Guardados de ${esc(i.name)}"><button type="button" class="qb" data-rg="${i.id}|-1" aria-label="Menos um guardado">−</button><span class="qv">${r}<small>guard.</small></span><button type="button" class="qb" data-rg="${i.id}|1" aria-label="Mais um guardado">+</button></div>`}
+      ctl=`<button type="button" class="pnum" data-rgset="${i.id}" aria-label="Corrigir quantos guardados de ${esc(i.name)}"><b>${r}</b>guardad${o}${r===1?"":"s"}</button>`}
     else if(res){sub=lv===0?"Acabou":`${lv===1?"Pouco · ":""}tens ${N}`;
-      ctl=`<div class="qrow"><button type="button" class="qb" data-rq="${i.id}|-1" aria-label="Menos">−</button><button type="button" class="qv qset" data-rqset="${i.id}">${N}</button><button type="button" class="qb" data-rq="${i.id}|1" aria-label="Mais">+</button></div>`}
+      ctl=`<button type="button" class="pnum" data-rqset="${i.id}"><b>${N}</b>un.</button><button type="button" class="pm1" data-rq="${i.id}|-1" aria-label="Gastei um ${esc(i.name)}">−1</button>`}
     else{const qt=hasBags(i)&&i.bags.length?bagText(i):i.qty==null?"":`${String(i.qty).replace(".",",")} ${unitShort(i)}`;
       sub=lv===0?"Acabou":lv===1?"Pouco":hasBags(i)?qt:"";
-      ctl=`<div class="qrow"><button type="button" class="qb" data-q="${i.id}|-1" aria-label="Menos ${esc(i.name)}">−</button><span class="qv">${hasBags(i)?`${i.bags.length}<small>${i.bags.length===1?"saco":"sacos"}</small>`:`${i.qty==null?"—":String(i.qty).replace(".",",")}<small>${i.qty==null?"qtd.":unitShort(i)}</small>`}</span><button type="button" class="qb" data-q="${i.id}|1" aria-label="Mais ${esc(i.name)}">+</button></div>`}
+      ctl=`<button type="button" class="pnum" ${hasBags(i)?`data-edititem="${i.id}"`:`data-qset="${i.id}"`} aria-label="Corrigir quanto tens de ${esc(i.name)}">${hasBags(i)?`<b>${i.bags.length}</b>${i.bags.length===1?"saco":"sacos"}`:`<b>${i.qty==null?"—":String(i.qty).replace(".",",")}</b>${i.qty==null?"qtd.":unitShort(i)}`}</button>${i.qty!=null&&+i.qty>0||hasBags(i)?`<button type="button" class="pm1" data-q="${i.id}|-1" aria-label="Gastei ${esc(i.name)}">−${COUNTU.includes(i.unit||"un")?"1":String(unitStep(i.unit)).replace(".",",")}</button>`:""}`}
     const ico=`<button type="button" class="pico" ${i.cart?`data-tocart="${i.id}"`:`data-tobuy="${i.id}"`} aria-label="${onL?"Tirar "+esc(i.name)+(i.cart?" do carrinho":" da lista"):"Pôr "+esc(i.name)+" na lista"}">${g?fillSVG(i,!on):emoOf(i)}${onL?`<span class="pk">🛒</span>`:""}</button>`;
     return `<div class="pr">${ico}<div class="pmid"><button type="button" class="pmid" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><b>${esc(i.name)}${bNew}</b><small class="${cls}">${[sub+(sub?lst:""),e].filter(Boolean).join(" · ")}</small></button>${bAdd}</div>${ctl}${lvb}</div>`};
   const pSecs=cat=>{const L=sorted.filter(i=>i.cat===cat);if(!L.length)return"";const lk=i=>Math.min(2,i.lvl??2), need=L.filter(i=>lk(i)<2||i.cart).sort((a,b)=>lk(a)-lk(b)), ok=L.filter(i=>!(lk(i)<2||i.cart));
@@ -2621,7 +2621,7 @@ document.addEventListener("submit",e=>{
 });
 /* Proteção contra toques sem querer na Despensa e na Carne e Peixe: os −/+ e o "Em uso" estão trancados até tocar em "Alterar";
    cada alteração mostra "Desfazer" durante uns segundos */
-document.addEventListener("click",e=>{const b=e.target.closest("[data-q],[data-use],[data-opn],[data-fill]");if(!b||!b.closest("#pantry,#meat"))return;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-q],[data-use],[data-opn],[data-fill]");if(!b||!b.closest("#meat"))return;
   if(qLock){e.preventDefault();e.stopImmediatePropagation();toast("Toca em “Alterar” para mudar as quantidades");const l=document.querySelector(".lockb");if(l){l.classList.remove("nudge");void l.offsetWidth;l.classList.add("nudge")}return}
   const id=(b.dataset.q||"").split("|")[0]||b.dataset.use||b.dataset.opn||b.dataset.fill, prev=items.find(i=>i.id===id);if(!prev)return;const snap={...prev};
   setTimeout(()=>{const now=items.find(i=>i.id===id);if(!now||JSON.stringify(now)===JSON.stringify(snap))return;
@@ -2669,6 +2669,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-rg]");if(!
   if(+v<0){if(!r){toast("Não há guardados");return}setRes(it,on,r-1,null,["mb"]);return}
   if(!on){setRes(it,true,r,null,["fill","mb","usesLeft"]);toast(`${it.name}: abert${shapeOf(it)==="bottle"?"a":"o"} ${shapeOf(it)==="bottle"?"uma nova":"um novo"}`);return}
   setRes(it,true,r+1,null,["mb"])},true);
+/* Em casa: tocar no número corrige (guardados / quantidade) */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rgset],[data-qset]");if(!b)return;e.preventDefault();e.stopPropagation();const it=items.find(i=>i.id===(b.dataset.rgset||b.dataset.qset));if(!it)return;
+  if(b.dataset.rgset){const r=+it.res||0, v=prompt(`${it.name}: quantos tens guardados (fechados)?`,String(r));if(v==null)return;const q=Math.round(parseFloat(String(v).replace(",",".")));if(!(q>=0)){toast("Escreve um número");return}
+    const on=it.use!=null?!!it.use:(it.lvl??2)>0;if(q===r)return;setRes(it,on,q,null,["mb"]);return}
+  const v=prompt(`${it.name}: quanto tens em casa${it.unit&&it.unit!=="un"?" ("+it.unit+")":""}?`,it.qty==null?"":String(it.qty).replace(".",","));if(v==null)return;const q=parseFloat(String(v).replace(",","."));if(!(q>=0)){toast("Escreve um número");return}setQty(it.id,q)},true);
 /* "avisa com": escolher ali mesmo quando vai para as compras */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-minset]");if(!b)return;e.preventDefault();e.stopPropagation();const it=items.find(i=>i.id===b.dataset.minset);if(!it)return;
   if(isRes(it)){const v=prompt(`${it.name}: ir para as compras quando tiver quantos guardados?\n(0 = logo que abrires o último · vazio = só quando o último estiver no fim)`,it.wset?String(Math.max(0,wantOf(it)-1)):"");if(v==null)return;
@@ -7889,7 +7894,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v507";
+const APPV="casa-v508";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
