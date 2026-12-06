@@ -2061,8 +2061,13 @@ const local={
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 /* "lb": quem mudou por último (uid|nome); serve para avisar o outro telemóvel do que foi juntado, e não quem o fez */
 const stampLb=x=>{if(store&&meId)x.lb=meId+"|"+(myName()||"");return x};
+/* Pedido (06/12): o Firestore recusa campos "undefined" e listas dentro de listas — limpa antes de gravar (listas internas passam a {n,q,v} ou a texto) */
+function fsClean(o){const f=(x,inArr)=>{if(x===undefined)return undefined;if(x===null||typeof x!=="object")return typeof x==="number"&&!isFinite(x)?null:x;
+  if(Array.isArray(x)){const a=x.map(y=>Array.isArray(y)?(y.length<=3&&typeof y[0]==="string"?{n:y[0],q:y[1]??null,v:y[2]??null}:JSON.stringify(y)):f(y,true)).map(y=>y===undefined?null:y);return a}
+  const pr=Object.getPrototypeOf(x);if(pr!==Object.prototype&&pr!==null)return x;
+  const r={};Object.keys(x).forEach(k=>{const v=f(x[k]);if(v!==undefined)r[k]=v});return r};return f(o)}
 async function put(it){
-  if(store){stampLb(it);try{await store.collection("items").doc(it.id).set(it)}catch(e){toast(e&&e.code==="resource-exhausted"?"Lista cheia: apaga alguns produtos.":"Não foi possível guardar. Tenta outra vez.")}}
+  if(store){stampLb(it);try{await store.collection("items").doc(it.id).set(fsClean(it))}catch(e){toast(e&&e.code==="resource-exhausted"?"Lista cheia: apaga alguns produtos.":"Não foi possível guardar: "+String(e&&(e.message||e.code)||e).slice(0,140))}}
   else{local.save();render()}
 }
 async function remove(id){
@@ -3241,7 +3246,7 @@ function accSync(b){if(!b||!b.acc||b.kind==="account"||isBud(b))return b;const a
   return {...b,accd}}
 async function putBill(b){if(b&&b.acc)b=accSync(b);
   const i=bills.findIndex(x=>x.id===b.id); if(i>=0)bills[i]=b; else bills.push(b); renderBills();
-  if(store){stampLb(b);try{await store.collection("bills").doc(b.id).set(b)}catch(e){toast("Não foi possível guardar. Tenta outra vez.")}} else billLocal.save();
+  if(store){stampLb(b);try{await store.collection("bills").doc(b.id).set(fsClean(b))}catch(e){console.error(e);toast("Não foi possível guardar: "+String(e&&(e.message||e.code)||e).slice(0,140))}} else billLocal.save();
 }
 async function delBill(id){
   bills=bills.filter(b=>b.id!==id); renderBills();
@@ -7532,7 +7537,7 @@ function rcOpen(file,bid,txt,g,opt={}){const isPdf=rcIsPdf(file);
     const v=Math.round(numIn(o.querySelector("#rcV").value)*100)/100, d=o.querySelector("#rcD").value||ymd(new Date()), n=o.querySelector("#rcS").value.trim().slice(0,40), prods=o.querySelector("#rcP").checked, arch=o.querySelector("#rcA").checked,
       rows=o.querySelectorAll(".rcpv").length?[...o.querySelectorAll(".rcpay")].map(r=>({v:Math.round((numIn(r.querySelector(".rcpv").value)||0)*100)/100,sel:r.querySelector(".rcpk").value})):[], selOne=(o.querySelector(".rcpk")||{}).value||"";
     if(!(v>0)){toast("Escreve o total");return}o.remove();
-    let fid="";if(store&&fb&&houseCode&&navigator.onLine){try{if(isPdf&&file.size>5*1048576)throw 0;const data=isPdf?await readDataURL(file):await shrinkDoc(file), parts=[];for(let i=0;i<data.length;i+=900000)parts.push(data.slice(i,i+900000));fid=uid();await fb.putFile(houseCode,fid,parts);
+    let fid="";if(store&&fb&&houseCode&&navigator.onLine){try{if(isPdf&&file.size>5*1048576)throw 0;const data=isPdf?await readDataURL(file):await shrinkDoc(file), parts=[];for(let i=0;i<data.length;i+=900000)parts.push(data.slice(i,i+900000));fid=uid();await Promise.race([fb.putFile(houseCode,fid,parts),new Promise((_,rj)=>setTimeout(()=>rj("tempo"),25000))]);
       var fmeta={id:fid,name:`Talão ${n||""} ${fmtD(d)}`.replace(/\s+/g," ").trim(),type:isPdf?"application/pdf":"image/jpeg",size:Math.round(data.length*.75),at:Date.now()}}catch(err){fid=""}}
     let b=bills.find(x=>x.id===bid);if(!b)return;const k=d.slice(0,7), keep=g.items&&g.items.filter((y,i)=>!o.querySelector(`.rcick[data-i="${i}"]`)||o.querySelector(`.rcick[data-i="${i}"]`).checked), it=keep&&keep.length?{it:keep.map(y=>({n:y.n,q:y.q,v:y.v}))}:{};
     if(arch){putBill({...b,rcpts:[...(b.rcpts||[]),{id:uid(),ds:d,v,...(n?{n}:{}),...(fid?{f:fid}:{}),...it}].sort((a,c)=>a.ds.localeCompare(c.ds)),...(fid?{files:[...(b.files||[]),fmeta]}:{})});
@@ -7739,7 +7744,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v486";
+const APPV="casa-v487";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
