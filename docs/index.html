@@ -1063,6 +1063,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .rhead{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px 16px;background:transparent;color:var(--fg);font:inherit;text-align:left;border-bottom:.5px solid var(--line)}
 .rhead b{font-size:17px;min-width:0;overflow-wrap:anywhere}.rhead small{color:var(--muted);font-size:13px;display:block;font-weight:400}
 .rhead .edit{color:var(--accent);font-size:15px;flex:none}
+.rcit{background:var(--fill);border-radius:12px;padding:8px 12px}.rcit summary{font-weight:600;cursor:pointer}.rcit div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;border-top:.5px solid var(--line)}.rcit div span{min-width:0}.rcit small{color:var(--muted)}
 .dthumbs{grid-column:1/-1;display:flex;gap:8px;margin-top:4px}.dth{padding:0;border:0;background:var(--fill);border-radius:8px;overflow:hidden;width:96px;height:62px;flex:none}.dth img{width:100%;height:100%;object-fit:cover;display:block}.dth.blur img{filter:blur(7px);transform:scale(1.1)}
 .rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 16px;position:relative}
 .rrow+.rrow::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
@@ -3435,7 +3436,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
         <label class="f wide">${isRest(b)?"Local (restaurante)":"Onde / o quê (opcional)"}<input name="n" maxlength="40" placeholder="${isRest(b)?"ex.: O Manel":"ex.: Continente"}" value="${mode==="edit"?esc(x.n||""):""}"></label>
         ${accounts().length?`<label class="f wide">Pago com (desconta no saldo)<select name="bk"><option value="">Não descontar</option>${accounts().map(a=>`<option value="${a.id}"${((mode==="edit"?x.abk||(x.ab?b.acc:""):b.acc)||"")===a.id?" selected":""}>${esc(bankLabel(a.name))}</option>`).join("")}</select></label>`:""}
         ${suggest(b).length?`<div class="chips wide">${suggest(b).map(n=>`<button type="button" class="chip" data-note="${esc(n)}">${esc(n)}</button>`).join("")}</div>`:""}
-        ${mode==="add"?`<button class="btn wide" type="submit">Juntar gasto</button>`:`${x.f?`<button type="button" class="btn ghost wide" data-fopen="${b.id}|${x.f}">🧾 Ver o talão</button>`:""}<button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-cancelspend="1">Cancelar</button><button class="btn danger wide" type="button" data-delspend="${b.id}|${x.i}">Apagar este gasto</button>`}
+        ${mode==="add"?`<button class="btn wide" type="submit">Juntar gasto</button>`:`${x.it&&x.it.length?`<details class="wide rcit"><summary>🛒 ${x.it.length} produtos</summary>${x.it.map(([n,q,v])=>`<div><span>${esc(n)}${q!==1?` <small>×${String(q).replace(".",",")}</small>`:""}</span><b>${eur(+v||0)}</b></div>`).join("")}</details>`:""}${x.f?`<button type="button" class="btn ghost wide" data-fopen="${b.id}|${x.f}">🧾 Ver o talão</button>`:""}<button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-cancelspend="1">Cancelar</button><button class="btn danger wide" type="button" data-delspend="${b.id}|${x.i}">Apagar este gasto</button>`}
       </form>`;
   document.getElementById("budgets").innerHTML=buds.map(b=>{
     if(b.id===editBill)return editRow(b,"Despesa");
@@ -7314,30 +7315,52 @@ function rcParse(raw){const t=noAcc(raw), L=t.split(/\r?\n/), today=ymd(new Date
   /* a data do documento: a primeira com hora a seguir (ex.: "01/11/2026 13:08"), senão a primeira */
   const D=findDates(t).filter(d=>d.ds<=today&&dDiff(d.ds,today)<=400), wt=D.find(d=>/^\D*\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\s+\d{1,2}:\d{2}/.test(t.slice(d.i,d.i+20)));if(D.length)out.ds=(wt||D[0]).ds;
   for(const [re,n] of RC_SHOPS)if(re.test(t)){out.shop=n;break}
-  return out}
+  /* outros valores para escolher: subtotal (antes do desconto do cartão) e o que se pagou com cartões/dinheiro */
+  L.forEach(l=>{if(/^\s*subtotal/.test(l)){const a=amt(l);if(a.length)out.sub=a[a.length-1]}});
+  const pay=[];L.forEach(l=>{if(/^\s*(cartao (credito|debito)|multibanco|mb ?way|numerario|dinheiro)\b/.test(l)){const a=amt(l);if(a.length)pay.push(a[a.length-1])}});
+  if(pay.length){out.paid=Math.round(pay.reduce((x,y)=>x+y,0)*100)/100;out.pays=pay}
+  out.items=rcItems(raw);return out}
+/* Produtos com preço (faturas com o código do IVA em cada linha): nome, quantidade e valor da linha */
+function rcItems(raw){const L=String(raw).split(/\r?\n/).map(l=>l.replace(/\s+/g," ").trim()), ivaRe=/^\(?[A-D]\)\s+\S/;if(L.filter(l=>ivaRe.test(l)).length<5)return[];
+  const out=[], amt=l=>{const m=[...l.matchAll(/(\d{1,4}[.,]\d{2})(?!\d)/g)];return m.length?numPT(m[m.length-1][1]):null};let last=null;
+  for(const l of L){const n=noAcc(l);
+    if(ivaRe.test(l)){const v=amt(l.replace(/^\(?[A-D]\)\s+/,"")), nm=scTitle(l.replace(/^\(?[A-D]\)\s+/,"").replace(/\s+\d{1,4}[.,]\d{2}\s*$/,"").replace(/\b(continente|cnt|cont\.?)(?=\s|$)/gi," ").replace(/\s{2,}/g," ").trim()).slice(0,40);
+      last={n:nm,q:1,v:v||0};out.push(last);continue}
+    if(/^ns\s/.test(n)){last=null;continue}
+    if(!last)continue;
+    const mq=l.match(/^(\d+(?:[.,]\d+)?)\s*(?:kg)?\s*[xX×*]\s*\d+[.,]\d{2}\s+(\d+[.,]\d{2})/);if(mq){last.q=numPT(mq[1]);last.v=numPT(mq[2]);continue}
+    /* o preço fica como no talão; só os descontos com o código do produto ("5254224-ESPARGUETE 0,20") saem logo do preço (as poupanças vão para o cartão) */
+    if(/^\d{5,}-/.test(n)){const v=amt(l);if(v)last.v=Math.round((last.v-v)*100)/100;continue}
+    if(/^(subtotal|total)/.test(n))break}
+  return out.filter(x=>x.n)}
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.dataset.rcpt)return;const file=t.files&&t.files[0];t.value="";if(!file)return;
   const bid=t.dataset.rcpt;toast("A ler o talão… (da primeira vez demora mais)");let txt="", g={};
   const isPdf=file.type==="application/pdf"||/\.pdf$/i.test(file.name||"");
   try{txt=isPdf?await pdfText(file):await ocrImage(await scImage(file));g=rcParse(txt)}catch(err){toast("Não foi possível ler o talão. Podes escrever o valor à mão.")}
   const ds=g.ds||ymd(new Date()), old=dDiff(ds,ymd(new Date()))>3, o=document.createElement("div");o.className="rdovl";
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">🧾 Talão</div><div class="rdm">${g.v||g.ds||g.shop?"Confirma o que li (podes corrigir).":"Não consegui ler tudo: escreve o que falta."}</div>
-    <label class="f">Total (€)<input id="rcV" type="text" inputmode="decimal" value="${g.v?g.v.toFixed(2).replace(".",","):""}" placeholder="ex.: 45,30"></label>
+    <label class="f">Valor do gasto (€)<input id="rcV" type="text" inputmode="decimal" value="${(g.paid||g.v)?(g.paid||g.v).toFixed(2).replace(".",","):""}" placeholder="ex.: 45,30"></label>
+    ${[g.sub!=null&&["Subtotal (antes do desconto do cartão)",g.sub],g.v!=null&&["Total a pagar",g.v],g.paid!=null&&[`Pago com cartões/dinheiro${g.pays&&g.pays.length>1?" ("+g.pays.map(x=>x.toFixed(2).replace(".",",")).join(" + ")+")":""}`,g.paid]].filter(Boolean).length>1?`<div class="chips" style="flex-direction:column;align-items:stretch;gap:6px">${[g.sub!=null&&["Subtotal (antes do desconto do cartão)",g.sub],g.v!=null&&["Total a pagar",g.v],g.paid!=null&&[`Pago com cartões/dinheiro${g.pays&&g.pays.length>1?" ("+g.pays.map(x=>x.toFixed(2).replace(".",",")).join(" + ")+")":""}`,g.paid]].filter(Boolean).map(([l,v])=>`<button type="button" class="chip" data-rcpick="${v.toFixed(2).replace(".",",")}" style="display:flex;justify-content:space-between;gap:8px;text-align:left"><span>${l}</span><b>${eur(v)}</b></button>`).join("")}</div>`:""}
+    ${g.items&&g.items.length?`<p class="note" style="margin:0">🛒 Li ${g.items.length} produtos com preço: ficam guardados no gasto.</p>`:""}
     <label class="f">Dia da compra<input id="rcD" type="date" value="${ds}"></label>
     <label class="f">Loja<input id="rcS" value="${esc(g.shop||"")}" placeholder="ex.: Continente"></label>
     <label class="tick" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px"><input type="checkbox" id="rcP" class="switch"${old?"":" checked"}> Somar também os produtos ao Em casa</label>
     <p class="note" style="margin:0">${old?"Talão antigo: o que compraste já foi quase tudo gasto, por isso não soma os produtos (liga se quiseres).":"Depois mostra os produtos que li para confirmares."}</p>
     <button type="button" class="btn" data-rcq="ok">✓ Juntar gasto</button><button type="button" class="btn ghost" data-rcq="x">Cancelar</button></div>`;
-  o.addEventListener("click",async ev=>{const q=ev.target.closest("[data-rcq]");if(ev.target!==o&&!q)return;if(!q||q.dataset.rcq==="x"){o.remove();return}
+  const paint=()=>{const cur=o.querySelector("#rcV").value;o.querySelectorAll("[data-rcpick]").forEach(c=>{const on=c.dataset.rcpick===cur;c.style.background=on?"var(--accent)":"";c.style.color=on?"#fff":""})};
+  o.addEventListener("input",paint);
+  o.addEventListener("click",async ev=>{const pk=ev.target.closest("[data-rcpick]");if(pk){o.querySelector("#rcV").value=pk.dataset.rcpick;paint();return}
+    const q=ev.target.closest("[data-rcq]");if(ev.target!==o&&!q)return;if(!q||q.dataset.rcq==="x"){o.remove();return}
     const v=Math.round(numIn(o.querySelector("#rcV").value)*100)/100, d=o.querySelector("#rcD").value||ymd(new Date()), n=o.querySelector("#rcS").value.trim().slice(0,40), prods=o.querySelector("#rcP").checked;
     if(!(v>0)){toast("Escreve o total");return}o.remove();
     let fid="";if(store&&fb&&houseCode&&navigator.onLine){try{if(isPdf&&file.size>5*1048576)throw 0;const data=isPdf?await readDataURL(file):await shrinkDoc(file), parts=[];for(let i=0;i<data.length;i+=900000)parts.push(data.slice(i,i+900000));fid=uid();await fb.putFile(houseCode,fid,parts);
       var fmeta={id:fid,name:`Talão ${n||""} ${fmtD(d)}`.replace(/\s+/g," ").trim(),type:isPdf?"application/pdf":"image/jpeg",size:Math.round(data.length*.75),at:Date.now()}}catch(err){fid=""}}
-    const b=bills.find(x=>x.id===bid);if(!b)return;const k=d.slice(0,7), x={v,d:+d.slice(8,10),...(n?{n}:{}),...(fid?{f:fid}:{})};
+    const b=bills.find(x=>x.id===bid);if(!b)return;const k=d.slice(0,7), x={v,d:+d.slice(8,10),...(n?{n}:{}),...(fid?{f:fid}:{}),...(g.items&&g.items.length?{it:g.items.map(y=>[y.n,y.q,y.v])}:{})};
     putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),x]},...(fid?{files:[...(b.files||[]),fmeta]}:{})});
     toast(`🧾 ${eur(v)}${n?" · "+n:""} juntado em ${mFull(k).split(" de ")[0]}${k!==mKey()?" (muda de mês para o ver)":""}`);
     if(prods){scWhere="despensa";scFound=scParse(txt).map(y=>({...y,match:scMatch(y.name),on:true}));document.getElementById("scanTitle").textContent=`🧾 Produtos do talão (${scFound.length})`;
       document.getElementById("scanNote").textContent="Confirma os nomes e as quantidades. Desmarca o que não for para juntar ao Em casa.";document.getElementById("scanSheet").hidden=false;scRender()}});
-  document.body.appendChild(o)});
+  document.body.appendChild(o);paint()});
 let scWhere="despensa", scFound=[];
 function scRender(){const L=document.getElementById("scanList");
   L.innerHTML=scFound.map((x,i)=>{const m=x.match;return`<div class="sc-row"><input type="checkbox" data-sci="${i}"${x.on?" checked":""} aria-label="Juntar"><input type="text" data-scn="${i}" value="${esc(x.name)}"><input type="number" step="any" min="0" inputmode="decimal" data-scq="${i}" value="${x.qty}">
@@ -7455,7 +7478,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v461";
+const APPV="casa-v462";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
