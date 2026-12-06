@@ -941,7 +941,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .acdonerow{width:100%;font:inherit;color:var(--fg);grid-template-columns:auto 1fr auto!important}
 .mlchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.mlc{text-transform:none;letter-spacing:0}.mlc input{position:absolute;opacity:0;pointer-events:none}.mlc span{display:inline-block;padding:8px 14px;border-radius:999px;background:var(--fill);color:var(--fg);font-size:15px;font-weight:600;cursor:pointer}.mlc input:checked+span{background:var(--accent);color:#fff}
 .amtfix{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline dotted color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px;cursor:pointer}
-.qchips{display:flex;flex-wrap:wrap;gap:6px}.qchip{border:0;border-radius:999px;padding:7px 11px;font:inherit;font-size:13.5px;font-weight:600;background:var(--surface);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer;white-space:nowrap}.qchip.g{background:#34c759;color:#fff}.qchip.p{background:#5856d6;color:#fff}.qchip.d{background:rgba(255,255,255,.22);color:#fff;box-shadow:none}.qchip.w{background:#fff;color:#007aff}.qchip[hidden]{display:none}.qchips.lq{margin:-6px 4px 6px}.qchips.hq{margin:-4px 4px 12px}
+.qchips{display:flex;flex-wrap:wrap;gap:6px}.qchip{border:0;border-radius:999px;padding:7px 11px;font:inherit;font-size:13.5px;font-weight:600;background:var(--surface);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer;white-space:nowrap}.qchip.g{background:#34c759;color:#fff}.qchip.p{background:#5856d6;color:#fff}.qchip.d{background:rgba(255,255,255,.22);color:#fff;box-shadow:none}.qchip.w{background:#fff;color:#007aff}.qchip[hidden]{display:none}.v2top{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}.v2badge{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:linear-gradient(160deg,#34c759,#0a84ff);color:#fff;font-weight:800;font-size:24px;margin-bottom:6px}.v2list{margin:10px 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px;color:var(--muted)}.v2list b{display:block;color:var(--fg)}
+label.qchip{display:inline-flex;align-items:center}#hmImportBox:not([open]){display:none}.hnq{margin:2px 0}.sortbar .seg{overflow-x:auto;scrollbar-width:none;max-width:100%}.sortbar .seg::-webkit-scrollbar{display:none}.sortbar{min-width:0;max-width:100%}
+.qchips.lq{margin:-6px 4px 6px}.qchips.hq{margin:-4px 4px 12px}
 .holdact{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:-4px 4px 10px;font-size:13px;color:var(--muted)}
 .frxbox[hidden]{display:none!important}
 .cfrbox{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 7%,var(--fill));border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
@@ -1665,22 +1667,20 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
   <section id="tab-carro" class="group" style="gap:16px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Carro</span><span></span></nav>
     <h1 class="large">Carro</h1>
-    <div id="carList" class="rlist"></div>
-    <label class="btn ghost" role="button" id="carPdfBtn" style="text-align:center">📄 Importar PDF (seguro, inspeção, IUC, revisão)<input type="file" id="carPdf" accept="application/pdf,.pdf" hidden></label>
-    <label class="btn ghost" role="button" style="text-align:center">📷 Fotografar documento (lê e preenche)<input type="file" id="carPhoto" accept="image/*" capture="environment" hidden></label>
+    <div class="qchips"><button class="qchip g" type="button" id="addCar">＋ Carro</button><label class="qchip" role="button" id="carPdfBtn">📄 Ler PDF<input type="file" id="carPdf" accept="application/pdf,.pdf" hidden></label><label class="qchip" role="button">📷 Fotografar<input type="file" id="carPhoto" accept="image/*" capture="environment" hidden></label><button class="qchip" type="button" data-help="carHelp">ⓘ Como funciona</button></div>
     <p class="msg" id="carPdfMsg" hidden></p>
-    <button class="btn ghost" type="button" id="addCar">+ Juntar carro</button>
+    <div id="carList" class="rlist"></div>
     <div id="carNew"></div>
-    <p class="note" style="margin:0">Revisão: escreve a data e os km da última; a app calcula a próxima (1 ano ou 25.000 km, o que chegar primeiro) e avisa. Atualiza os km de vez em quando em Editar. Importar PDF: escolhe a apólice do seguro, a ficha de inspeção, o comprovativo do IUC ou a fatura da revisão. A app lê as datas, o valor, a matrícula e os km, preenche o carro e só tens de confirmar e tocar em Guardar. Funciona com PDFs com texto (não com fotografias digitalizadas). Recebes uma notificação 30 dias, 7 dias e 1 dia antes de cada prazo. Quando renovares, toca em “Renovado” para passar para o ano seguinte.</p>
+    <p class="note" id="carHelp" hidden style="margin:0">Revisão: escreve a data e os km da última; a app calcula a próxima (1 ano ou 25.000 km, o que chegar primeiro) e avisa. Atualiza os km de vez em quando em Editar. Importar PDF: escolhe a apólice do seguro, a ficha de inspeção, o comprovativo do IUC ou a fatura da revisão. A app lê as datas, o valor, a matrícula e os km, preenche o carro e só tens de confirmar e tocar em Guardar. Funciona com PDFs com texto (não com fotografias digitalizadas). Recebes uma notificação 30 dias, 7 dias e 1 dia antes de cada prazo. Quando renovares, toca em “Renovado” para passar para o ano seguinte.</p>
   </section>
 
   <section id="tab-anos" class="group" style="gap:12px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Aniversários</span><span></span></nav>
     <h1 class="large">Aniversários</h1>
+    <div class="qchips"><button class="qchip g" type="button" id="addAnos">＋ Aniversário</button><button class="qchip" type="button" data-help="anosHelp">ⓘ Como funciona</button></div>
     <div id="anosList"></div>
-    <button class="btn ghost" type="button" id="addAnos">+ Juntar aniversário</button>
     <div id="anosNew"></div>
-    <p class="note" style="margin:0">Avisa 7 dias antes, na véspera e no próprio dia (no Início e na notificação Bom dia). Em cada pessoa podes ir guardando ideias de presentes ao longo do ano; para a Maria, usa como lista de desejos.</p>
+    <p class="note" id="anosHelp" hidden style="margin:0">Avisa 7 dias antes, na véspera e no próprio dia (no Início e na notificação Bom dia). Em cada pessoa podes ir guardando ideias de presentes ao longo do ano; para a Maria, usa como lista de desejos.</p>
   </section>
 
   <section id="tab-escola" class="group" style="gap:14px" hidden>
@@ -1707,29 +1707,30 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
   <section id="tab-viagens" class="group" style="gap:12px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Viagens</span><span></span></nav>
     <h1 class="large">Viagens</h1>
+    <div class="qchips"><button class="qchip g" type="button" id="addTrip">＋ Viagem</button><button class="qchip" type="button" data-click="tplBtn">🧳 Mala habitual</button><button class="qchip" type="button" data-help="tripHelp">ⓘ Como funciona</button></div>
     <div id="tripList"></div>
-    <button class="btn ghost" type="button" id="addTrip">+ Nova viagem</button>
     <div id="tripNew"></div>
     <div id="tripPast"></div>
-    <button class="back" type="button" id="tplBtn" style="align-self:flex-start">🧳 Editar a lista da mala habitual</button>
+    <button class="back" type="button" id="tplBtn" hidden style="align-self:flex-start">🧳 Editar a lista da mala habitual</button>
     <form class="bill-edit" id="tplForm" hidden autocomplete="off">
       <label class="f wide">Lista da mala habitual (uma coisa por linha; “Maria: pijama” para dizer de quem é)<textarea name="t" rows="10"></textarea></label>
       <button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" id="tplCancel">Cancelar</button></form>
-    <p class="note" style="margin:0">Cada viagem nova começa com a lista da mala habitual. As datas vão para o calendário e a app avisa uma semana antes e na véspera, com quanto falta arrumar.</p>
+    <p class="note" id="tripHelp" hidden style="margin:0">Cada viagem nova começa com a lista da mala habitual. As datas vão para o calendário e a app avisa uma semana antes e na véspera, com quanto falta arrumar.</p>
   </section>
   <section id="tab-eventos" class="group" style="gap:12px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Eventos</span><span></span></nav>
     <h1 class="large">Eventos</h1>
+    <div class="qchips"><button class="qchip g" type="button" id="addEvt">＋ Evento</button><button class="qchip" type="button" data-help="evtHelp">ⓘ Como funciona</button></div>
     <div id="evtList"></div>
-    <button class="btn ghost" type="button" id="addEvt">+ Novo evento</button>
     <div id="evtNew"></div>
     <div id="evtPast"></div>
-    <p class="note" style="margin:0">Festas, jantares, casamentos, batizados… a que vamos. Vão para o calendário e a app avisa na véspera e no dia (e lembra o presente, se ainda não estiver comprado).</p>
+    <p class="note" id="evtHelp" hidden style="margin:0">Festas, jantares, casamentos, batizados… a que vamos. Vão para o calendário e a app avisa na véspera e no dia (e lembra o presente, se ainda não estiver comprado).</p>
   </section>
 
   <section id="tab-casa" class="group" style="gap:12px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Casa</span><span></span></nav>
     <h1 class="large">Casa</h1>
+    <div class="qchips"><button class="qchip g" type="button" id="addHm">＋ Compra</button><span id="hinsChips" style="display:contents"></span><button class="qchip" type="button" data-hmimp="1">📋 Colar lista</button><button class="qchip" type="button" data-help="hmHelp">ⓘ Como funciona</button></div>
     <div id="hinsBox"></div>
     <div class="totals two" id="hmTot" hidden>
       <div class="tot"><div class="k">Gasto na casa</div><div class="v" id="vHmTotal"></div><div class="note" id="vHmWv" style="margin-top:2px" hidden></div></div>
@@ -1737,15 +1738,14 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     </div>
     <div class="sortbar"><span class="note">Ver</span>
       <div class="seg" role="group" aria-label="Ordenar" id="hmSort"><button type="button" data-hmsort="grp">Grupo</button><button type="button" data-hmsort="div">Divisão</button><button type="button" data-hmsort="new">Recentes</button><button type="button" data-hmsort="val">Valor</button><button type="button" data-hmsort="war">Garantia</button></div></div>
-    <button class="btn ghost" type="button" id="addHm">+ Juntar compra</button>
-    <details class="import" id="hmImportBox"><summary>📋 Colar uma lista de compras</summary>
+    <details class="import" id="hmImportBox"><summary hidden>📋 Colar uma lista de compras</summary>
       <p class="note" style="margin:0">Cola a lista como a escreves: um título por grupo (ex.: <b>Obras:</b>) e uma linha por compra (ex.: <b>- Sanita: 437,65€</b> ou <b>- Tintas: 272,69€ + 17,49€ − 66,15€ = 224,03€</b>). O que já existe não se repete.</p>
       <textarea id="hmImport" rows="8" placeholder="Obras:&#10;- Janelas: 6.416,81€&#10;Mobílias:&#10;- Sapateira: 299,00€&#10;Decoração:&#10;- Quadro: 45,00€" aria-label="Lista de compras"></textarea>
       <button class="btn" type="button" id="hmImportBtn">Juntar à Casa</button>
     </details>
     <div id="hmNew"></div>
     <div id="hmList"></div>
-    <p class="note" style="margin:0">Guarda o que compraste para a casa, com a data, o valor e a fatura. A app avisa 60 e 30 dias antes de acabar a garantia (em Portugal, normalmente 3 anos para compras desde 2022).</p>
+    <p class="note" id="hmHelp" hidden style="margin:0">Guarda o que compraste para a casa, com a data, o valor e a fatura. A app avisa 60 e 30 dias antes de acabar a garantia (em Portugal, normalmente 3 anos para compras desde 2022).</p>
   </section>
 
   <section id="tab-docs" class="group" style="gap:16px" hidden>
@@ -1779,19 +1779,21 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     <h1 class="large">Saúde</h1>
     <div class="seg" role="group" aria-label="Pessoa" id="hWho" style="align-self:flex-start"></div>
     <div class="group" style="gap:8px"><h2>Próximas</h2><div id="hNext" class="rlist"></div>
-      <button class="btn ghost" type="button" id="addHealth">+ Juntar consulta, análises ou vacina</button><div id="hNew"></div></div>
+      <div class="qchips"><button class="qchip g" type="button" id="addHealth">＋ Consulta, análises ou vacina</button></div><div id="hNew"></div></div>
     <div class="group" style="gap:8px"><h2>📝 Como tem estado</h2>
       <form id="hnForm" class="hnf" autocomplete="off"><div class="hnr"><select name="w" aria-label="Quem"></select><input name="d" type="date" aria-label="Dia"><input name="t" type="text" inputmode="decimal" placeholder="°C" aria-label="Febre (opcional)" class="hnt"></div>
+        <div class="qchips hnq"><button type="button" class="qchip" data-hnx="🤒 Febre">🤒 Febre</button><button type="button" class="qchip" data-hnx="🤧 Tosse">🤧 Tosse</button><button type="button" class="qchip" data-hnx="🤕 Dores">🤕 Dores</button><button type="button" class="qchip" data-hnx="🤢 Vómitos">🤢 Vómitos</button><button type="button" class="qchip" data-hnx="💩 Diarreia">💩 Diarreia</button><button type="button" class="qchip" data-hnx="😴 Cansaço">😴 Cansaço</button></div><div class="qchips hnq"><button type="button" class="qchip" data-hnt="37,5">37,5 °C</button><button type="button" class="qchip" data-hnt="38">38 °C</button><button type="button" class="qchip" data-hnt="38,5">38,5 °C</button><button type="button" class="qchip" data-hnt="39">39 °C</button></div>
         <div class="hnr"><input name="x" required placeholder="ex.: Hoje doeu o ouvido" autocapitalize="sentences" style="flex:1;min-width:0"><button class="btn" type="submit" style="padding:8px 14px">Guardar</button></div></form>
       <div id="hNotes" class="rlist"></div></div>
     <div class="group" style="gap:8px"><h2>Médicos</h2><div id="hDocs" class="rlist"></div>
-      <button class="btn ghost" type="button" id="addDoctor">+ Juntar médico</button><div id="dNew"></div></div>
+      <div class="qchips"><button class="qchip" type="button" id="addDoctor">＋ Médico</button></div><div id="dNew"></div></div>
     <div class="group" style="gap:8px"><h2>Histórico</h2><div id="hPast" class="rlist"></div></div>
   </section>
 
   <section id="tab-meds" class="group" style="gap:16px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Medicamentos</span><span></span></nav>
     <h1 class="large">Medicamentos</h1>
+    <div class="qchips"><button class="qchip g" type="button" data-click="addMed">＋ Medicamento</button><button class="qchip" type="button" data-help="medHelp">ⓘ Como funciona</button></div>
     <div class="seg" role="group" aria-label="Pessoa" id="medWho" style="align-self:flex-start"></div>
     <div class="group" style="gap:8px">
       <h2 id="medTodayTitle">Hoje</h2>
@@ -1807,7 +1809,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
       <button class="btn ghost" type="button" id="addMed">+ Juntar medicamento</button>
       <div id="medNew"></div>
     </div>
-    <p class="note" style="margin:0">Marca cada toma quando for tomada. Se puseres quantos comprimidos tens e quantos traz a caixa, a app desconta em cada toma, avisa quando só der para poucos dias e põe o medicamento nas Compras (Farmácia). Quando comprares, toca em “Comprei 1 caixa” (ou marca-o nas Compras) e o stock sobe sozinho. As notificações chegam à hora de cada toma (pode haver uns minutos de atraso).</p>
+    <p class="note" id="medHelp" hidden style="margin:0">Marca cada toma quando for tomada. Se puseres quantos comprimidos tens e quantos traz a caixa, a app desconta em cada toma, avisa quando só der para poucos dias e põe o medicamento nas Compras (Farmácia). Quando comprares, toca em “Comprei 1 caixa” (ou marca-o nas Compras) e o stock sobe sozinho. As notificações chegam à hora de cada toma (pode haver uns minutos de atraso).</p>
   </section>
 
   <section id="tab-videos" class="group" style="gap:16px" hidden>
@@ -4614,9 +4616,11 @@ function renderMedHist(){const box=document.getElementById("medHist");if(!box)re
   if(!D.length){box.innerHTML=`<div class="empty">Não havia tomas nos últimos 7 dias${medWho?" ("+esc(medWho)+")":""}.</div>`;return}
   const tot=D.reduce((a,x)=>a+x.due.length,0), miss=D.reduce((a,x)=>a+x.due.filter(y=>!y.done).length,0);
   const lbl=x=>x.k===1?"Ontem":new Date(x.d+"T12:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"short"}).replace(/^./,c=>c.toUpperCase());
-  box.innerHTML=`<div class="mhsum${miss?" bad":""}">${miss?`⚠️ <b>${miss} toma${miss===1?"":"s"} por marcar</b> de ${tot}. Se foi tomada e esqueceram-se de marcar, toca em <b>Foi tomado</b>.`:`✅ <b>Tudo tomado</b>: ${tot} de ${tot} tomas marcadas.`}</div>`+
+  box.innerHTML=`<div class="mhsum${miss?" bad":""}">${miss?`⚠️ <b>${miss} toma${miss===1?"":"s"} por marcar</b> de ${tot}. Se foi tomada e esqueceram-se de marcar, toca em <b>Foi tomado</b>.<div class="qchips" style="margin-top:8px"><button type="button" class="qchip g" data-medall="1">✓ Foram todas tomadas</button></div>`:`✅ <b>Tudo tomado</b>: ${tot} de ${tot} tomas marcadas.`}</div>`+
     D.map(x=>{const ok=x.due.filter(y=>y.done).length, M=x.due.filter(y=>!y.done);
       return`<div class="mhd"><div class="hd"><b>${lbl(x)}</b><span class="${M.length?"no":"ok"}">${M.length?"":"✓ "}${ok} de ${x.due.length}</span></div>${M.map(y=>`<div class="miss"><span>❌ ${y.t} · ${esc(y.m.who)} · ${esc(y.m.name)}</span><button type="button" class="chip" data-medlate="${y.m.id}|${y.t}|${x.d}">Foi tomado</button></div>`).join("")}</div>`}).join("")}
+document.addEventListener("click",e=>{if(!e.target.closest("[data-medall]"))return;const M=medHistDays(medWho,7).flatMap(x=>x.due.filter(y=>!y.done).map(y=>[y.m.id,y.t,x.d]));
+  if(M.length&&confirm(`Marcar as ${M.length} tomas por marcar como tomadas?`)){M.forEach(([id,t,d])=>medTake(id,t,true,d));toast(`✓ ${M.length} tomas marcadas`)}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-medlate]");if(!b)return;const [id,t,d]=b.dataset.medlate.split("|"), m=meds().find(x=>x.id===id);
   if(m&&confirm(`${m.who}: ${m.name} das ${t} foi tomado nesse dia?`))medTake(id,t,true,d)});
 /* ---------- "Já tomou?": pergunta ao abrir a app pelas tomas que já passaram da hora (até 4 h) e ainda não estão marcadas ---------- */
@@ -4798,7 +4802,7 @@ function renderLoans(){const el=document.getElementById("loanList");if(!el)retur
           ${loanDet===l.id?`<div class="row" style="font-size:15px;font-weight:500"><span>Capital em dívida</span><span>${eur(a.debt)}</span></div>
           <div class="row"><span>Juros que ainda vais pagar</span><span>${eur(a.intLeft)}</span></div>
           <div class="row" style="margin-top:2px;opacity:.8"><span>Pedido ${eur(+l.amount)} · juros no total ${eur(a.intTotal)}</span><span>custo ~${a.rate.toFixed(2).replace(".",",")}%/ano${l.taeg?` · TAEG ${String(l.taeg).replace(".",",")}%`:""}</span></div>`:""}`})()}
-    </button>${s.done?"":`<div class="qchips lq"><button class="qchip" type="button" data-loanam="${l.id}">💶 Amortizar${(l.am||[]).length?` (${l.am.length})`:""}</button><button class="qchip" type="button" data-loanplan="${l.id}" aria-expanded="${loanPlanOpen===l.id}">📄 Plano ${loanPlanOpen===l.id?"▴":"▾"}</button>${s.fam||!l.amount?"":`<button class="qchip" type="button" data-loandet="${l.id}">${loanDet===l.id?"Menos ▴":"Ver detalhes ›"}</button>`}</div>${loanPlanOpen===l.id?loanPlan(l,s):""}`}`}).join("")+(editLoan==="new"?loanForm(null):"")||`<div class="empty">Ainda não há créditos.<br>Toca em “Juntar crédito”.</div>`;
+    </button>${s.done?"":`<div class="qchips lq"><button class="qchip" type="button" data-loanam="${l.id}">💶 Amortizar${(l.am||[]).length?` (${l.am.length})`:""}</button><button class="qchip" type="button" data-loanplan="${l.id}" aria-expanded="${loanPlanOpen===l.id}">📄 Plano ${loanPlanOpen===l.id?"▴":"▾"}</button>${s.fam||!l.amount?"":`<button class="qchip" type="button" data-loandet="${l.id}">${loanDet===l.id?"Menos ▴":"Ver detalhes ›"}</button>`}</div>${loanPlanOpen===l.id?loanPlan(l,s):""}`}`}).join("")+(editLoan==="new"?loanForm(null):"")||`<div class="empty">Ainda não há créditos.<br>Toca em “＋ Juntar crédito”.</div>`;
   if(!L.length&&editLoan==="new")el.innerHTML=loanForm(null);
   document.getElementById("addLoan").hidden=editLoan==="new";renderLoanSim()}
 document.getElementById("addLoan").addEventListener("click",()=>{editLoan="new";renderLoans()});
@@ -5368,6 +5372,13 @@ document.addEventListener("submit",e=>{const id=e.target.dataset.holdform;if(!id
   if(!old||old.val!==h.val)h.valAt=Date.now();
   for(const [k,v] of [["who",f.w.value||null],["rate",num(f.r.value)],["end",f.e.value||null],["color",f.c.value||null]])if(v==null)delete h[k];else h[k]=v;
   editHold="";putBill(h);renderSavs();toast("Guardado")});
+/* Balões: ⓘ mostra/esconde a ajuda; data-click carrega noutro botão; Casa: abrir "colar lista"; Saúde: preenchimento rápido */
+document.addEventListener("click",e=>{const t=e.target.closest("[data-help],[data-click],[data-hmimp],[data-hnx],[data-hnt]");if(!t)return;
+  if(t.dataset.help){const n=document.getElementById(t.dataset.help);if(n){n.hidden=!n.hidden;if(!n.hidden)n.scrollIntoView({block:"center",behavior:"smooth"})}}
+  else if(t.dataset.click){const b=document.getElementById(t.dataset.click);if(b){b.click();b.scrollIntoView({block:"center",behavior:"smooth"})}}
+  else if(t.dataset.hmimp){const d=document.getElementById("hmImportBox");d.open=!d.open;if(d.open)d.scrollIntoView({block:"start",behavior:"smooth"})}
+  else if(t.dataset.hnx){const f=document.getElementById("hnForm"), w=t.dataset.hnx.replace(/^\S+\s/,"");f.x.value=f.x.value.trim()?f.x.value.trim()+", "+w.toLowerCase():w;f.x.focus()}
+  else if(t.dataset.hnt){const f=document.getElementById("hnForm");f.t.value=t.dataset.hnt;if(!f.x.value.trim())f.x.value="Febre"}});
 /* Atalhos nas poupanças: ＋10/＋25/＋50 € saem da conta habitual (a da transferência mensal, ou a primeira); − Tirar volta para essa conta */
 document.addEventListener("click",e=>{const t=e.target.closest("[data-hq]");if(!t)return;const [id,q]=t.dataset.hq.split("|"), h=holds().find(x=>x.id===id);if(!h)return;
   const A=accounts(), from=(h.auto&&h.auto.from)||((A.find(a=>/cgd|caixa/i.test(a.name))||A[0]||{}).id||"");let v=+q;
@@ -5593,7 +5604,7 @@ function renderAnos(){const el=document.getElementById("anosList");if(!el)return
       ${cakesOf(b).map(c=>cakeOpen===b.id+"|"+c.id?cakeForm(b,n,c,c.id):cakeBtn(b,c)).join("")}${cakeOpen===b.id+"|new"?cakeForm(b,n,null,"new"):`<button type="button" class="cakeb add" data-cakeopen="${b.id}|new">＋ <b>Bolo</b><span>${cakesOf(b).length?"Juntar outro bolo":"Preparar o pedido para a pastelaria"}</span></button>`}
       ${ideas.map(x=>`<label class="idea${x.done?" done":""}"><input type="checkbox" data-idea="${b.id}|${x.id}"${x.done?" checked":""}><span>🎁 ${esc(x.t)}</span><button type="button" data-delidea="${b.id}|${x.id}" aria-label="Apagar ideia">×</button></label>`).join("")}
       <form data-ideaform="${b.id}" autocomplete="off"><input name="t" placeholder="${b.name.toLowerCase().startsWith("maria")?"Juntar à lista de desejos":"Ideia de presente"}" autocapitalize="sentences"><button class="btn" type="submit" style="padding:8px 14px">+</button></form></div>`}).join("")
-    +(editAnos==="new"?"":"")||(editAnos==="new"?"":`<div class="empty">Ainda não há aniversários.<br>Toca em “Juntar aniversário”.</div>`);
+    +(editAnos==="new"?"":"")||(editAnos==="new"?"":`<div class="empty">Ainda não há aniversários.<br>Toca em “＋ Aniversário”.</div>`);
   document.getElementById("anosNew").innerHTML=editAnos==="new"?anosForm(null):"";document.getElementById("addAnos").hidden=editAnos==="new";
   const bb=document.getElementById("anosBadge");if(bb){const n=L.filter(x=>x.n.days===0).length;bb.hidden=!n;bb.textContent=n}}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-cakeopen],[data-cakeclose],[data-cakesend],[data-cakedel]");if(!t)return;
@@ -5793,7 +5804,7 @@ function tripCard(t){const d=tripDays(t), P=t.pack||[], done=P.filter(x=>x.done)
     </div>`:""}</div>`}
 function renderTrips(){const el=document.getElementById("tripList");if(!el)return;
   const L=trips().sort((a,b)=>tripKey(a).localeCompare(tripKey(b))), td=ymd(new Date()), up=L.filter(t=>tripKey(t)>=td), past=L.filter(t=>tripKey(t)<td).reverse();
-  el.innerHTML=up.map(t=>t.id===editTrip?tripForm(t):tripCard(t)).join("")||(editTrip==="new"?"":`<div class="empty">Ainda não há viagens marcadas.<br>Toca em “Nova viagem”.</div>`);
+  el.innerHTML=up.map(t=>t.id===editTrip?tripForm(t):tripCard(t)).join("")||(editTrip==="new"?"":`<div class="empty">Ainda não há viagens marcadas.<br>Toca em “＋ Viagem”.</div>`);
   document.getElementById("tripNew").innerHTML=editTrip==="new"?tripForm(null):"";document.getElementById("addTrip").hidden=editTrip==="new";
   document.getElementById("tripPast").innerHTML=past.length?`<h2 style="margin:8px 0">Viagens passadas</h2>`+past.map(t=>t.id===editTrip?tripForm(t):tripCard(t)).join(""):"";
   const bb=document.getElementById("viagensBadge");if(bb){const n=up.filter(t=>{const d=tripDays(t);return d!=null&&d<=1&&d>=0&&(t.pack||[]).some(x=>!x.done)}).length;bb.hidden=!n;bb.textContent=n}}
@@ -5908,7 +5919,7 @@ function evtCard(x){if(x.type==="Natal")return xmasCard(x);const d=x.date?daysTo
     </div>`:""}</div>`}
 function renderEvts(){const el=document.getElementById("evtList");if(!el)return;const td=ymd(new Date());
   const L=evts().sort((a,b)=>(a.date||"9").localeCompare(b.date||"9")||(a.time||"").localeCompare(b.time||"")), up=L.filter(x=>!x.went&&(x.date||"9")>=td), past=L.filter(x=>x.went||(x.date||"9")<td).reverse();
-  el.innerHTML=up.map(x=>x.id===editEvt?evtForm(x):evtCard(x)).join("")||(editEvt==="new"?"":`<div class="empty">Ainda não há eventos.<br>Toca em “Novo evento” para juntar uma festa, um jantar, um casamento…</div>`);
+  el.innerHTML=up.map(x=>x.id===editEvt?evtForm(x):evtCard(x)).join("")||(editEvt==="new"?"":`<div class="empty">Ainda não há eventos.<br>Toca em “＋ Evento” para juntar uma festa, um jantar, um casamento…</div>`);
   document.getElementById("evtNew").innerHTML=editEvt==="new"?evtForm(null):"";document.getElementById("addEvt").hidden=editEvt==="new";
   document.getElementById("evtPast").innerHTML=past.length?`<h2 style="margin:8px 0">Já foram</h2>`+past.slice(0,20).map(x=>x.id===editEvt?evtForm(x):evtCard(x)).join(""):"";
   const bb=document.getElementById("eventosBadge");if(bb){const n=up.filter(x=>{const d=daysTo(x.date);return d!=null&&d<=1}).length;bb.hidden=!n;bb.textContent=n}}
@@ -6107,7 +6118,7 @@ function renderHome(){const el=document.getElementById("hmList");if(!el)return;c
   const card=h=>h.id===editHm?hmForm(h):hmCard(h);let html="";
   if(hmSort==="grp"){/* resumo em barras por grupo + cada grupo num cartão que abre e fecha */
     const tot=L.reduce((t,h)=>t+hmVal(h),0)||1, GS=[...new Set([...HM_GRPS.slice(0,4),...L.map(hmGrp),"Outros"])].map(g=>{const G=L.filter(h=>hmGrp(h)===g).sort((a,b)=>hmVal(b)-hmVal(a));return{g,G,v:G.reduce((t,h)=>t+hmVal(h),0)}}).filter(x=>x.G.length);
-    html+=`<div class="hmsum">${GS.map(({g,v})=>{const [c,e]=HM_GSTY[g]||HM_GSTY.Outros;return`<button type="button" class="hmsr" data-hmjump="${esc(g)}"><span class="hmse">${e}</span><span class="hmsn">${esc(g)}</span><span class="hmsb"><i style="width:${Math.max(3,Math.round(v/tot*100))}%;background:${c}"></i></span><b>${eur(v).replace(",00","")}</b></button>`}).join("")}</div>`;
+    if(GS.length>1)html+=`<div class="hmsum">${GS.map(({g,v})=>{const [c,e]=HM_GSTY[g]||HM_GSTY.Outros;return`<button type="button" class="hmsr" data-hmjump="${esc(g)}"><span class="hmse">${e}</span><span class="hmsn">${esc(g)}</span><span class="hmsb"><i style="width:${Math.max(3,Math.round(v/tot*100))}%;background:${c}"></i></span><b>${eur(v).replace(",00","")}</b></button>`}).join("")}</div>`;
     GS.forEach(({g,G,v})=>{const [c,e]=HM_GSTY[g]||HM_GSTY.Outros, shut=boxShut("hm-"+g);
       html+=`<div class="hmgrp${shut?" shut":""}" id="hmg-${esc(g).replace(/\W+/g,"")}"><button type="button" class="hmgh" data-boxtog="hm-${esc(g)}" style="--gc:${c}"><span class="hmge">${e}</span><span class="hmgt"><b>${esc(g)}</b><small>${G.length} compra${G.length===1?"":"s"}</small></span><span class="hmgv">${eur(v)}</span><i>${shut?"⌄":"⌃"}</i></button>${shut?"":`<div class="hmgl">${G.map(card).join("")}</div>`}</div>`})}
   else if(hmSort==="div"){HM_ROOMS.forEach(r=>{const G=L.filter(h=>(h.room||"Toda a casa")===r).sort((a,b)=>(b.date||"").localeCompare(a.date||""));if(!G.length)return;
@@ -6183,9 +6194,10 @@ function renderHins(){const el=document.getElementById("hinsBox");if(!el)return;
       ${x.value&&P[2]!==1?`<div class="row" style="color:var(--muted)"><span>Por ano</span><span>${eur(+x.value*P[2])}</span></div>`:""}
       ${open?`${x.notes?`<div style="font-size:14px">📝 ${esc(x.notes)}</div>`:""}${attBlock(x)}
         <div style="display:flex;gap:8px;flex-wrap:wrap">${x.renew&&d<=60?`<button class="btn ghost" type="button" data-hinsrenew="${x.id}">Renovado ›</button>`:""}<button class="btn ghost" type="button" data-edithins="${x.id}">Editar</button></div>`:""}</div>`}).join("")
-    +(editHins==="new"?hinsForm(null):"")+(!L.length&&editHins!=="new"?`<button class="btn ghost" type="button" id="addHins" style="width:100%">🛡️ Juntar o seguro da casa</button>`:"")
-    +(editHins?"":`<label class="btn ghost scanbtn" style="margin-top:8px">📄 Ler a apólice ou o aviso de pagamento (PDF ou foto)<input type="file" accept="application/pdf,.pdf,image/*" id="hinsPdf" hidden></label>`)
-    +`<p class="note" id="hinsMsg" hidden style="margin:6px 0 0"></p>`}
+    +(editHins==="new"?hinsForm(null):"")
+    +`<p class="note" id="hinsMsg" hidden style="margin:6px 0 0"></p>`;
+  /* Pedido (06/12): o seguro da casa e a leitura da apólice passam a balões em cima */
+  const hc=document.getElementById("hinsChips");if(hc)hc.innerHTML=(!L.length&&editHins!=="new"?`<button class="qchip" type="button" id="addHins">🛡️ Seguro</button>`:"")+(editHins?"":`<label class="qchip" role="button">📄 Ler apólice<input type="file" accept="application/pdf,.pdf,image/*" id="hinsPdf" hidden></label>`)}
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
   if(t.id==="addHins"){editHins="new";renderHins()}
   else if(t.dataset.openhins){openHins=openHins===t.dataset.openhins?"":t.dataset.openhins;renderHins()}
@@ -7961,7 +7973,21 @@ if("serviceWorker" in navigator){
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
 const APPV="casa-v518";
-document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
+/* Pedido (06/12): as mudanças de dezembro são a versão 2 da app */
+const APP_MAJOR="2.0";
+document.getElementById("appVer").textContent=`Versão ${APP_MAJOR} · ${APPV.replace("casa-v","")}`;
+/* Novidades da versão 2: aparece uma vez em cada telemóvel */
+setTimeout(()=>{let seen=false;try{seen=localStorage.getItem("casa-v2-novidades")==="1"}catch(e){seen=true}if(seen)return;
+  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet v2sheet" role="dialog" aria-label="Novidades da versão 2">
+    <div class="v2top"><span class="v2badge">2.0</span><div class="rdh" style="margin:0">A nossa casa · Versão 2</div><div class="rdm" style="margin:2px 0 0">O que mudou</div></div>
+    <ul class="v2list">
+      <li><b>🏠 Em casa</b> categorias em quadrados, stock num balão, Dar baixa e Adicionar lado a lado</li>
+      <li><b>🛒 Compras</b> carrinho à parte, categorias com cor e um só botão para juntar</li>
+      <li><b>💶 Contas, Créditos, Cartões e Poupanças</b> mais simples, com balões de atalho (＋10 €, compras rápidas…)</li>
+      <li><b>👨‍👩‍👧 Família e Património</b> botões em balões, ajuda escondida no ⓘ e preenchimento rápido na Saúde</li>
+    </ul>
+    <button type="button" class="btn" data-v2ok="1">Começar</button></div>`;
+  o.addEventListener("click",ev=>{if(ev.target!==o&&!ev.target.closest("[data-v2ok]"))return;o.remove();try{localStorage.setItem("casa-v2-novidades","1")}catch(e){}});document.body.appendChild(o)},1800);
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
 async function checkUpdate(force){if(!navigator.onLine||(!force&&Date.now()-updChecked<120000))return null;updChecked=Date.now();
