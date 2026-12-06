@@ -1064,6 +1064,15 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .rhead b{font-size:17px;min-width:0;overflow-wrap:anywhere}.rhead small{color:var(--muted);font-size:13px;display:block;font-weight:400}
 .rhead .edit{color:var(--accent);font-size:15px;flex:none}
 .rcgb{flex:none;border:0;background:var(--fill);border-radius:9px;width:34px;height:30px;font-size:16px;opacity:.45;filter:grayscale(1)}.rcgb.on{opacity:1;filter:none;background:color-mix(in srgb,#ff375f 22%,transparent)}
+.crpg{height:6px;background:var(--fill);border-radius:3px}.crpg i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.crcard{background:var(--fill);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}.crcard b{font-size:20px}.crcard small{color:var(--muted);font-size:14px}
+.crlb{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin:4px 2px 0}
+.crbig{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-radius:14px;padding:14px 16px;font-size:18px;font-weight:600;background:var(--accent);color:#fff;text-align:left}.crbig.alt{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}.crbig small{font-weight:400;font-size:13px;opacity:.85}
+.crqs{display:flex;align-items:center;justify-content:center;gap:14px}.crqs button{width:46px;height:46px;border-radius:23px;border:0;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-size:26px}.crqs b{font-size:26px;min-width:60px;text-align:center}
+.crrow3{display:flex;gap:8px}.crrow3 button{flex:1;border:0;border-radius:12px;padding:12px 4px;background:var(--fill);color:var(--accent);font-weight:600;font-size:15px}
+.crnav{display:flex;justify-content:space-between}.crnav button{border:0;background:none;color:var(--accent);font-size:15px;padding:8px 2px}.crnav button:disabled{opacity:.3}
+.crsum{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;border:0;border-radius:0;border-top:.5px solid var(--line);background:none;color:var(--fg);padding:10px 2px;text-align:left;font-size:14px}.crsum span{min-width:0}.crsum b{font-size:13px;color:var(--good);text-align:right}.crsum small{color:var(--muted)}
+.crfind{width:100%;font-size:16px}
 .crl{padding:9px 0;border-top:.5px solid var(--line);display:flex;flex-direction:column;gap:6px}.crl.off .crt{opacity:.6}.crt{display:flex;justify-content:space-between;gap:10px;font-size:14px}.crt b{font-weight:600;min-width:0}.crt small{color:var(--muted);white-space:nowrap}.crc{display:flex;gap:8px;align-items:center}.crc select{flex:1;min-width:0;font-size:14px}.crq{width:60px;flex:none;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:6px 4px;font-size:16px;background:var(--surface);color:var(--fg)}.crc .cru{width:44px}
 .crrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:.5px solid var(--line)}.crrow.off{opacity:.65}.crrow input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)}.crn{flex:1;min-width:0;display:flex;flex-direction:column}.crn small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}.crv{width:64px;flex:none;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:6px 4px;font-size:16px;background:var(--surface);color:var(--fg)}.cru{width:44px;flex:none;color:var(--muted);font-size:12px}.crh{font-weight:600;margin-top:10px}
 .rcit{background:var(--fill);border-radius:12px;padding:8px 12px}.rcit summary{font-weight:600;cursor:pointer}.rcit div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;border-top:.5px solid var(--line)}.rcit div span{min-width:0}.rcit small{color:var(--muted)}
@@ -7386,49 +7395,70 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
   const tgt=v=>v?items.find(i=>i.id===v.replace(/^\+/,"")):null, fmt=v=>String(v).replace(".",",");
   const canU=it=>it&&!boxBuy(it)&&!BAGC.includes(it.cat)&&(!it.unit||it.unit==="un");
   const defQ=(it,ln)=>{const N=crPackN(ln);return canU(it)&&N>1&&it.rcUnits?Math.max(1,Math.round(+ln.q||1))*N:crQty(it,ln)};
-  const row=(ln,li)=>{const sel=ln.guess, em=ln.em&&items.find(i=>i.id===ln.em);return`<div class="crl" data-li="${li}">
-    <div class="crt"><b>${esc(ln.n)}</b><small>${ln.q!==1?"×"+fmt(ln.q)+" · ":""}${ln.v?eur(+ln.v):""}</small></div>
-    <div class="crc"><select class="crsel" data-li="${li}"><option value="">— não é do carrinho —</option><option value="new">➕ Criar produto novo…</option><optgroup label="🛒 No carrinho">${cart.map(c=>`<option value="${c.id}"${c.id===sel?" selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>${em?`<optgroup label="Sugestão do Em casa (junta ao carrinho)"><option value="+${em.id}"${"+"+em.id===sel?" selected":""}>${esc(em.name)}</option></optgroup>`:""}<optgroup label="Outro do Em casa (junta ao carrinho)">${restS.filter(x=>!em||x.id!==em.id).map(x=>`<option value="+${x.id}">${esc(x.name)}</option>`).join("")}</optgroup></select>
-    <input class="crq" data-li="${li}" type="text" inputmode="decimal"><small class="cru"></small></div>
-    <div class="crnew" hidden style="display:flex;gap:8px"><input class="crnn" value="${esc(crClean(ln.n))}" placeholder="Nome (como lhe chamas em casa)" style="flex:1;min-width:0"><select class="crnc" style="width:42%">${CR_CATS.map(c=>`<option${c===crCat(ln.n)?" selected":""}>${c}</option>`).join("")}</select></div><div class="chips crch" style="gap:6px"></div></div>`};
-  const G=lines.map((ln,li)=>[ln,li]), A=G.filter(([ln])=>ln.guess&&!ln.maybe), Q=G.filter(([ln])=>ln.maybe), B=G.filter(([ln])=>!ln.guess);
-  const o=document.createElement("div");o.className="rdovl";
-  o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">🧾 O que está no talão</div>
-    <div class="rdm">Em cada linha escolhe o produto do carrinho. Onde já sugeri, confirma; se estiver mal, muda. Duas linhas para o mesmo produto somam.</div>
-    ${A.length?`<div class="crh">✓ Sugeri (${A.length})</div>${A.map(([ln,li])=>row(ln,li)).join("")}`:""}
-    ${Q.length?`<div class="crh">❓ Parece ser — confirma (${Q.length})</div><p class="note" style="margin:0">É o mesmo tipo de produto. Se não for, muda ou põe “não é do carrinho”.</p>${Q.map(([ln,li])=>row(ln,li)).join("")}`:""}
-    <div class="crh">Resto do talão (${B.length})</div><p class="note" style="margin:0">Escolhe só se for de algum produto do carrinho; o resto fica como está.</p>${B.map(([ln,li])=>row(ln,li)).join("")}
-    <div class="crh">Sem linha do talão</div><p class="note crleft" style="margin:0"></p>
+  /* Pedido (06/12, opção A): uma linha de cada vez, com botões grandes (sugestões, Procurar, Novo, Não é);
+     primeiro as linhas prováveis, depois um resumo com o resto do talão. ln.sel: "" (não é), id (carrinho), "+id" (do Em casa), "new" (ln.nw={name,cat}) */
+  const cands=ln=>{const L=[];const add=v=>{if(v&&!L.includes(v)&&L.length<3)L.push(v)};add(ln.guess);
+    const R=crWords(ln.n);cart.forEach(c=>{const I=crWords(c.name);if(I.length&&R.length&&crHit(I[0],R[0]))add(c.id)});
+    cart.map(c=>[c,crScore(c.name,ln.n)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).forEach(([c])=>add(c.id));return L};
+  lines.forEach(ln=>{ln.sel=null;ln.qv=null});
+  const steps=[...lines.map((ln,li)=>li).filter(li=>lines[li].guess&&!lines[li].maybe),...lines.map((ln,li)=>li).filter(li=>lines[li].maybe)];
+  let cur=steps.length?0:-1, queue=steps, mode="";/* mode: "" | "find" | "new" */
+  const nameOf=v=>v==="new"?"novo":(tgt(v)||{}).name||"";
+  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet crst" role="dialog"></div>`;const S=o.firstChild;
+  const qOf=(li,v)=>{const ln=lines[li];if(ln.qv!=null)return ln.qv;const it=tgt(v);return it?defQ(it,ln):Math.max(1,Math.round(+ln.q||1))};
+  const stepHTML=()=>{const li=queue[cur], ln=lines[li], C=cands(ln), first=ln.sel!=null&&ln.sel!==""?ln.sel:C[0]||"", it=tgt(first), q=qOf(li,first), N=crPackN(ln), pq=Math.max(1,Math.round(+ln.q||1));
+    return`<div class="rdh">🧾 Linha ${cur+1} de ${queue.length}</div><div class="crpg"><i style="width:${Math.round((cur)/queue.length*100)}%"></i></div>
+    <div class="crcard"><b>${esc(ln.n)}</b><small>${ln.q!==1?"×"+fmt(ln.q)+" no talão · ":""}${ln.v?eur(+ln.v):""}</small></div>
+    ${mode==="find"?`<input type="search" class="crfind" placeholder="Escreve 2–3 letras (ex.: bech)" autocomplete="off"><div class="crfl"></div><button type="button" class="btn ghost" data-cs="back">‹ Voltar às sugestões</button>`:
+    mode==="new"?`<label class="f">Nome (como lhe chamas em casa)<input class="crnn" value="${esc((ln.nw&&ln.nw.name)||crClean(ln.n))}"></label><label class="f">Categoria<select class="crnc">${CR_CATS.map(c=>`<option${c===((ln.nw&&ln.nw.cat)||crCat(ln.n))?" selected":""}>${c}</option>`).join("")}</select></label>
+      <div class="crqs"><button type="button" data-cq="-1">−</button><b class="crqv">${fmt(q)}</b><button type="button" data-cq="1">+</button></div><button type="button" class="btn" data-cs="mknew">➕ Criar e seguinte</button><button type="button" class="btn ghost" data-cs="back">‹ Voltar às sugestões</button>`:
+    `<div class="crlb">${C.length?(ln.maybe?"Parece ser… (toca para confirmar)":"É este do carrinho?"):"Não encontrei no carrinho"}</div>
+    ${C.map((v,k)=>`<button type="button" class="crbig${k?" alt":""}" data-pick="${v}">${esc(nameOf(v))}${v.startsWith("+")?"<small>do Em casa</small>":k?"":"<small>sugestão</small>"}</button>`).join("")}
+    ${C.length?`<div class="crqs"><button type="button" data-cq="-1">−</button><b class="crqv">${fmt(q)}</b><button type="button" data-cq="1">+</button></div>${canU(it)&&N>1?`<div class="chips" style="justify-content:center;gap:6px"><button type="button" class="chip" data-cqs="${pq}">${pq} embalage${pq===1?"m":"ns"}</button><button type="button" class="chip" data-cqs="${pq*N}">${pq*N} soltos (${pq}×${N})</button></div>`:""}`:""}
+    <div class="crrow3"><button type="button" data-cs="find">🔎 Procurar</button><button type="button" data-cs="new">➕ Novo</button><button type="button" data-cs="no">✕ Não é</button></div>`}
+    <div class="crnav"><button type="button" data-cs="prev"${cur?"":" disabled"}>‹ Anterior</button><button type="button" data-cs="end">Ver resumo ›</button></div>`};
+  const sumHTML=()=>{const done=lines.map((ln,li)=>[ln,li]).filter(([ln])=>ln.sel), left=lines.map((ln,li)=>[ln,li]).filter(([ln])=>!ln.sel);
+    const used=new Set(done.map(([ln])=>ln.sel.replace(/^\+/,""))), L=cart.filter(c=>!used.has(c.id));
+    return`<div class="rdh">🧾 Resumo do talão</div>
+    <div class="crh">✓ Ligado (${done.length})</div>${done.map(([ln,li])=>`<button type="button" class="crsum" data-go="${li}"><span>${esc(ln.n)}</span><b>→ ${esc(ln.sel==="new"?(ln.nw?ln.nw.name:"novo")+" (novo)":nameOf(ln.sel))} · ${fmt(ln.qv)}</b></button>`).join("")||`<p class="note">Nada ligado.</p>`}
+    ${L.length?`<div class="crh">Ficam como estão (${L.length})</div><p class="note" style="margin:0">${L.map(c=>esc(c.name)).join(", ")}. Se não vieram, tira do carrinho com o ✕.</p>`:""}
+    <details class="rcit" style="margin-top:8px"><summary>Resto do talão (${left.length}) — toca para ligar</summary>${left.map(([ln,li])=>`<button type="button" class="crsum" data-go="${li}"><span>${esc(ln.n)}${ln.q!==1?` <small>×${fmt(ln.q)}</small>`:""}</span><b style="color:var(--accent)">ligar ›</b></button>`).join("")}</details>
     ${bud?`<label class="tick" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;margin-top:6px"><input type="checkbox" id="crG" class="switch" checked> Juntar também o gasto${buds.length>1?"":` em ${esc(bud.name)}`}</label>${buds.length>1?`<select id="crB">${buds.map(b=>`<option value="${b.id}"${b===bud?" selected":""}>${esc(b.name)}</option>`).join("")}</select>`:""}`:""}
-    <button type="button" class="btn" data-crq="ok">✓ Pôr as quantidades</button><button type="button" class="btn ghost" data-crq="x">Cancelar</button></div>`;
-  /* uma linha: quantidade (embalagens ou soltos) e as opções conforme o produto escolhido */
-  const fill=li=>{const r=o.querySelector(`.crl[data-li="${li}"]`), ln=lines[li], sv=r.querySelector(".crsel").value, nw=r.querySelector(".crnew");nw.hidden=sv!=="new";nw.style.display=sv==="new"?"flex":"none";
-    if(sv==="new"){const q=r.querySelector(".crq");r.classList.remove("off");q.hidden=false;q.value=fmt(Math.max(1,Math.round(+ln.q||1)));r.querySelector(".cru").textContent="un.";r.querySelector(".crch").innerHTML="";paint();return}
-    const it=tgt(sv), q=r.querySelector(".crq"), ch=r.querySelector(".crch");
-    r.classList.toggle("off",!it);q.hidden=!it;r.querySelector(".cru").textContent="";ch.innerHTML="";if(!it)return;const v=defQ(it,ln);q.value=fmt(v);r.querySelector(".cru").textContent=uS(it,v);
-    const N=crPackN(ln);if(canU(it)&&N>1){const pq=Math.max(1,Math.round(+ln.q||1));ch.innerHTML=`<button type="button" class="chip" data-crset="${li}|${pq}">${pq} embalage${pq===1?"m":"ns"}</button><button type="button" class="chip" data-crset="${li}|${pq*N}">${pq*N} soltos (${pq}×${N})</button>`}paint()};
-  const paint=()=>{o.querySelectorAll("[data-crset]").forEach(b=>{const [li,v]=b.dataset.crset.split("|"), cur=numIn(o.querySelector(`.crq[data-li="${li}"]`).value), on=Math.abs(cur-(+v))<.001;b.style.background=on?"var(--accent)":"";b.style.color=on?"#fff":""});
-    const used=new Set([...o.querySelectorAll(".crsel")].map(s=>s.value.replace(/^\+/,"")).filter(Boolean)), L=cart.filter(c=>!used.has(c.id));
-    o.querySelector(".crleft").textContent=L.length?`Ficam como estão (${L.length}): ${L.map(c=>c.name).join(", ")}. Se não vieram, tira do carrinho com o ✕.`:"Todos os produtos do carrinho têm uma linha do talão ✓"};
-  o.addEventListener("change",ev=>{const s=ev.target.closest(".crsel");if(s)fill(+s.dataset.li)});
-  o.addEventListener("input",paint);
-  o.addEventListener("click",ev=>{const cs=ev.target.closest("[data-crset]");if(cs){const [li,v]=cs.dataset.crset.split("|");o.querySelector(`.crq[data-li="${li}"]`).value=fmt(v);paint();return}
-    const q=ev.target.closest("[data-crq]");if(ev.target!==o&&!q)return;if(!q||q.dataset.crq==="x"){o.remove();return}
-    let nNew=0;o.querySelectorAll(".crl").forEach(r=>{if(r.querySelector(".crsel").value!=="new")return;const ln=lines[+r.dataset.li], nm=r.querySelector(".crnn").value.trim(), cat=r.querySelector(".crnc").value, q=numIn(r.querySelector(".crq").value)||1;if(!nm)return;
-      const ex=items.find(i=>i.name.toLowerCase()===nm.toLowerCase());if(ex){r.querySelector(".crsel").value=(ex.cart?"":"+")+ex.id;return}
-      const n={id:uid(),name:nm.charAt(0).toUpperCase()+nm.slice(1),cat,lvl:0,cart:1,tidy:1,rtidy:1,rt2:1,added:Date.now(),rcAka:[crKey(ln.n)]};
-      if(!MEAT.includes(cat)&&resDefault(n)){n.use=false;n.res=0}else{n.cnt=true;n.qty=0;n.unit="un"}n.buyNow=Math.max(1,Math.round(q));if(g.shop)n.shop=g.shop;upsert(n);put(n);nNew++});
-    const tot={}, learn={};o.querySelectorAll(".crl").forEach(r=>{const li=+r.dataset.li, ln=lines[li], val=r.querySelector(".crsel").value, it=tgt(val);
-      if(it){const v=numIn(r.querySelector(".crq").value)||0;if(v>0){tot[val]=(tot[val]||0)+v;const N=crPackN(ln), pq=Math.max(1,Math.round(+ln.q||1));
-        const L=learn[it.id]=learn[it.id]||{aka:[],un:null};if(val!==ln.guess)L.aka.push(crKey(ln.n));if(canU(it)&&N>1)L.un=Math.abs(v-pq*N)<.001?true:Math.abs(v-pq)<.001?false:L.un}}
-      /* tirou a sugestão: esquece o nome aprendido, se era daí que vinha */
-      if(!it&&ln.guess){const gi=items.find(i=>i.id===ln.guess.replace(/^\+/,"")), k=crKey(ln.n);if(gi&&(gi.rcAka||[]).includes(k)){const nn={...gi,rcAka:gi.rcAka.filter(x=>x!==k)};upsert(nn);put(nn)}}});
+    <button type="button" class="btn" data-cs="ok">✓ Pôr as quantidades</button>${queue.length?`<button type="button" class="btn ghost" data-cs="again">‹ Voltar às linhas</button>`:""}<button type="button" class="btn ghost" data-cs="x">Cancelar</button>`};
+  const findList=()=>{const q=noAcc((S.querySelector(".crfind")||{}).value||"").trim(), el=S.querySelector(".crfl");if(!el)return;
+    const L=[...cart.map(c=>[c.id,c,"no carrinho"]),...restS.map(c=>["+"+c.id,c,"Em casa"])].filter(([,c])=>!q||noAcc(c.name).includes(q)).slice(0,q?12:8);
+    el.innerHTML=L.map(([v,c,w])=>`<button type="button" class="crsum" data-pick="${v}"><span>${esc(c.name)}</span><small>${w}</small></button>`).join("")+(q?`<button type="button" class="crsum" data-cs="new"><span style="color:var(--accent)">➕ Criar “${esc(q)}” novo</span></button>`:"")};
+  const paint=()=>{S.innerHTML=cur<0?sumHTML():stepHTML();if(mode==="find"){findList();const f=S.querySelector(".crfind");if(f)setTimeout(()=>f.focus(),50)}
+    S.querySelectorAll("[data-cqs]").forEach(b=>{const on=S.querySelector(".crqv")&&numIn(S.querySelector(".crqv").textContent)===+b.dataset.cqs;b.style.background=on?"var(--accent)":"";b.style.color=on?"#fff":""});S.scrollTop=0};
+  const next=()=>{mode="";if(cur>=0&&cur<queue.length-1)cur++;else cur=-1;paint()};
+  const curQ=()=>numIn((S.querySelector(".crqv")||{}).textContent||"")||null;
+  o.addEventListener("input",ev=>{if(ev.target.classList.contains("crfind"))findList()});
+  o.addEventListener("click",ev=>{if(ev.target===o){return}const pk=ev.target.closest("[data-pick]"), cs=ev.target.closest("[data-cs]"), cq=ev.target.closest("[data-cq]"), cqs=ev.target.closest("[data-cqs]"), go=ev.target.closest("[data-go]");
+    const li=cur>=0?queue[cur]:null, ln=li!=null?lines[li]:null;
+    if(cq||cqs){const el=S.querySelector(".crqv");let v=cqs?+cqs.dataset.cqs:Math.max(1,(numIn(el.textContent)||1)+(+cq.dataset.cq));el.textContent=fmt(v);ln.qv=v;S.querySelectorAll("[data-cqs]").forEach(b=>{const on=+b.dataset.cqs===v;b.style.background=on?"var(--accent)":"";b.style.color=on?"#fff":""});return}
+    if(pk&&ln){const v=pk.dataset.pick, it=tgt(v), C=cands(ln);ln.qv=mode===""&&ln.qv!=null&&v===(C[0]||"")?ln.qv:mode===""&&v===(C[0]||"")?curQ():it?defQ(it,ln):1;ln.sel=v;next();return}
+    if(go){const k=+go.dataset.go;let p=queue.indexOf(k);if(p<0){queue=[...queue,k];p=queue.length-1}cur=p;mode="";paint();return}
+    if(!cs)return;const a=cs.dataset.cs;
+    if(a==="find"||a==="new"){mode=a;paint();return}if(a==="back"){mode="";paint();return}
+    if(a==="no"){ln.sel="";ln.qv=null;next();return}if(a==="prev"){mode="";cur=Math.max(0,cur-1);paint();return}if(a==="end"){mode="";cur=-1;paint();return}
+    if(a==="again"){cur=0;mode="";paint();return}
+    if(a==="mknew"){const nm=S.querySelector(".crnn").value.trim();if(!nm){toast("Escreve o nome");return}ln.nw={name:nm,cat:S.querySelector(".crnc").value};ln.qv=curQ()||1;ln.sel="new";next();return}
+    if(a==="x"){o.remove();return}
+    if(a!=="ok")return;
+    /* guardar: produtos novos, quantidades somadas por produto e o que se aprendeu (nomes do talão, soltos/embalagens) */
+    let nNew=0;lines.forEach(ln=>{if(ln.sel!=="new"||!ln.nw)return;const ex=items.find(i=>i.name.toLowerCase()===ln.nw.name.toLowerCase());if(ex){ln.sel=(ex.cart?"":"+")+ex.id;return}
+      const n={id:uid(),name:ln.nw.name.charAt(0).toUpperCase()+ln.nw.name.slice(1),cat:ln.nw.cat,lvl:0,cart:1,tidy:1,rtidy:1,rt2:1,added:Date.now(),rcAka:[crKey(ln.n)]};
+      if(!MEAT.includes(n.cat)&&resDefault(n)){n.use=false;n.res=0}else{n.cnt=true;n.qty=0;n.unit="un"}n.buyNow=Math.max(1,Math.round(ln.qv||1));if(g.shop)n.shop=g.shop;upsert(n);put(n);nNew++;ln.sel=""});
+    const tot={}, learn={};lines.forEach(ln=>{const it=tgt(ln.sel||"");
+      if(it){const v=ln.qv!=null?ln.qv:defQ(it,ln);if(v>0){tot[ln.sel]=(tot[ln.sel]||0)+v;const N=crPackN(ln), pq=Math.max(1,Math.round(+ln.q||1));
+        const L=learn[it.id]=learn[it.id]||{aka:[],un:null};if(ln.sel!==ln.guess)L.aka.push(crKey(ln.n));if(canU(it)&&N>1)L.un=Math.abs(v-pq*N)<.001?true:Math.abs(v-pq)<.001?false:L.un}}
+      if(ln.sel===""&&ln.guess){const gi=items.find(i=>i.id===ln.guess.replace(/^\+/,"")), k=crKey(ln.n);if(gi&&(gi.rcAka||[]).includes(k)){const nn={...gi,rcAka:gi.rcAka.filter(x=>x!==k)};upsert(nn);put(nn)}}});
     let n=0;Object.entries(tot).forEach(([val,v])=>{const it=tgt(val);if(!it)return;const add=val.startsWith("+"), L=learn[it.id]||{aka:[]};
       const nn={...it,buyNow:isRes(it)||packBuy(it)||boxBuy(it)?Math.max(1,Math.round(v)):Math.round(v*100)/100,unit:it.unit||"un",...(add?{cart:true,lvl:Math.min(1,it.lvl??1)}:{})};delete nn.buyW;
       if(L.aka.length)nn.rcAka=[...new Set([...(it.rcAka||[]),...L.aka])].slice(-12);if(L.un===true)nn.rcUnits=true;else if(L.un===false)delete nn.rcUnits;upsert(nn);put(nn);n++});
-    const gG=o.querySelector("#crG"), bsel=o.querySelector("#crB"), bid=gG&&gG.checked?(bsel?bsel.value:bud.id):"";o.remove();render();
+    const gG=S.querySelector("#crG"), bsel=S.querySelector("#crB"), bid=gG&&gG.checked?(bsel?bsel.value:bud.id):"";o.remove();render();
     toast(`🛒 ${n} produto${n===1?"":"s"} do carrinho com a quantidade do talão${nNew?` · ${nNew} novo${nNew===1?"":"s"}`:""}`);if(bid)setTimeout(()=>rcOpen(file,bid,txt,g,{cart:1}),500)});
-  document.body.appendChild(o);lines.forEach((ln,li)=>fill(li))});
+  document.body.appendChild(o);paint()});
 const rcIsPdf=f=>f.type==="application/pdf"||/\.pdf$/i.test(f.name||"");
 async function rcRead(file){toast("A ler o talão… (da primeira vez demora mais)");let txt="", g={};
   try{txt=rcIsPdf(file)?await pdfText(file):await ocrImage(await scImage(file));g=rcParse(txt)}catch(err){toast("Não foi possível ler o talão. Podes escrever o valor à mão.")}return{txt,g}}
@@ -7651,7 +7681,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v476";
+const APPV="casa-v477";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
