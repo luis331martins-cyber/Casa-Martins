@@ -176,6 +176,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px}
 .lowbox .mrow{padding:5px 2px;gap:8px}.lowbox .mbadge{min-width:42px;padding:3px 4px;border-radius:9px}.lowbox .mbadge b{font-size:15px}.lowbox .mbadge small{font-size:9px}.lowbox .mt b{font-size:15px}
 .mput{min-width:40px}.lowbox .mput{width:40px;height:36px;padding:0;font-size:18px;border-radius:12px}.lowbox .b2e{width:32px;height:32px}.mgauge{display:inline-block;width:12px;height:16px;vertical-align:-3px;margin-right:4px}.mgauge svg{width:12px;height:16px}
 .tvz{margin:6px 0 4px;background:var(--fill);border-radius:12px;padding:8px 10px}.tvz summary{font-weight:700;font-size:14px;cursor:pointer}.tvz summary small{font-weight:500;color:var(--muted)}.tvz .mrow{opacity:.9}
+.shtiles{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}.sht{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;background:var(--fill);position:relative;border:2px solid transparent}.sht.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}.sht small{font-size:10.5px;font-weight:600;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sht i{position:absolute;top:2px;right:4px;font-style:normal;font-size:10px;font-weight:800;background:#ff3b30;color:#fff;border-radius:999px;padding:0 5px}.sht .shi{width:30px;height:30px}
 .ecrow{display:flex;gap:8px}.ecrow>.btn{flex:1;margin:0}.alld{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}button.pill{cursor:pointer;font:inherit;font-size:13px;font-weight:600}
 .shoph{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-size:17px}.shoph>span:last-child{margin-left:auto;font-size:13px;color:var(--muted)}.shi{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}.msec.lo .msh{color:#ff3b30}.msec.lo .mput{background:#ff3b30;color:#fff}
 .lowbar{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:2px 0 4px}.lowbar .lowp{margin:0;flex:1}.lowall{flex:none;padding:8px 12px;border-radius:999px;background:#ff3b30;color:#fff;font-weight:700;font-size:13px}
@@ -2281,6 +2282,14 @@ const SHOPCOL=[[/continente.*lidl|lidl.*continente/,"#e30613","#0050aa","#fff"],
   [/armaz/,"#8e8e93","#8e8e93","#fff"],[/mercado da carne/,"#ffffff","#ffffff","#d0101b"],
   [/pingo/,"#7ab929","#e2001a","#fff"],[/mercadona/,"#00a650","#f39200","#fff"],[/aldi/,"#00205b","#f39200","#fff"],
   [/intermarch/,"#e2001a","#1d1d1b","#fff"],[/auchan|jumbo/,"#e2001a","#00a650","#fff"],[/minipre|\bdia\b/,"#e30613","#ffffff","#fff"],[/carne|talho/,"#8b1e2b","#e8c39e","#fff"],[/peix/,"#1f5a99","#9fd3f5","#fff"],[/farm/,"#00a651","#ffffff","#fff"]];
+function shopIcoG(n){const m=SHOPCOL.find(([re])=>re.test((n||"").toLowerCase())), ini=n?n.split(/[\s/]+/).filter(w=>w.length>2||/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join("")||n[0].toUpperCase():"?";
+  return`<span class="shi" style="background:linear-gradient(135deg,${m?m[1]:"#9aa3ad"} 0 50%,${m?m[2]:"#5d6670"} 50% 100%);color:${m?m[3]:"#fff"}">${esc(ini)}</span>`}
+/* Pedido (06/12): escolher a loja com quadrados pequenos */
+let shopSel=(()=>{try{return localStorage.getItem("casa-shopsel")||""}catch(e){return""}})();
+const shopTiles=(L,cur,attr,cnt)=>`<div class="shtiles">${L.map(([k,t])=>`<button type="button" class="sht${cur===k?" on":""}" ${attr}="${esc(k)}">${k==="*"?`<span class="shi" style="background:var(--accent);color:#fff">★</span>`:shopIcoG(t)}<small>${esc(t)}</small>${cnt&&cnt[k]!=null?`<i>${cnt[k]}</i>`:""}</button>`).join("")}</div>`;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-shpick]");if(!b)return;e.preventDefault();const f=b.closest("form"), inp=f&&f.querySelector("input[name=s]");if(!inp)return;
+  const v=b.dataset.shpick;inp.value=inp.value===v?"":v;f.querySelectorAll("[data-shpick]").forEach(x=>x.classList.toggle("on",x.dataset.shpick===inp.value));inp.dispatchEvent(new Event("input",{bubbles:true}))});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-shsel]");if(!b)return;e.preventDefault();shopSel=b.dataset.shsel==="*"?"":b.dataset.shsel;try{localStorage.setItem("casa-shopsel",shopSel)}catch(err){}render()});
 const shopGrid=(names,by)=>`<div class="catl">${names.map(n=>{const L=by[n], k=n||"~", m=SHOPCOL.find(([re])=>re.test(n.toLowerCase())), g1=m?m[1]:"#9aa3ad", g2=m?m[2]:"#5d6670", tc=m?m[3]:"#fff",
   ini=n?n.split(/[\s/]+/).filter(w=>w.length>2||/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join("")||n[0].toUpperCase():"?";
   return `<button type="button" class="catr" data-catopen="s|${esc(k)}"><span class="cico" style="background:linear-gradient(135deg,${g1} 0 50%,${g2} 50% 100%)"><b class="sini" style="color:${tc};font-size:16px">${esc(ini)}</b></span><span class="ct"><b>${n?esc(n):"Sem loja"}</b><small>${(c=>c?c+" para comprar":"tudo no carrinho ✓")(L.filter(i=>!i.cart).length)}</small></span><span class="hlb">${L.filter(i=>!i.cart).length||"✓"}</span><span class="hlgo">›</span></button>`}).join("")}</div>`;
@@ -2356,6 +2365,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
       <input type="hidden" name="e" value="${i.exp||""}">
       <label class="tick wide">Pôr sempre em “Talvez comprar”<input type="checkbox" class="switch" name="alw"${i.always?" checked":""}></label>
       <label class="f wide">Onde se compra<input name="s" list="shopList" value="${esc(i.shop||"")}" placeholder="ex.: Continente" autocapitalize="words"></label>
+      ${shopsUsed().length?`<div class="wide">${shopTiles(shopsUsed().slice(0,10).map(n=>[n,n]),i.shop||"","data-shpick")}</div>`:""}
       <div class="chips wide">${shopsUsed().slice(0,8).map(n=>`<button type="button" class="chip" data-shop="${esc(n)}">${esc(n)}</button>`).join("")}</div>
       ${String(i.id).startsWith("__new")?`<button class="btn" type="submit">Adicionar</button>
       <button class="btn ghost" type="button" data-addclose="${i.id.slice(5)}">Cancelar</button>`:`<button class="btn" type="submit">Guardar</button>
@@ -2457,9 +2467,10 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   maybe.forEach(i=>{const k=i.shop||"";(mayBy[k]=mayBy[k]||[]).push(i)});
   const wn=[...new Set([...Object.keys(wantBy),...Object.keys(mayBy)])].sort((a,b)=>!a?1:!b?-1:a.localeCompare(b,"pt"));
   const tvz=k=>mayBy[k]&&mayBy[k].length?`<details class="tvz"><summary>🤔 Talvez · ${mayBy[k].length} <small>ainda chega, mas pode faltar</small></summary>${mGrp(mayBy[k])}</details>`:"";
-  const shopIco=n=>{const m=SHOPCOL.find(([re])=>re.test(n.toLowerCase())), ini=n?n.split(/[\s/]+/).filter(w=>w.length>2||/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join("")||n[0].toUpperCase():"?";
-    return`<span class="shi" style="background:linear-gradient(135deg,${m?m[1]:"#9aa3ad"} 0 50%,${m?m[2]:"#5d6670"} 50% 100%);color:${m?m[3]:"#fff"}">${esc(ini)}</span>`};
-  const falta=`<div class="bcol" style="margin-top:4px"><h4>🛍️ Lista de compras <span>${want.length}</span></h4>${want.length||maybe.length?wn.map(k=>`${wn.length>1?`<div class="shoph">${shopIco(k)}<b>${k?esc(k):"Sem loja"}</b><span>${(wantBy[k]||[]).length}</span></div>`:""}${wantBy[k]?byCat(wantBy[k],leftRow):`<p class="b2none" style="margin:4px 0">Nada a faltar aqui 🎉</p>`}${tvz(k)}`).join(""):`<p class="b2none">${cartL.length?"Está tudo no carrinho 🎉":"Já tens tudo 🎉"}</p>`}</div>`;
+  const shopIco=shopIcoG;
+  const selK=shopSel==="~"?"":shopSel, wsel=wn.length>1&&shopSel&&wn.includes(selK)?[selK]:wn;
+  const tiles=wn.length>1?shopTiles([["*","Todas"],...wn.map(k=>[k||"~",k||"Sem loja"])],shopSel&&wn.includes(selK)?shopSel:"*","data-shsel",Object.fromEntries([["*",want.length],...wn.map(k=>[k||"~",(wantBy[k]||[]).length])])):"";
+  const falta=`<div class="bcol" style="margin-top:4px"><h4>🛍️ Lista de compras <span>${want.length}</span></h4>${tiles}${want.length||maybe.length?wsel.map(k=>`${wsel.length>1?`<div class="shoph">${shopIco(k)}<b>${k?esc(k):"Sem loja"}</b><span>${(wantBy[k]||[]).length}</span></div>`:""}${wantBy[k]?byCat(wantBy[k],leftRow):`<p class="b2none" style="margin:4px 0">Nada a faltar aqui 🎉</p>`}${tvz(k)}`).join(""):`<p class="b2none">${cartL.length?"Está tudo no carrinho 🎉":"Já tens tudo 🎉"}</p>`}</div>`;
   shop.innerHTML=(sEdit?`<div class="sedit"><div class="sedh">✏️ Detalhes de ${esc(sEdit.name)}</div>${(sEdit.lvl??2)<2?`<button type="button" class="btn danger" data-unlist="${sEdit.id}" style="width:100%;margin:0 0 10px">🗑️ Tirar da lista de compras</button>`:""}${itemFormFn(sEdit)}</div>`:"")+
     (!want.length&&!cartL.length&&!maybe.length?`<div class="empty">A lista está vazia. Junta produtos acima.</div>`:falta+(showQty?qtyPanel():""));
   /* Pedido (22/11): "O que comprei" — o que entrou em casa hoje / ontem / nos últimos 7 dias, com o que havia antes e o que ficou */
@@ -7774,7 +7785,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v493";
+const APPV="casa-v494";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
