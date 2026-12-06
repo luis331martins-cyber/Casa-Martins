@@ -112,7 +112,8 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px}
 .catback{display:inline-flex;align-items:center;gap:7px;padding:10px 16px 10px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--accent);font-size:16px;font-weight:600}
 .catback svg{width:10px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .lockb{padding:10px 16px!important;font-size:15px!important}
-.d2 .rshd{align-items:center}.sdotb{flex:none;width:34px;height:34px;display:grid;place-items:center;padding:0;background:none;border:0;margin-left:-8px}.sdotb span{width:12px;height:12px;border-radius:50%;display:grid;place-items:center;font-size:13px;transition:.15s}.sdotb.on span{width:28px;height:28px}.d2 .qrow{flex:none}.d2b{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0 18px}.d2b:has(>span:only-child){display:none}.lvb{display:flex;gap:4px;flex-wrap:wrap}.lvb button{font-size:12px;font-weight:700;padding:6px 9px;border-radius:999px;background:var(--fill);color:var(--muted)}.lvb .on.l4{background:#34c759;color:#fff}.lvb .on.l2{background:#ffcc00;color:#000}.lvb .on.l1{background:#ff3b30;color:#fff}.d2b .tobuy{height:30px;font-size:13px}
+.d2 .rshd{align-items:center}.qset{background:none;border:0;font:inherit;color:inherit;padding:0 2px;text-decoration:underline dotted;text-underline-offset:4px;cursor:pointer}
+.sdotb{flex:none;width:34px;height:34px;display:grid;place-items:center;padding:0;background:none;border:0;margin-left:-8px}.sdotb span{width:12px;height:12px;border-radius:50%;display:grid;place-items:center;font-size:13px;transition:.15s}.sdotb.on span{width:28px;height:28px}.d2 .qrow{flex:none}.d2b{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0 18px}.d2b:has(>span:only-child){display:none}.lvb{display:flex;gap:4px;flex-wrap:wrap}.lvb button{font-size:12px;font-weight:700;padding:6px 9px;border-radius:999px;background:var(--fill);color:var(--muted)}.lvb .on.l4{background:#34c759;color:#fff}.lvb .on.l2{background:#ffcc00;color:#000}.lvb .on.l1{background:#ff3b30;color:#fff}.d2b .tobuy{height:30px;font-size:13px}
 .rsi2 .rsl{display:flex;align-items:center;gap:8px;margin-right:10px}.rsi2 .rshd{display:flex;align-items:flex-start;gap:8px}.rsi2 .rshd .bname{flex:1;min-width:0;padding-right:0!important}.item.rsi.rsi2 .rshd>.tobuys{position:static;margin:0}.rstat{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.3}.bnewt{display:block;font-size:12px;color:#34c759;font-weight:700;margin-top:2px}
 .rsi{display:block}.rsi .bname{display:block;width:100%}
 .rsctl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
@@ -2394,7 +2395,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
       <div class="item rsi rsi2 d2${bNow?" bnew":""}">
         <div class="rshd">${dotB(i)}<button type="button" class="bname" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><div class="name">${esc(i.name)}</div>
           ${lv<2?`<div class="rstat"><b style="color:${lv===0?"var(--bad)":"#ff9f0a"}">${lv===0?"Acabou":"Pouco"}</b>${inL?" · na lista":i.cart?" · no carrinho":""}</div>`:""}${bTop}${resPack(i)}</button>
-          <div class="qrow" role="group" aria-label="Quantos tens de ${esc(i.name)}"><button type="button" class="qb" data-rq="${i.id}|-1" aria-label="Acabou um ${esc(i.name)}">−</button><span class="qv">${N}</span><button type="button" class="qb" data-rq="${i.id}|1" aria-label="Mais um ${esc(i.name)}">+</button></div></div>
+          <div class="qrow" role="group" aria-label="Quantos tens de ${esc(i.name)}"><button type="button" class="qb" data-rq="${i.id}|-1" aria-label="Acabou um ${esc(i.name)}">−</button><button type="button" class="qv qset" data-rqset="${i.id}" aria-label="Escrever quantos tens de ${esc(i.name)}">${N}</button><button type="button" class="qb" data-rq="${i.id}|1" aria-label="Mais um ${esc(i.name)}">+</button></div></div>
         <div class="d2b">${g?`<div class="lvb" role="group" aria-label="Como está o aberto">${[[4,"Cheio"],[2,"Meio"],[1,"Pouco"],[0,"Vazio"]].map(([k,t])=>`<button type="button" data-lvset="${i.id}|${k}" class="${k&&k===fk?"on l"+k:""}">${t}</button>`).join("")}</div>`:""}</div>
       </div>`}
     return `
@@ -2571,6 +2572,10 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-gg]");if(!
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fill]");if(!b)return;e.preventDefault();e.stopPropagation();const it=items.find(i=>i.id===b.dataset.fill);if(!it)return;
   if(!(it.use!=null?it.use:(it.lvl??2)>0)){toast(`${it.name}: acabou · toca em “Em uso” quando abrires outro`);return}
   const f=(fillOf(it)+4)%5, n={...it,fill:f};delete n.mb;if(n.res!=null){n.lvl=resLvl(n);if(n.lvl===2)delete n.skip}upsert(n);render();put(n);toast(f?`${it.name}: ${FILL[f][0].toLowerCase()}`:`${it.name}: vazio · toca em “✓ Em uso” quando acabar`)},true);
+/* tocar no número: escreve quantos tens (contando o aberto) — para acertar de uma vez */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rqset]");if(!b)return;e.preventDefault();e.stopPropagation();const it=items.find(i=>i.id===b.dataset.rqset);if(!it)return;
+  const on=it.use!=null?!!it.use:(it.lvl??2)>0, N=(on?1:0)+(+it.res||0), v=prompt(`Quantos ${it.name} tens em casa (contando o que está aberto)?`,String(N));if(v==null)return;const q=Math.round(parseFloat(String(v).replace(",",".")));
+  if(!(q>=0)){toast("Escreve um número");return}if(q===N)return;setRes(it,q>0,Math.max(0,q-1),null,q>0&&!on?["fill","mb"]:["mb"]);toast(`${it.name}: tens ${q}`)},true);
 /* Opção D: − = acabou um (o aberto; abre o próximo), + = mais um; nível do aberto a um toque (Vazio = acabou o aberto) */
 function resMinus(it){const on=it.use!=null?!!it.use:(it.lvl??2)>0, r=+it.res||0;if(!on&&!r){toast(`${it.name}: já não tens`);return}
   const n=on?setRes(it,r>0,Math.max(0,r-1),null,["fill","mb","usesLeft"]):setRes(it,false,r-1,null,["mb"]);const N=(n.use?1:0)+(+n.res||0);toast(N?`${it.name}: acabou um · tens ${N}`:`${it.name}: acabou · vai para as compras`)}
@@ -7785,7 +7790,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v494";
+const APPV="casa-v495";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
