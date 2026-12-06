@@ -113,7 +113,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px}
 .catback svg{width:10px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .lockb{padding:10px 16px!important;font-size:15px!important}
 .d2 .rshd{align-items:center}.qset{background:none;border:0;font:inherit;color:inherit;padding:0 2px;text-decoration:underline dotted;text-underline-offset:4px;cursor:pointer}
-.sdotb{flex:none;width:34px;height:34px;display:grid;place-items:center;padding:0;background:none;border:0;margin-left:-8px}.sdotb span{width:12px;height:12px;border-radius:50%;display:grid;place-items:center;font-size:13px;transition:.15s}.sdotb.on span{width:28px;height:28px}.d2 .qrow{flex:none}.d2b{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0 18px}.d2b:has(>span:only-child){display:none}.lvb{display:flex;gap:4px;flex-wrap:wrap}.lvb button{font-size:12px;font-weight:700;padding:6px 9px;border-radius:999px;background:var(--fill);color:var(--muted)}.lvb .on.l4{background:#34c759;color:#fff}.lvb .on.l2{background:#ffcc00;color:#000}.lvb .on.l1{background:#ff3b30;color:#fff}.d2b .tobuy{height:30px;font-size:13px}
+.sdotb{flex:none;width:34px;height:34px;display:grid;place-items:center;padding:0;background:none;border:0;margin-left:-8px}.sdotb span{width:12px;height:12px;border-radius:50%;display:grid;place-items:center;font-size:13px;transition:.15s}.sdotb.on span{width:28px;height:28px}.d2 .qrow{flex:none}.d2b{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0 18px}.d2b:has(>span:only-child){display:none}.lvb{display:flex;gap:4px;flex-wrap:wrap}.d2l{display:flex;align-items:center;gap:6px;margin:7px 0 0 26px;flex-wrap:nowrap}.d2l .lab{flex:none;width:62px;font-size:12px;color:var(--muted)}.d2l .lvb{flex:1;min-width:0;flex-wrap:nowrap;gap:3px}.d2l .lvb button{padding:6px 7px;width:auto;flex:none}.d2l .qrow{gap:2px}.d2l .qrow .qb{width:30px;height:30px;font-size:20px}.d2l .qrow .qv{min-width:30px}.minb{margin-left:auto;flex:none;white-space:nowrap;width:auto;font-size:12px;color:var(--muted);background:none;border:1px dashed var(--sep,#c7c7cc);border-radius:9px;padding:4px 8px;font-weight:500}.d2l .note2{font-size:13px;color:var(--muted)}.lvb button{font-size:12px;font-weight:700;padding:6px 9px;border-radius:999px;background:var(--fill);color:var(--muted)}.lvb .on.l4{background:#34c759;color:#fff}.lvb .on.l2{background:#ffcc00;color:#000}.lvb .on.l1{background:#ff3b30;color:#fff}.d2b .tobuy{height:30px;font-size:13px}
 .rsi2 .rsl{display:flex;align-items:center;gap:8px;margin-right:10px}.rsi2 .rshd{display:flex;align-items:flex-start;gap:8px}.rsi2 .rshd .bname{flex:1;min-width:0;padding-right:0!important}.item.rsi.rsi2 .rshd>.tobuys{position:static;margin:0}.rstat{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.3}.bnewt{display:block;font-size:12px;color:#34c759;font-weight:700;margin-top:2px}
 .rsi{display:block}.rsi .bname{display:block;width:100%}
 .rsctl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
@@ -2418,6 +2418,17 @@ function render(){document.body.classList.toggle("qopen",!qLock);
     /* em uso + reserva: só botões — "Em uso" liga/desliga e os guardados com −/+; o estado só aparece se for Pouco/Acabou */
     /* Pedido (06/12, opção D): igual para tudo — bola de cor, nome, − N + (N = quantos tens, contando o aberto);
        garrafas/pacotes têm o nível do aberto a um toque (Cheio · Meio · Pouco · Vazio = acabou o aberto) */
+    /* Pedido (06/12): garrafa/frasco/pacote com duas linhas com nome — "A aberta" (nível; Acabou abre a próxima) e "Guardadas" (− N +) — e o "avisa com" à vista */
+    if(isRes(i)&&gaugeOn(i)){const on=i.use!=null?!!i.use:(i.lvl??2)>0, lv=i.lvl??2, r=+i.res||0, N=(on?1:0)+r, f=fillOf(i), fk=f>=3?4:f===2?2:1, sh=shapeOf(i), fem=sh==="bottle",
+        nm=sh==="bottle"?["garrafa","garrafas"]:sh==="pot"?["frasco","frascos"]:["pacote","pacotes"], o=fem?"a":"o", G=fem?"Guardadas":"Guardados";
+      const st=lv<2?`<b style="color:${lv===0?"var(--bad)":"#ff9f0a"}">${lv===0?"Acabou":i.wset&&r<wantOf(i)&&!(on&&f<=1)?"Comprar":"Pouco"}</b>${lv===1&&on&&!r?` · últim${o} abert${o}`:""}${inL?" · na lista":i.cart?" · no carrinho":""}`:`tens ${N} ${N===1?nm[0]:nm[1]}`;
+      const av=i.wset?`avisa: ${Math.max(0,wantOf(i)-1)} guardad${o}s`:`avisa: fim d${o} últim${o}`;
+      return `
+      <div class="item rsi rsi2 d2${bNow?" bnew":""}">
+        <div class="rshd">${dotB(i)}<button type="button" class="bname" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><div class="name">${esc(i.name)}</div><div class="rstat">${st}</div>${bTop}</button></div>
+        <div class="d2l"><span class="lab">${fem?"A aberta":"O aberto"}</span>${on?`<div class="lvb" role="group" aria-label="Como está ${o} abert${o}">${[[4,fem?"Cheia":"Cheio"],[2,"Meio"],[1,"Pouco"],[0,"Acabou"]].map(([k,t])=>`<button type="button" data-lvset="${i.id}|${k}" class="${k&&k===fk?"on l"+k:""}">${t}</button>`).join("")}</div>`:r?`<button type="button" class="tobuy" data-opn="${i.id}">Abrir ${fem?"uma":"um"}</button>`:`<span class="note2">nenhum${fem?"a":""}</span>`}</div>
+        <div class="d2l"><span class="lab">${G}</span><div class="qrow" role="group" aria-label="${G} de ${esc(i.name)}"><button type="button" class="qb" data-rg="${i.id}|-1" aria-label="Menos ${fem?"uma":"um"}">−</button><span class="qv">${r}</span><button type="button" class="qb" data-rg="${i.id}|1" aria-label="Mais ${fem?"uma":"um"}">+</button></div><button type="button" class="minb" data-minset="${i.id}">${av}</button></div>
+      </div>`}
     if(isRes(i)){const on=i.use!=null?!!i.use:(i.lvl??2)>0, lv=i.lvl??2, N=(on?1:0)+(+i.res||0), g=gaugeOn(i)&&on, f=fillOf(i), fk=f>=3?4:f===2?2:1;return `
       <div class="item rsi rsi2 d2${bNow?" bnew":""}">
         <div class="rshd">${dotB(i)}<button type="button" class="bname" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><div class="name">${esc(i.name)}</div>
@@ -2432,7 +2443,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
           <button type="button" class="qb" data-q="${i.id}|-1" aria-label="Menos ${esc(i.name)}">−</button>
           <span class="qv">${hasBags(i)?`${i.bags.length}<small>${i.bags.length===1?"saco":"sacos"}</small>`:`${i.qty==null?"—":String(i.qty).replace(".",",")}<small>${i.qty==null?"qtd.":unitShort(i)}</small>`}</span>
           <button type="button" class="qb" data-q="${i.id}|1" aria-label="Mais ${esc(i.name)}">+</button>
-        </div></div>
+        </div></div>${!MEAT.includes(i.cat)&&!hasBags(i)&&!i.med?`<div class="d2l" style="margin-top:2px"><button type="button" class="minb" data-minset="${i.id}">avisa com ${String(lowOf(i)).replace(".",",")}${i.unit&&i.unit!=="un"?" "+unitShort(i):""}</button></div>`:""}
       </div>`};
   const groups=cats=>cats.map(cat=>{const list=sorted.filter(i=>i.cat===cat);return list.length?`<h3>${cat}</h3>`+list.map(row).join(""):""}).join("");
 
@@ -2610,6 +2621,19 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-rq],[data-
   const [id,v]=(b.dataset.rq||b.dataset.lvset).split("|"), it=items.find(i=>i.id===id);if(!it)return;const on=it.use!=null?!!it.use:(it.lvl??2)>0, r=+it.res||0;
   if(b.dataset.rq){if(+v<0){resMinus(it);return}if(!on)setRes(it,true,r,null,["fill","mb"]);else setRes(it,true,r+1,null,["mb"]);toast(`${it.name}: tens ${(on?1:0)+r+1}`);return}
   const f=+v;if(!f){resMinus(it);return}const n={...it,fill:f};delete n.mb;n.lvl=resLvl(n);if(n.lvl===2)delete n.skip;upsert(n);render();put(n)},true);
+/* Guardadas/guardados: − e + só mexem no que está fechado (comprar = +; − = corrigir). Sem nenhum aberto, o + abre logo esse */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rg]");if(!b)return;e.preventDefault();e.stopPropagation();const [id,v]=b.dataset.rg.split("|"), it=items.find(i=>i.id===id);if(!it)return;
+  const on=it.use!=null?!!it.use:(it.lvl??2)>0, r=+it.res||0;
+  if(+v<0){if(!r){toast("Não há guardados");return}setRes(it,on,r-1,null,["mb"]);return}
+  if(!on){setRes(it,true,r,null,["fill","mb","usesLeft"]);toast(`${it.name}: abert${shapeOf(it)==="bottle"?"a":"o"} ${shapeOf(it)==="bottle"?"uma nova":"um novo"}`);return}
+  setRes(it,true,r+1,null,["mb"])},true);
+/* "avisa com": escolher ali mesmo quando vai para as compras */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-minset]");if(!b)return;e.preventDefault();e.stopPropagation();const it=items.find(i=>i.id===b.dataset.minset);if(!it)return;
+  if(isRes(it)){const v=prompt(`${it.name}: ir para as compras quando tiver quantos guardados?\n(0 = logo que abrires o último · vazio = só quando o último estiver no fim)`,it.wset?String(Math.max(0,wantOf(it)-1)):"");if(v==null)return;
+    const n={...it};delete n.mb;if(String(v).trim()===""){delete n.want;delete n.wset}else{const k=Math.round(parseFloat(String(v).replace(",",".")));if(!(k>=0)){toast("Escreve um número");return}n.want=k+1;n.wset=1}
+    n.lvl=resLvl(n);if(n.lvl===2)delete n.skip;upsert(n);render();put(n);return}
+  const v=prompt(`${it.name}: ir para as compras quando tiver quanto (ou menos)?`,String(lowOf(it)).replace(".",","));if(v==null)return;const k=parseFloat(String(v).replace(",","."));if(!(k>=0)){toast("Escreve um número");return}
+  const n={...it,low:k};delete n.mb;if(n.qty!=null)n.lvl=autoLvl(n,+n.qty);if(n.lvl===2)delete n.skip;upsert(n);render();put(n)},true);
 /* Acabou o que está aberto: abre um da reserva (ou fica "Acabou") */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-opn]");if(!b)return;e.preventDefault();e.stopPropagation();const it=items.find(i=>i.id===b.dataset.opn);if(!it)return;
   const r=+it.res||0;if(!it.use){const n=setRes(it,true,Math.max(0,r-1),null,["fill","mb"]);toast(`${it.name} aberto${r?` · ${n.res?gdd(n.res):"nada guardado"}`:""}`);return}
@@ -7823,7 +7847,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v501";
+const APPV="casa-v502";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
