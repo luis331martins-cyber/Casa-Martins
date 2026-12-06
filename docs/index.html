@@ -7341,9 +7341,9 @@ function rcItems(raw){const L=String(raw).split(/\r?\n/).map(l=>l.replace(/\s+/g
    no fim junta o gasto ao orçamento do supermercado (o stock fica com as quantidades do carrinho) */
 const CR_STOP=/^(continente|cnt|cont|pingo|doce|lidl|auchan|mercadona|intermarche|minipreco|marca)$/;
 /* abreviaturas dos talões (ex.: "QJ BARRAR", "IOG SOL YOPRO") */
-const CR_ABR={qj:"queijo",iog:"iogurte",bol:"bolacha",far:"farinha",ref:"refrigerante",toal:"toalhitas",ph:"papel higienico",sals:"salsicha",bat:"batata",cr:"creme",masc:"mascara",saq:"saqueta",col:"coloracao",cad:"caderno",pal:"paloco",rec:"recarga",deo:"desodorizante",past:"pastilhas",pst:"pastilhas",pastilha:"pastilhas",det:"detergente",deterg:"detergente",detg:"detergente",liq:"liquido",maq:"maquina",maqu:"maquina",amac:"amaciador",lix:"lixivia",roup:"roupa",lou:"loica",caps:"capsulas",desinf:"desinfetante",multiu:"multiusos",esfreg:"esfregao",lava:"lava",choc:"chocolate",leit:"leite"};
+const CR_ABR={qj:"queijo",iog:"iogurte",bol:"bolacha",bolac:"bolacha",bisc:"bolacha",biscoito:"bolacha",biscoitos:"bolacha",bolachas:"bolacha",cookies:"bolacha",far:"farinha",ref:"refrigerante",toal:"toalhitas",ph:"papel higienico",sals:"salsicha",bat:"batata",cr:"creme",masc:"mascara",saq:"saqueta",col:"coloracao",cad:"caderno",pal:"paloco",rec:"recarga",deo:"desodorizante",past:"pastilhas",pst:"pastilhas",pastilha:"pastilhas",det:"detergente",deterg:"detergente",detg:"detergente",liq:"liquido",maq:"maquina",maqu:"maquina",amac:"amaciador",lix:"lixivia",roup:"roupa",lou:"loica",caps:"capsulas",desinf:"desinfetante",multiu:"multiusos",esfreg:"esfregao",lava:"lava",choc:"chocolate",leit:"leite"};
 const crWords=t=>noAcc(t).replace(/[^a-z0-9 ]/g," ").replace(/\bpast\s+dent\w*/g,"pasta dentes").replace(/\b(liq\w*|lava)\s+(loica|lou\w*)/g,"detergente loica").replace(/\bfairy\b/g,"detergente loica").split(/\s+/).map(w=>CR_ABR[w]||w).join(" ").split(" ").filter(w=>w.length>=3&&!/^\d/.test(w)&&!CR_STOP.test(w));
-const crHit=(a,b)=>a.startsWith(b.slice(0,5))||b.startsWith(a.slice(0,5))||(a.length>=4&&b.length>=4&&a.slice(0,4)===b.slice(0,4)&&Math.min(a.length,b.length)<=5);
+const crHit=(a,b)=>a.startsWith(b.slice(0,5))||b.startsWith(a.slice(0,5));
 const crScore=(itName,rn)=>{const I=crWords(itName), R=crWords(rn);if(!I.length||!R.length)return 0;
   /* o tipo do produto vem no início da linha do talão: "Leite" não apanha "Bolacha choco leite" */
   const f=I.filter(w=>R.some(x=>crHit(w,x))).length/I.length;
@@ -7365,6 +7365,9 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
   const cart=items.filter(i=>i.cart&&(i.lvl??2)<2);if(!lines.length){toast("Não consegui ler os produtos do talão. Tenta o PDF ou uma foto direita e com luz.");return}
   /* cada linha do talão vai para o produto do carrinho que mais se parece */
   const got={};lines.forEach((ln,li)=>{const best=crBest(ln.n,cart);if(best){(got[best.id]=got[best.id]||[]).push(li);ln.to=best.id}});
+  /* pelo tipo: "BOL GULLON AVELA" é bolacha — se só há um produto desse tipo no carrinho (ex.: "Bolachas Maria") e ainda não lhe calhou nada, vai para ele */
+  lines.forEach((ln,li)=>{if(ln.to)return;const r0=crWords(ln.n)[0];if(!r0||r0.length<4)return;const C=cart.filter(c=>{const w=crWords(c.name)[0];return w&&crHit(w,r0)});
+    if(C.length===1&&!(got[C[0].id]||[]).some(j=>!lines[j].byType&&lines[j].to)){ln.byType=1;ln.to=C[0].id;(got[C[0].id]=got[C[0].id]||[]).push(li)}});
   const M=cart.filter(c=>got[c.id]), N=cart.filter(c=>!got[c.id]), X=lines.map((ln,li)=>({...ln,li,em:ln.to?null:crBest(ln.n,items.filter(i=>!i.cart))})).filter(x=>!x.to), XM=X.filter(x=>x.em), XN=X.filter(x=>!x.em);
   const buds=bills.filter(b=>isBud(b)&&!isRest(b)), bud=buds.find(b=>/supermerc|mercearia|compras/i.test(b.name||""))||buds[0];
   const uS=(c,v)=>BAGC.includes(c.cat)&&(packBuy(c)||bagW(c))?(v===1?"saco":"sacos"):boxBuy(c)?(v===1?"caixa":"caixas"):!c.unit||c.unit==="un"?"un.":c.unit;
@@ -7618,7 +7621,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v470";
+const APPV="casa-v471";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
