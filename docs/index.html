@@ -112,6 +112,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px}
 .catback{display:inline-flex;align-items:center;gap:7px;padding:10px 16px 10px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--accent);font-size:16px;font-weight:600}
 .catback svg{width:10px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .lockb{padding:10px 16px!important;font-size:15px!important}
+.rsi2 .rsl{display:flex;align-items:center;gap:8px;margin-right:10px}.rsi2 .rshd{display:flex;align-items:flex-start;gap:8px}.rsi2 .rshd .bname{flex:1;min-width:0;padding-right:0!important}.item.rsi.rsi2 .rshd>.tobuys{position:static;margin:0}.rstat{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.3}.bnewt{display:block;font-size:12px;color:#34c759;font-weight:700;margin-top:2px}
 .rsi{display:block}.rsi .bname{display:block;width:100%}
 .rsctl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 .usep{padding:8px 14px;border-radius:999px;background:var(--fill);color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap}
@@ -2368,20 +2369,23 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const revB=i=>i.rev?` <span class="revok" title="Já atualizado">✓</span>`:"";
   const listB=i=>{const on=(i.lvl??2)<2&&!skipOn(i);return`<button type="button" class="tolist${on?" on":""}" data-tolist="${i.id}" aria-pressed="${on}" aria-label="${on?"Tirar das compras":"Pôr nas compras"}: ${esc(i.name)}">${on?"🛒✓":"🛒"}</button>`};
   const row=i=>{if(i.id===editItem)return itemForm(i);const e=expText(i.exp), m=[hasBags(i)&&i.bags.length?bagText(i):packText(i),e,lbTag(i)].filter(Boolean).join(" · ");
-    const [lt,lc]=LV[i.lvl??2], inL=!i.cart&&(i.lvl??2)<2&&!skipOn(i), bNow=i.bt&&i.bt.d===ymd(new Date()), bTop=bNow?`<span class="bnewp">🛒 Comprei hoje ${i.bt.q?esc(String(i.bt.q).replace(/^\+/,"")):""}${i.bt.h?` · antes ${esc(i.bt.h)}`:""}</span>${!i.bt.p&&i.bt.q?`<span class="bnewp" data-btadd="${i.id}" role="button" style="background:#0a84ff;cursor:pointer">➕ Somar ${esc(String(i.bt.q).replace(/^\+/,""))} ao stock</span>`:""}`:"";
+    const [lt,lc]=LV[i.lvl??2], inL=!i.cart&&(i.lvl??2)<2&&!skipOn(i), bNow=i.bt&&i.bt.d===ymd(new Date()), bTop=bNow?`<div class="bnewt">🆕 Comprado hoje${i.bt.q?" "+esc(i.bt.q):""}</div>${!i.bt.p&&i.bt.q?`<span class="bnewt" data-btadd="${i.id}" role="button" style="color:var(--accent);cursor:pointer">➕ Somar ${esc(String(i.bt.q).replace(/^\+/,""))} ao que tens</span>`:""}`:"";
     /* Pedido (22/11): em Em casa, sem abrir o produto: "Lista" põe na lista de compras e "Carrinho" põe já no carrinho (verde = já está; tocar tira) */
-    const tb=`<span class="tobuys"><button type="button" class="tobuy${inL?" on":""}" data-tobuy="${i.id}" aria-label="${inL?"Tirar "+esc(i.name)+" da lista de compras":"Pôr "+esc(i.name)+" na lista de compras"}">📝${inL?"✓":"＋"}</button><button type="button" class="tobuy${i.cart?" on":""}" data-tocart="${i.id}" aria-label="${i.cart?"Tirar "+esc(i.name)+" do carrinho":"Pôr "+esc(i.name)+" no carrinho"}">🛒${i.cart?"✓":"＋"}</button></span>`;
+    /* Pedido (06/12): um só botão — põe/tira da lista de compras (se já está no carrinho, mostra e tira de lá) */
+    const tb=`<span class="tobuys">${i.cart?`<button type="button" class="tobuy on" data-tocart="${i.id}" aria-label="Tirar ${esc(i.name)} do carrinho">🛒 ✓</button>`:`<button type="button" class="tobuy${inL?" on":""}" data-tobuy="${i.id}" aria-label="${inL?"Tirar "+esc(i.name)+" da lista de compras":"Pôr "+esc(i.name)+" na lista de compras"}">${inL?"✓ Lista":"＋ Lista"}</button>`}</span>`;
     /* em uso + reserva: só botões — "Em uso" liga/desliga e os guardados com −/+; o estado só aparece se for Pouco/Acabou */
-    if(isRes(i)){const rs=i.res!=null, on=i.use!=null?!!i.use:(i.lvl??2)>0;return `
-      <div class="item rsi${bNow?" bnew":""}">
-        <button type="button" class="bname" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><div class="name">${esc(i.name)}</div>${bTop}${resPack(i)}</button>
+    /* Pedido (06/12): linha mais limpa — nome e botão da lista; "Tens: …"; em baixo Aberto (com o desenho) e Guardados − N + */
+    if(isRes(i)){const rs=i.res!=null, on=i.use!=null?!!i.use:(i.lvl??2)>0, lv=i.lvl??2;return `
+      <div class="item rsi rsi2${bNow?" bnew":""}">
+        <div class="rshd"><button type="button" class="bname" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><div class="name">${esc(i.name)}</div>
+          <div class="rstat">${lv<2?`<b style="color:${lv===0?"var(--bad)":"#ff9f0a"}">${lv===0?"Acabou":"Pouco"}</b> · `:""}Tens: ${esc(on||+i.res?(resText({...i,use:on,res:+i.res||0})||"nada"):"nada")}</div>${bTop}${resPack(i)}</button>${tb}</div>
         <div class="rsctl">
-          <span class="rsl"><button type="button" class="usep${on?" on":""}" data-use="${i.id}" aria-pressed="${on}">${on?"✓ Em uso":"Em uso"}</button>${gaugeOn(i)?`<button type="button" class="fillb" data-fill="${i.id}" aria-label="${esc(i.name)}: ${on?FILL[fillOf(i)][0].toLowerCase()+". Toca para mudar":"acabou"}">${fillSVG(i,!on)}</button>`:""}${(i.lvl??2)<2&&!gaugeOn(i)?`<span class="lvlb ${lc}">${lt}</span>`:""}</span>
-          <div class="qrow" role="group" aria-label="Stock de ${esc(i.name)}"><span class="bql">Stock</span>
-            <button type="button" class="qb" data-q="${i.id}|-1" aria-label="Menos um em stock de ${esc(i.name)}">−</button>
+          <span class="rsl"><button type="button" class="usep${on?" on":""}" data-use="${i.id}" aria-pressed="${on}">${on?"✓ Aberto":"Abrir"}</button>${gaugeOn(i)&&on?`<button type="button" class="fillb" data-fill="${i.id}" aria-label="${esc(i.name)}: ${FILL[fillOf(i)][0].toLowerCase()}. Toca para mudar">${fillSVG(i)}</button>`:""}</span>
+          <div class="qrow" role="group" aria-label="Guardados de ${esc(i.name)}"><span class="bql">Guardados</span>
+            <button type="button" class="qb" data-q="${i.id}|-1" aria-label="Menos um guardado de ${esc(i.name)}">−</button>
             <span class="qv">${rs?i.res:0}</span>
-            <button type="button" class="qb" data-q="${i.id}|1" aria-label="Mais um em stock de ${esc(i.name)}">+</button></div>
-        </div>${tb}
+            <button type="button" class="qb" data-q="${i.id}|1" aria-label="Mais um guardado de ${esc(i.name)}">+</button></div>
+        </div>
       </div>`}
     return `
       <div class="item${bNow?" bnew":""}">
@@ -7752,7 +7756,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v488";
+const APPV="casa-v489";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
