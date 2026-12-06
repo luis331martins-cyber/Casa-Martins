@@ -7355,15 +7355,15 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
     ${payOpts.length>1?`<div class="rcg rcpays"><span class="ah" style="display:block;font-size:13px;color:var(--muted);margin:2px 2px 6px">${prows.length>1?`💳 Li ${prows.length} pagamentos: diz com que cartão foi cada um`:"💳 Pago com"}</span>${prows.map((r,i)=>`<div class="rcpay" style="display:flex;gap:8px;margin-bottom:6px">${prows.length>1?`<input class="rcpv" type="text" inputmode="decimal" value="${r.v.toFixed(2).replace(".",",")}" style="width:96px;flex:none">`:""}<select class="rcpk" style="flex:1;min-width:0">${payOpts.map(([val,l])=>`<option value="${val}"${val===r.sel?" selected":""}>${esc(l)}</option>`).join("")}</select></div>`).join("")}</div>`:""}
     <label class="f">Dia da compra<input id="rcD" type="date" value="${ds}"></label>
     <label class="f">Loja<input id="rcS" value="${esc(g.shop||"")}" placeholder="ex.: Continente"></label>
-    <label class="tick rcg" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px"><input type="checkbox" id="rcP" class="switch"${old?"":" checked"}> Somar também os produtos ao Em casa</label>
-    <p class="note rcg" style="margin:0">${old?"Talão antigo: o que compraste já foi quase tudo gasto, por isso não soma os produtos (liga se quiseres).":"Depois mostra os produtos que li para confirmares."}</p>
+    <label class="tick" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px"><input type="checkbox" id="rcP" class="switch"${old?"":" checked"}> Somar também os produtos ao Em casa</label>
+    <p class="note" style="margin:0">${old?"Talão antigo: o que compraste já foi quase tudo gasto, por isso não soma os produtos (liga se quiseres).":"Depois mostra os produtos que li para confirmares."}</p>
     <button type="button" class="btn" data-rcq="ok" id="rcOk">✓ Juntar gasto</button><button type="button" class="btn ghost" data-rcq="x">Cancelar</button></div>`;
   /* Pedido (06/12): mostrar a lista dos produtos lidos para "picar" — a soma tem de bater com o subtotal do talão */
   const sumIt=()=>{const S=o.querySelector(".rcsum");if(!S)return;const on=[...o.querySelectorAll(".rcick")].filter(x=>x.checked), t=Math.round(on.reduce((a,x)=>a+(+g.items[+x.dataset.i].v||0),0)*100)/100;
     S.innerHTML=`🛒 ${on.length} de ${g.items.length} produtos · ${eur(t)}${g.items.dep?` <small>(+ ${eur(g.items.dep)} depósito das garrafas)</small>`:""}${g.sub!=null&&on.length===g.items.length?(Math.abs(t+(g.items.dep||0)-g.sub)<.06?` <span style="color:var(--good)">✓ bate com o subtotal</span>`:` <span style="color:var(--bad)">≠ subtotal ${eur(g.sub)}</span>`):""}`};
   const paint=()=>{sumIt();const cur=o.querySelector("#rcV").value;o.querySelectorAll("[data-rcpick]").forEach(c=>{const on=c.dataset.rcpick===cur;c.style.background=on?"var(--accent)":"";c.style.color=on?"#fff":""})};
   o.addEventListener("input",ev=>{if(ev.target.classList.contains("rcpv")){const t=[...o.querySelectorAll(".rcpv")].reduce((a,x)=>a+(numIn(x.value)||0),0);o.querySelector("#rcV").value=t.toFixed(2).replace(".",",")}paint()});
-  o.addEventListener("change",ev=>{if(ev.target.classList.contains("rcick")){sumIt();return}if(ev.target.id!=="rcA")return;const a=ev.target.checked;o.querySelectorAll(".rcg").forEach(x=>x.hidden=a);o.querySelector("#rcOk").textContent=a?"🗂️ Guardar no arquivo":"✓ Juntar gasto";if(a)o.querySelector("#rcP").checked=false});
+  o.addEventListener("change",ev=>{if(ev.target.classList.contains("rcick")){sumIt();return}if(ev.target.id!=="rcA")return;const a=ev.target.checked;o.querySelectorAll(".rcg").forEach(x=>x.hidden=a);o.querySelector("#rcOk").textContent=a?"🗂️ Guardar no arquivo":"✓ Juntar gasto"});
   o.addEventListener("click",async ev=>{const pk=ev.target.closest("[data-rcpick]");if(pk){o.querySelector("#rcV").value=pk.dataset.rcpick;paint();return}
     const q=ev.target.closest("[data-rcq]");if(ev.target!==o&&!q)return;if(!q||q.dataset.rcq==="x"){o.remove();return}
     const v=Math.round(numIn(o.querySelector("#rcV").value)*100)/100, d=o.querySelector("#rcD").value||ymd(new Date()), n=o.querySelector("#rcS").value.trim().slice(0,40), prods=o.querySelector("#rcP").checked, arch=o.querySelector("#rcA").checked,
@@ -7373,14 +7373,15 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
       var fmeta={id:fid,name:`Talão ${n||""} ${fmtD(d)}`.replace(/\s+/g," ").trim(),type:isPdf?"application/pdf":"image/jpeg",size:Math.round(data.length*.75),at:Date.now()}}catch(err){fid=""}}
     let b=bills.find(x=>x.id===bid);if(!b)return;const k=d.slice(0,7), keep=g.items&&g.items.filter((y,i)=>!o.querySelector(`.rcick[data-i="${i}"]`)||o.querySelector(`.rcick[data-i="${i}"]`).checked), it=keep&&keep.length?{it:keep.map(y=>[y.n,y.q,y.v])}:{};
     if(arch){putBill({...b,rcpts:[...(b.rcpts||[]),{id:uid(),ds:d,v,...(n?{n}:{}),...(fid?{f:fid}:{}),...it}].sort((a,c)=>a.ds.localeCompare(c.ds)),...(fid?{files:[...(b.files||[]),fmeta]}:{})});
-      toast(`🗂️ Talão guardado no arquivo (não conta nos gastos)`);setTimeout(()=>{const t=document.createElement("button");t.dataset.rcarch=bid;t.hidden=true;document.body.appendChild(t);t.click();t.remove()},400);return}
+      toast(`🗂️ Talão guardado no arquivo (não conta nos gastos)`);if(!prods){setTimeout(()=>{const t=document.createElement("button");t.dataset.rcarch=bid;t.hidden=true;document.body.appendChild(t);t.click();t.remove()},400);return}}
+    else{
     if(fid)putBill(b={...b,files:[...(b.files||[]),fmeta]});
     /* um gasto por pagamento; o 1.º leva o talão e os produtos. Se o total foi mudado à mão, a diferença vai para o último */
     const P=rows.length?rows:[{v,sel:selOne}];const sp=Math.round(P.reduce((a,r)=>a+r.v,0)*100)/100;if(P.length>1&&Math.abs(sp-v)>.004)P[P.length-1].v=Math.max(0,Math.round((P[P.length-1].v+v-sp)*100)/100);
     P.filter(r=>r.v>0).forEach((r,i)=>{const ex={...(i===0&&fid?{f:fid}:{}),...(i===0?it:{})};b=bills.find(x=>x.id===bid);
       if(r.sel.startsWith("c:")){const c=cards().find(x=>x.id===r.sel.slice(2));if(c){cardMove(c,r.v,d,n,bid,"",ex);return}}
       const ac=r.sel.startsWith("a:")?r.sel.slice(2):"";putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),{v:r.v,d:+d.slice(8,10),...(n?{n}:{}),...ex,...(ac?{ab:r.v,abk:ac}:{})}]}});if(ac)spendBank(b,r.v,ac)});
-    toast(`🧾 ${eur(v)}${n?" · "+n:""} juntado em ${mFull(k).split(" de ")[0]}${P.length>1?` (${P.length} pagamentos)`:""}${k!==mKey()?" (muda de mês para o ver)":""}`);
+    toast(`🧾 ${eur(v)}${n?" · "+n:""} juntado em ${mFull(k).split(" de ")[0]}${P.length>1?` (${P.length} pagamentos)`:""}${k!==mKey()?" (muda de mês para o ver)":""}`)}
     if(prods){scWhere="despensa";scFound=scParse(txt).map(y=>({...y,match:scMatch(y.name),on:true}));document.getElementById("scanTitle").textContent=`🧾 Produtos do talão (${scFound.length})`;
       document.getElementById("scanNote").textContent="Confirma os nomes e as quantidades. Desmarca o que não for para juntar ao Em casa.";document.getElementById("scanSheet").hidden=false;scRender()}});
   document.body.appendChild(o);paint()});
@@ -7539,7 +7540,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v465";
+const APPV="casa-v466";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
