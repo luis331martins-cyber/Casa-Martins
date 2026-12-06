@@ -405,6 +405,8 @@ form.addbill{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-i
 .catl{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:rgba(28,28,30,.42);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);outline:2px solid var(--icoRing);outline-offset:-2px}
 :root[data-theme="light"] .catl{background:rgba(255,255,255,.55)}
 .sprog{background:var(--surface);border-radius:18px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:10px}.spt{font-size:14px}.spt b{font-size:19px}.spbar{height:8px;border-radius:4px;background:var(--line);margin:8px 0 2px;overflow:hidden}.spbar i{display:block;height:100%;background:#34c759;border-radius:4px}
+.cartfab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:40;border:0;border-radius:999px;padding:12px 18px;background:#34c759;color:#fff;font:inherit;font-size:16px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}.cartfab b{background:#fff;color:#34c759;border-radius:999px;padding:0 7px;margin:0 2px}
+.sseg{display:flex;gap:4px;background:var(--fill);border-radius:12px;padding:3px}.sseg button{flex:1;border:0;background:none;border-radius:9px;padding:9px 6px;font:inherit;font-size:15px;font-weight:600;color:var(--fg);cursor:pointer}.sseg button b{display:inline-block;min-width:22px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--line);font-size:13px}.sseg .on{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.15)}.sseg [data-cartview="1"] b{background:#34c759;color:#fff}.sseg [data-cartview="0"] b{background:#ff3b30;color:#fff}.sseg b:empty{display:none}
 .spbtn{display:flex;gap:8px;margin-top:10px}.spbtn>*{flex:1;margin:0;text-align:center;cursor:pointer}
 .scard{background:var(--surface);border-radius:18px;padding:4px 12px 6px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-top:12px}.scard .shoph{margin:6px 0 2px}
 .scat{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin:10px 0 0 44px}
@@ -2347,6 +2349,7 @@ const SHOPCOL=[[/continente.*lidl|lidl.*continente/,"#e30613","#0050aa","#fff"],
 function shopIcoG(n){const m=SHOPCOL.find(([re])=>re.test((n||"").toLowerCase())), ini=n?n.split(/[\s/]+/).filter(w=>w.length>2||/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join("")||n[0].toUpperCase():"?";
   return`<span class="shi" style="background:linear-gradient(135deg,${m?m[1]:"#9aa3ad"} 0 50%,${m?m[2]:"#5d6670"} 50% 100%);color:${m?m[3]:"#fff"}">${esc(ini)}</span>`}
 /* Pedido (06/12): escolher a loja com quadrados pequenos */
+let cartView=false;
 let shopSel=(()=>{try{return localStorage.getItem("casa-shopsel")||""}catch(e){return""}})();
 const shopTiles=(L,cur,attr,cnt)=>`<div class="shtiles">${L.map(([k,t])=>`<button type="button" class="sht${cur===k?" on":""}" ${attr}="${esc(k)}">${k==="*"?`<span class="shi" style="background:var(--accent);color:#fff">★</span>`:shopIcoG(t)}<small>${esc(t)}</small>${cnt&&cnt[k]!=null?`<i>${cnt[k]}</i>`:""}</button>`).join("")}</div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-shpick]");if(!b)return;e.preventDefault();const f=b.closest("form"), inp=f&&f.querySelector("input[name=s]");if(!inp)return;
@@ -2549,10 +2552,10 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const qtyPanel=()=>`<div class="qpanel bcol cart"><h4>🛒 No carrinho <span>${cartL.length}</span></h4><p class="note" style="margin:0 0 4px">Toca na quantidade para a mudar. O ✕ tira do carrinho.</p>
     ${byCat(cartL,cartRow)}
     <button type="button" class="back" data-pickgo="1" style="margin-top:6px">＋ Trouxe mais alguma coisa?</button></div>`;
-  const tot=want.length+cartL.length, topCard=`<div class="sprog"><div class="spt"><span><b>${cartL.length}</b> de ${tot} no carrinho</span></div><div class="spbar"><i style="width:${tot?Math.round(cartL.length/tot*100):0}%"></i></div>
+  const tot=want.length+cartL.length, topCard=`<div class="sprog"><div class="sseg"><button type="button" data-cartview="0" class="${cartView?"":"on"}">📝 Falta <b>${want.length}</b></button><button type="button" data-cartview="1" class="${cartView?"on":""}">🛒 Carrinho <b>${cartL.length}</b></button></div><div class="spbar"><i style="width:${tot?Math.round(cartL.length/tot*100):0}%"></i></div>
     ${cartL.length?`<div class="spbtn"><label class="btn" role="button">🧾 Talão<input type="file" accept="image/*,application/pdf,.pdf" data-cartrc="1" hidden></label><button type="button" class="btn" data-cartdone="1" style="background:#34c759">✓ Guardar (${cartL.length})</button></div>`:`<p class="note" style="margin:6px 0 0">Toca no ○ quando pões no carrinho. No fim: 🧾 talão ou ✓ guardar.</p>`}</div>`;
   const sk=catSel.s, inShop=sk!==""&&byShop[sk==="~"?"":sk];if(sk&&!inShop)catSel.s="";
-  const showQty=cartL.length>0;
+  if(cartView&&!cartL.length&&!want.length)cartView=false;
   const sEdit=shopEdit&&editItem===shopEdit&&items.find(i=>i.id===shopEdit);if(!sEdit)shopEdit="";
   const maybe=sorted.filter(isMaybe);
   /* Talvez comprar: em cima o que tem pouco (é o que é mesmo para comprar), em baixo o que ainda chega */
@@ -2577,7 +2580,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const tiles=wn.length>1?shopTiles([["*","Todas"],...wn.map(k=>[k||"~",k||"Sem loja"])],shopSel&&wn.includes(selK)?shopSel:"*","data-shsel",Object.fromEntries([["*",want.length],...wn.map(k=>[k||"~",(wantBy[k]||[]).length])])):"";
   const falta=`${tiles}${want.length||maybe.length?wsel.map(k=>`<div class="scard"><div class="shoph">${shopIco(k)}<b>${k?esc(k):"Sem loja"}</b><span>${(wantBy[k]||[]).length}</span></div>${wantBy[k]?byCat(wantBy[k],leftRow):`<p class="b2none" style="margin:4px 0">Nada a faltar aqui 🎉</p>`}${tvz(k)}</div>`).join(""):`<p class="b2none">${cartL.length?"Está tudo no carrinho 🎉":"Já tens tudo 🎉"}</p>`}`;
   shop.innerHTML=(sEdit?`<div class="sedit"><div class="sedh">✏️ Detalhes de ${esc(sEdit.name)}</div>${(sEdit.lvl??2)<2?`<div style="display:flex;gap:8px;margin:0 0 10px"><button type="button" class="btn ghost" data-skip="${sEdit.id}" style="flex:1">✕ Não comprei</button><button type="button" class="btn danger" data-unlist="${sEdit.id}" style="flex:1">🗑️ Tirar da lista</button></div>`:""}${itemFormFn(sEdit)}</div>`:"")+
-    (!want.length&&!cartL.length&&!maybe.length?`<div class="empty">A lista está vazia. Toca em “＋ Juntar à lista”.</div>`:topCard+falta+(showQty?qtyPanel():""));
+    (!want.length&&!cartL.length&&!maybe.length?`<div class="empty">A lista está vazia. Toca em “＋ Juntar à lista”.</div>`:(!cartView&&cartL.length?`<button type="button" class="cartfab" data-cartview="1" aria-label="Ver o carrinho">🛒 <b>${cartL.length}</b> Ver carrinho</button>`:"")+topCard+(cartView?(cartL.length?qtyPanel():`<p class="b2none">O carrinho está vazio. Toca no ○ de um produto quando o pões no carrinho.</p>`):falta));
   /* Pedido (22/11): "O que comprei" — o que entrou em casa hoje / ontem / nos últimos 7 dias, com o que havia antes e o que ficou */
   {const td=ymd(new Date()), yd=ymd(new Date(Date.now()-864e5)), wk=ymd(new Date(Date.now()-6*864e5)), per=boughtPer, inP=i=>i.bt&&i.bt.d&&(per==="h"?i.bt.d===td:per==="o"?i.bt.d===yd:i.bt.d>=wk);
     const L=sorted.filter(i=>!i.med&&i.bt&&i.bt.d&&i.bt.d>=wk);if(items.length){const S=L.filter(inP).sort((a,b)=>b.bt.d.localeCompare(a.bt.d)||a.name.localeCompare(b.name,"pt")), shutB=boxShut("bought");
@@ -2809,7 +2812,8 @@ document.addEventListener("click",e=>{if(!e.target.closest("[data-qtyopen]"))ret
 function cartSave(L){qDoneNow=[];L.forEach(it=>{const n={...it};delete n.cart;const k=items.findIndex(x=>x.id===it.id);if(k>=0)items[k]=n;if(n.med)put(n);buyDone(it.id,true)})}
 document.addEventListener("click",e=>{if(!e.target.closest("[data-cartdone]"))return;const L=items.filter(i=>i.cart&&i.lvl<2);
   items.filter(i=>i.skip).forEach(i=>{const n={...i};delete n.skip;upsert(n);put(n)});
-  cartSave(L);qtyOpen=false;render();toast(`${L.length} produto${L.length===1?"":"s"} atualizado${L.length===1?"":"s"} em casa`)});
+  cartSave(L);qtyOpen=false;cartView=false;render();toast(`${L.length} produto${L.length===1?"":"s"} atualizado${L.length===1?"":"s"} em casa`)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-cartview]");if(!b)return;cartView=b.dataset.cartview==="1";render();document.querySelector("#shop .sprog")?.scrollIntoView({block:"start",behavior:"smooth"})});
 /* Compras: um só botão "＋ Juntar à lista" abre a caixa de escrever e o "escolher do que tenho em casa" */
 function sJoinSet(on){const b=document.getElementById("sJoinBtn"),j=document.getElementById("sJoin");j.hidden=!on;b.textContent=on?"Fechar":"＋ Juntar à lista";b.classList.toggle("ghost",on);
   if(!on){document.getElementById("pickBox").hidden=true;const f=document.getElementById("shopAdd");if(addToCart){addToCart=false;f.n.placeholder="O que falta? (ex.: atum, pilhas…)"}}}
