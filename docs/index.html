@@ -2110,7 +2110,8 @@ const packText=i=>{if(!i.packN)return"";const nm=i.unit&&i.unit!=="un"&&SING[i.u
 /* Sacos com quantidades diferentes: carne, peixe e congelados */
 const BAGC=["Carne","Peixe","Congelados"];
 /* Compra-se à caixa: "Cada caixa traz N un." → nas Compras conta caixas e ao guardar soma caixas × N */
-const boxBuy=i=>!BAGC.includes(i.cat)&&+i.packN>0&&(!i.packU||i.packU==="un.")&&(!i.unit||i.unit==="un"||isRes(i));
+/* Pedido (06/12): as compras contam-se sempre às unidades (não às caixas) — boxBuy fica desligado; boxOld é a regra antiga, só para converter o que já estava no carrinho */
+const boxOld=i=>!BAGC.includes(i.cat)&&+i.packN>0&&(!i.packU||i.packU==="un.")&&(!i.unit||i.unit==="un"||isRes(i)), boxBuy=i=>false;
 const packBuy=i=>BAGC.includes(i.cat)&&(Array.isArray(i.bags)||i.packN>0&&(!i.unit||i.unit==="un")&&(!i.packU||i.packU==="un."));
 /* Sacos em casa com quantidades diferentes (ex.: bags:[6,2]): a quantidade é a soma, em un. */
 const hasBags=i=>BAGC.includes(i.cat)&&Array.isArray(i.bags);
@@ -2295,6 +2296,8 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 
 /* ---------- render ---------- */
 function render(){document.body.classList.toggle("qopen",!qLock);
+  /* passa a contar à unidade: o que estava em caixas no carrinho fica em unidades e o produto deixa de ser "à caixa" */
+  items.filter(boxOld).forEach(i=>{const k=Math.round(+i.packN), n={...i};if(n.buyNow!=null)n.buyNow=Math.round(+n.buyNow*k);if(n.buy!=null)n.buy=Math.round(+n.buy*k);delete n.packN;delete n.packU;upsert(n);put(n)});
   const pantry=document.getElementById("pantry"), shop=document.getElementById("shop");
   const sorted=[...items].sort((a,b)=>a.name.localeCompare(b.name,"pt"));
   const toBuy=sorted.filter(i=>i.lvl<2&&!skipOn(i)), bToday=sorted.filter(i=>!i.med&&i.bt&&i.bt.d===ymd(new Date()));
@@ -2329,7 +2332,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
       <div class="f wide">Símbolo<input type="hidden" name="gg" value="${gaugeOn(i)?shapeOf(i):"tag"}"><div class="ggrow">${GSHAPES.map(([k,l])=>`<button type="button" class="ggopt" data-gg="${k}" aria-pressed="${gaugeOn(i)&&shapeOf(i)===k}">${fillSVG({id:"s",gauge:k,fill:3})}<span>${l}</span></button>`).join("")}<button type="button" class="ggopt" data-gg="tag" aria-pressed="${!gaugeOn(i)}"><span class="lvlb s1" style="margin:7px 0;padding:3px 5px;font-size:10px">Pouco</span><span>Balão</span></button></div></div>
       <label class="f wide">Cada um dá para (vezes)<input name="uz" type="number" min="0" step="1" inputmode="numeric" value="${usesN(i)||""}" placeholder="ex.: 5 (vazio = não conta vezes)"></label>
       <label class="tick wide">Há um em uso (aberto)<input type="checkbox" name="iu"${i.use||(i.use==null&&(i.lvl??2)>0)?" checked":""}></label>
-      <label class="f wide">Compro à caixa? Cada caixa traz<span class="qty"><input name="pn" type="number" min="0" step="1" inputmode="numeric" value="${i.packN??""}" placeholder="ex.: 6 (vazio = à unidade)"><select name="pu"><option>un.</option></select></span></label><div hidden><input name="q"><input name="u" value="un"><input name="lo"></div>`:
+      <div hidden><input name="pn" value="${i.packN??""}"><select name="pu"><option>un.</option></select></div><div hidden><input name="q"><input name="u" value="un"><input name="lo"></div>`:
       hasBags(i)?`<input type="hidden" name="q"><input type="hidden" name="u" value="un">`:`<label class="f wide">Quantidade<span class="stepper"><button type="button" data-step="-1" aria-label="Menos">−</button><input name="q" type="number" min="0" step="any" inputmode="decimal" value="${i.qty??""}" placeholder="—"><button type="button" data-step="1" aria-label="Mais">+</button></span></label>
       <label class="f">Unidade<select name="u">${unitOpts(i.unit)}</select></label>`}
       ${isRes(i)?"":`<label class="f wide">Cada ${i.unit&&COUNTU.includes(i.unit)&&i.unit!=="un"?(SING[i.unit]||i.unit):"saco/caixa"} traz<span class="qty"><input name="pn" type="number" min="0" step="any" inputmode="decimal" value="${i.packN??""}" placeholder="ex.: 6"><select name="pu">${["un.","g","kg","ml","L","doses","fatias"].map(u=>`<option${(i.packU||"un.")===u?" selected":""}>${u}</option>`).join("")}</select></span></label>
@@ -7686,7 +7689,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v478";
+const APPV="casa-v479";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
