@@ -2525,7 +2525,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const sIco=i=>`<span class="pico">${isRes(i)&&gaugeOn(i)?fillSVG(i,!sOn(i)):emoOf(i)}</span>`;
   const sHas=i=>{if(i.med)return"";if(isRes(i)){const N=(sOn(i)?1:0)+(+i.res||0);if(gaugeOn(i)&&sOn(i)&&!(+i.res))return fillOf(i)<=1?`${shapeOf(i)==="bottle"?"a última":"o último"} no fim`:"";return N?`tens ${N}`:""}
     if(hasBags(i))return i.bags.length?`tens ${bagText(i)}`:"";return i.qty>0?`tens ${String(i.qty).replace(".",",")}${!i.unit||i.unit==="un"?"":" "+i.unit}`:""};
-  const sSub=i=>{const n=buyAmt(i);return[i.lvl===0?`<b class="sx">Acabou</b>`:`<b class="sw">Pouco</b>`,i.lvl===0?"":sHas(i),`levar ${String(n).replace(".",",")}${bUn(i,n)}`].filter(Boolean).join(" · ")};
+  const sSub=i=>[i.lvl===0?`<b class="sx">Acabou</b>`:`<b class="sw">Pouco</b>`,i.lvl===0?"":sHas(i)].filter(Boolean).join(" · ");
   const leftRow=i=>`<div class="srow">${sIco(i)}<button type="button" class="pmid" data-sedit="${i.id}" aria-label="Detalhes de ${esc(i.name)}"><b>${esc(i.name)}</b><small>${sSub(i)}</small></button><button type="button" class="sck" data-cart="${i.id}" aria-label="Pôr ${esc(i.name)} no carrinho"></button></div>`;
   /* Pedido (21/11): no carrinho acerta-se logo a quantidade que se trouxe (− / +) */
   const bwOf=i=>Array.isArray(i.buyW)&&i.buyW.length?i.buyW:Array(Math.max(1,Math.round(buyAmt(i)))).fill(bagSize(i));
@@ -7932,7 +7932,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v513";
+const APPV="casa-v514";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
