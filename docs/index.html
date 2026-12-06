@@ -3053,7 +3053,7 @@ async function linkAdd(h){const raw=decodeURIComponent(h.slice(h.indexOf(":")+1)
     const fb2=r=>bills.find(b=>isBud(b)&&noAcc(b.name||"").toLowerCase()===noAcc(r.bn).toLowerCase())||bills.find(b=>isBud(b)&&noAcc(b.name||"").toLowerCase().includes(noAcc(r.bn).toLowerCase()));
     const miss=R.filter(r=>!fb2(r));if(miss.length){toast(`Não encontrei o orçamento ${miss[0].bn}`);return}
     if(!confirm(`Juntar ${R.length} gasto${R.length===1?"":"s"}?\n\n${R.map(r=>`• ${fb2(r).name}: ${eur(r.v)} · ${fmtD(r.ds)}${r.n?" · "+r.n:""}`).join("\n")}\n\nNão desconta no saldo das contas.`))return;
-    R.forEach(r=>{const b=bills.find(x=>x.id===fb2(r).id), k=r.ds.slice(0,7);putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),{v:r.v,d:+r.ds.slice(8,10),...(r.n?{n:r.n}:{})}]}})});
+    R.forEach(r=>{const b=bills.find(x=>x.id===fb2(r).id), k=houseKey(new Date(r.ds+"T12:00"));putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),{v:r.v,d:+r.ds.slice(8,10),...(r.n?{n:r.n}:{})}]}})});
     renderBills();toast(`✓ ${R.length} gasto${R.length===1?"":"s"} juntado${R.length===1?"":"s"}`);return}
   /* Pedido (22/11): #juntar-carrinho:Pernas de frango|… → põe esses produtos já no carrinho das Compras (cria em Carne se não existirem) */
   if(h.startsWith("#juntar-carrinho:")){if(!P.length)return;const nn=t=>noAcc(String(t||"").toLowerCase()).trim();
@@ -3261,6 +3261,9 @@ function accSync(b){if(!b||!b.acc||b.kind==="account"||isBud(b))return b;const a
     setTimeout(()=>toast(`${a.name}: ${d>0?"+":"−"}${eur(Math.abs(d))} · saldo ${eur(na.bal)}`),350)}
   return {...b,accd}}
 async function putBill(b){if(b&&b.acc)b=accSync(b);
+  /* ordenado marcado como recebido → fecha o mês e o seguinte começa hoje */
+  try{if(b&&isInc(b)&&/ordenado|sal[aá]rio|vencimento/i.test(noAcc(b.name||""))){const o=bills.find(x=>x.id===b.id)||{}, nw=Object.keys(b.paid||{}).filter(k=>b.paid[k]===true&&!(o.paid&&o.paid[k]===true));
+    const t=new Date(), td=ymd(t);if(nw.length&&(t.getDate()>=20||t.getDate()<=5)){const nk=t.getDate()>=20?kNext(ymOf(t)):ymOf(t);if(cycSt()[nk]!==td){setTimeout(()=>{cycSet(nk,td);const nm=mFull(nk).split(" de ")[0];toast(`📅 Mês fechado · ${nm} começa hoje (${fmtD(td).replace(/ \d{4}$/,"")})`)},50)}}}}catch(e){}
   const i=bills.findIndex(x=>x.id===b.id); if(i>=0)bills[i]=b; else bills.push(b); renderBills();
   if(store){stampLb(b);try{await store.collection("bills").doc(b.id).set(fsClean(b))}catch(e){console.error(e);toast("Não foi possível guardar: "+String(e&&(e.message||e.code)||e).slice(0,140))}} else billLocal.save();
 }
@@ -3412,6 +3415,9 @@ function incShift(){if(incShiftDone)return;incShiftDone=true;
       if(n.amounts[k]!=null){n.amounts[t]=n.amounts[k];delete n.amounts[k]}if(n.paid[k]){n.paid[t]=true;delete n.paid[k]}
       if(n.caixa[k]){n.caixa[t]=n.caixa[k];delete n.caixa[k]}if(n.lev[k]){n.lev[t]=true;delete n.lev[k]}});
     putBill(n)})}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-cycedit]");if(!t)return;const k=t.dataset.cycedit, a=houseRange(k)[0];
+  const v=prompt(`Em que dia começou ${mFull(k).split(" de ")[0]} (dia em que entrou o ordenado)? AAAA-MM-DD`,ymd(a));if(v==null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(v.trim())){toast("Escreve assim: 2026-11-30");return}
+  cycSet(k,v.trim());toast(`📅 ${mFull(k).split(" de ")[0]} começa a ${fmtD(v.trim())}`)});
 /* Nome mostrado no cartão do banco (o nome guardado não muda) */
 const bankLabel=n=>/^\s*cgd\s*$/i.test(n||"")?"C. Geral de Depósitos":n;
 let hbsT=0;
@@ -3419,7 +3425,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
   const k=mKey();
   const label=new Date(viewY,viewM,1).toLocaleDateString("pt-PT",{month:"long",year:"numeric"});
   {const [a,b]=houseRange(mKey()), f=d=>`${d.getDate()} ${d.toLocaleDateString("pt-PT",{month:"short"}).replace(".","")}`;
-   document.getElementById("mLabel").innerHTML=`${label[0].toUpperCase()+label.slice(1)}<small class="mrange">${f(a)} – ${f(b)}</small>`}
+   document.getElementById("mLabel").innerHTML=`${label[0].toUpperCase()+label.slice(1)}<small class="mrange" data-cycedit="${mKey()}" role="button" style="cursor:pointer">${f(a)} – ${f(b)} ✎</small>`}
   const byName=(a,b)=>a.name.localeCompare(b.name,"pt");
   const order=sortBy==="name"?byName:sortBy==="amt"?(a,b)=>planned(b,k)-planned(a,k)||byName(a,b):(a,b)=>(a.day||99)-(b.day||99)||byName(a,b);
   const all=contas(), list=fixas().sort(order), buds=all.filter(isBud).sort(sortBy==="day"?byName:order).sort((a,c)=>/^outros/i.test(a.name||"")-/^outros/i.test(c.name||""));
@@ -7106,8 +7112,17 @@ function ddD(b,k){const y=+k.slice(0,4), m=+k.slice(5)-1, last=new Date(y,m+1,0)
 function feriado(d){const md=ymd(d).slice(5);if(PT_FIXOS.includes(md))return true;const e=easter(d.getFullYear());
   return[-2,0,60].some(n=>{const x=new Date(e);x.setDate(x.getDate()+n);return ymd(x)===ymd(d)})}
 /* Mês da casa (k "AAAA-MM"): começa no último dia útil do mês anterior (entra o ordenado) e acaba no penúltimo dia útil do mês */
-function houseRange(k){const y=+k.slice(0,4), m=+k.slice(5)-1, a=lastBizDay(y,m-1), b=lastBizDay(y,m);b.setDate(b.getDate()-1);while(b.getDay()===0||b.getDay()===6||feriado(b))b.setDate(b.getDate()-1);return[a,b]}
-function houseKey(d){const lb=lastBizDay(d.getFullYear(),d.getMonth()), t=new Date(d.getFullYear(),d.getMonth(),d.getDate());return t>=new Date(lb.getFullYear(),lb.getMonth(),lb.getDate())?ymOf(new Date(d.getFullYear(),d.getMonth()+1,1)):ymOf(d)}
+/* Pedido (06/12): o mês fecha quando se marca o ordenado como recebido — guarda-se o dia em que começou cada mês (bill "house-cycle", st[k]="AAAA-MM-DD");
+   sem registo, conta-se como antes: começa no último dia útil do mês anterior */
+const cycSt=()=>((bills.find(b=>b.id==="house-cycle")||{}).st)||{};
+const kNext=k=>ymOf(new Date(+k.slice(0,4),+k.slice(5),1));
+function houseStart(k){const r=cycSt()[k];if(r)return new Date(r+"T00:00");const y=+k.slice(0,4), m=+k.slice(5)-1;return lastBizDay(y,m-1)}
+function houseRange(k){const y=+k.slice(0,4), m=+k.slice(5)-1, a=houseStart(k), nk=kNext(k);let b;
+  if(cycSt()[nk]){b=new Date(cycSt()[nk]+"T00:00");b.setDate(b.getDate()-1)}
+  else{b=lastBizDay(y,m);b.setDate(b.getDate()-1);while(b.getDay()===0||b.getDay()===6||feriado(b))b.setDate(b.getDate()-1)}return[a,b]}
+function houseKey(d){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()), k=ymOf(t), nk=kNext(k);
+  if(t>=houseStart(nk))return nk;if(t<houseStart(k))return ymOf(new Date(t.getFullYear(),t.getMonth()-1,1));return k}
+function cycSet(k,ds){const c=bills.find(b=>b.id==="house-cycle")||{id:"house-cycle",kind:"cfg",st:{}};putBill({...c,kind:"cfg",st:{...(c.st||{}),[k]:ds}})}
 function lastBizDay(y,m){const d=new Date(y,m+1,0);while(d.getDay()===0||d.getDay()===6||feriado(d))d.setDate(d.getDate()-1);return d}
 {const hk=houseKey(now);if(hk>mKey()&&!editBill){viewY=+hk.slice(0,4);viewM=+hk.slice(5)-1;setTimeout(()=>safe("Contas",renderBills),0)}}
 /* As receitas (o que entrou: ordenados, Break, caixa) já se pedem em outubro de 2026, para novembro começar completo */
@@ -7555,7 +7570,7 @@ function rcOpen(file,bid,txt,g,opt={}){const isPdf=rcIsPdf(file);
     if(!(v>0)){toast("Escreve o total");return}o.remove();
     let fid="";if(store&&fb&&houseCode&&navigator.onLine){try{if(isPdf&&file.size>5*1048576)throw 0;const data=isPdf?await readDataURL(file):await shrinkDoc(file), parts=[];for(let i=0;i<data.length;i+=900000)parts.push(data.slice(i,i+900000));fid=uid();await Promise.race([fb.putFile(houseCode,fid,parts),new Promise((_,rj)=>setTimeout(()=>rj("tempo"),25000))]);
       var fmeta={id:fid,name:`Talão ${n||""} ${fmtD(d)}`.replace(/\s+/g," ").trim(),type:isPdf?"application/pdf":"image/jpeg",size:Math.round(data.length*.75),at:Date.now()}}catch(err){fid=""}}
-    let b=bills.find(x=>x.id===bid);if(!b)return;const k=d.slice(0,7), keep=g.items&&g.items.filter((y,i)=>!o.querySelector(`.rcick[data-i="${i}"]`)||o.querySelector(`.rcick[data-i="${i}"]`).checked), it=keep&&keep.length?{it:keep.map(y=>({n:y.n,q:y.q,v:y.v}))}:{};
+    let b=bills.find(x=>x.id===bid);if(!b)return;const k=houseKey(new Date(d+"T12:00")), keep=g.items&&g.items.filter((y,i)=>!o.querySelector(`.rcick[data-i="${i}"]`)||o.querySelector(`.rcick[data-i="${i}"]`).checked), it=keep&&keep.length?{it:keep.map(y=>({n:y.n,q:y.q,v:y.v}))}:{};
     if(arch){putBill({...b,rcpts:[...(b.rcpts||[]),{id:uid(),ds:d,v,...(n?{n}:{}),...(fid?{f:fid}:{}),...it}].sort((a,c)=>a.ds.localeCompare(c.ds)),...(fid?{files:[...(b.files||[]),fmeta]}:{})});
       toast(`🗂️ Talão guardado no arquivo (não conta nos gastos)`);if(!prods){setTimeout(()=>{const t=document.createElement("button");t.dataset.rcarch=bid;t.hidden=true;document.body.appendChild(t);t.click();t.remove()},400);return}}
     else{
@@ -7760,7 +7775,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v490";
+const APPV="casa-v491";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
