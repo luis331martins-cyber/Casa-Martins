@@ -327,7 +327,7 @@ form.addbill{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-i
 .alert.bad{border-color:var(--bad);background:var(--bad-soft)}
 .alert.warn{border-color:transparent;background:var(--warn-soft)}
 .rdovl{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
-.rdsheet{width:100%;max-width:520px;background:var(--surface);color:var(--fg);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.rdsheet{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--surface);color:var(--fg);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
 .rdh{font-size:19px;font-weight:700}.rdm{color:var(--muted);margin-bottom:4px}
 #tab-docs[data-dt="doc"] [data-dt="bank"],#tab-docs[data-dt="doc"] [data-dt="pwd"],#tab-docs[data-dt="bank"] [data-dt="doc"],#tab-docs[data-dt="bank"] [data-dt="pwd"],#tab-docs[data-dt="pwd"] [data-dt="doc"],#tab-docs[data-dt="pwd"] [data-dt="bank"]{display:none!important}
 #tab-despesas[data-ct="mes"] [data-ctp]:not([data-ctp~="mes"]),#tab-despesas[data-ct="pagar"] [data-ctp]:not([data-ctp~="pagar"]),#tab-despesas[data-ct="receitas"] [data-ctp]:not([data-ctp~="receitas"]),#tab-despesas[data-ct="gastos"] [data-ctp]:not([data-ctp~="gastos"]),#tab-despesas[data-ct="cartao"] [data-ctp]:not([data-ctp~="cartao"]){display:none!important}
@@ -3451,7 +3451,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
       </div>
       ${lim?`<div class="minibar${left<0?" over":""}" aria-hidden="true"><span style="width:${pct}%"></span></div>`:""}
       ${open?`${shopSum(L)}${L.map(x=>`${b.id}|${x.i}`===editSpend?spendForm(b,x,"edit"):`<button type="button" class="spend" data-editspend="${b.id}|${x.i}"><span class="t">Dia ${x.d||"—"}</span><span>${x.card?"💳 ":""}${x.f?"🧾 ":""}${x.ml?`${(MEALS.find(m=>m[0]===x.ml)||["","🍽️"])[1]} ${esc(x.ml)}${x.n?" · ":""}`:""}${x.ml&&!x.n?"":esc(x.n||"Gasto")}${x.abk&&accounts().length>1?` <small style="color:var(--muted)">· ${esc(bankLabel((bills.find(a=>a.id===x.abk)||{}).name||""))}</small>`:""}</span><b>${eur(+x.v||0)}</b><span class="t">›</span></button>`).join("")||`<p class="note" style="margin:0">Ainda não há gastos em ${mName}.</p>`}
-      ${!isRest(b)&&priceIdx().size?`<button type="button" class="btn ghost" data-prices="1" style="width:100%;margin-top:6px">📈 Comparar preços</button>`:""}
+      ${!isRest(b)&&priceIdx().size?`<button type="button" class="btn ghost" data-prices="1" style="width:100%;margin-top:6px">📈 Comparar preços</button>`:""}${(b.rcpts||[]).length?`<button type="button" class="btn ghost" data-rcarch="${b.id}" style="width:100%;margin-top:6px">🗂️ Talões em arquivo (${b.rcpts.length})</button>`:""}
       ${isRest(b)?"":`<label class="btn ghost" role="button" style="display:block;text-align:center;cursor:pointer;margin-top:6px">🧾 Ler o talão ou a fatura (foto ou PDF)<input type="file" accept="image/*,application/pdf,.pdf" data-rcpt="${b.id}" hidden></label>`}
       ${spendForm(b,{d:today2},"add")}
       <button class="back" type="button" data-editbill="${b.id}" style="align-self:flex-start;font-weight:500">Editar ${esc(b.name)}</button>`:""}
@@ -4984,8 +4984,8 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,[data-goc
     if(x.frx){const c2=cards().find(z=>z.id===cid);if(c2&&c2.used!=null){/* desfazer a fracionada: a compra volta a contar pelo valor todo */const orig=(c.buys||[]).find(y=>y.frid===x.frx);if(orig)putBill({...cards().find(z=>z.id===cid),used:Math.round(((+c2.used||0)+orig.v)*100)/100})}}
     if(x.bud){const B=bills.find(y=>y.id===x.bud);if(B&&B.spent){const sp={};Object.entries(B.spent).forEach(([k,L])=>sp[k]=(L||[]).filter(y=>y.cb!==bid));putBill({...B,spent:sp});safe("Contas",renderBills)}}
     renderCards();toast("Apagado")}},true);
-function cardMove(c,v,d,n,bud,w){const bid=uid(), B=bud&&bills.find(x=>x.id===bud&&isBud(x));
-  if(B){const k=d.slice(0,7);putBill({...B,spent:{...(B.spent||{}),[k]:[...spends(B,k),{v:Math.round(v*100)/100,d:+d.slice(8,10),...(n?{n}:{}),card:c.id,cb:bid}]}});setTimeout(()=>toast(`${B.name}: +${eur(v)} (no cartão ${c.name})`),900)}
+function cardMove(c,v,d,n,bud,w,ex){const bid=uid(), B=bud&&bills.find(x=>x.id===bud&&isBud(x));
+  if(B){const k=d.slice(0,7);putBill({...B,spent:{...(B.spent||{}),[k]:[...spends(B,k),{v:Math.round(v*100)/100,d:+d.slice(8,10),...(n?{n}:{}),...(ex||{}),card:c.id,cb:bid}]}});setTimeout(()=>toast(`${B.name}: +${eur(v)} (no cartão ${c.name})`),900)}
   const buys=[...(c.buys||[]),{id:bid,v:Math.round(v*100)/100,d,...(n?{n}:{}),...(w?{w}:{}),...(B?{bud:B.id}:{})}].sort((a,b)=>a.d.localeCompare(b.d)).slice(-80);
   const used=Math.max(0,Math.round(((+c.used||0)+v)*100)/100);cardBuy="";putBill({...c,buys,used,usedAt:Date.now()});renderCards();
   toast(v>0?`${c.name}: +${eur(v)}${c.limit?` · livre ${eur(Math.max(0,c.limit-used))}`:""}`:`${c.name}: pagamento de ${eur(-v)}`)}
@@ -7319,8 +7319,8 @@ function rcParse(raw){const t=noAcc(raw), L=t.split(/\r?\n/), today=ymd(new Date
   for(const [re,n] of RC_SHOPS)if(re.test(t)){out.shop=n;break}
   /* outros valores para escolher: subtotal (antes do desconto do cartão) e o que se pagou com cartões/dinheiro */
   L.forEach(l=>{if(/^\s*subtotal/.test(l)){const a=amt(l);if(a.length)out.sub=a[a.length-1]}});
-  const pay=[];L.forEach(l=>{if(/^\s*(cartao (credito|debito)|multibanco|mb ?way|numerario|dinheiro)\b/.test(l)){const a=amt(l);if(a.length)pay.push(a[a.length-1])}});
-  if(pay.length){out.paid=Math.round(pay.reduce((x,y)=>x+y,0)*100)/100;out.pays=pay}
+  const pay=[], pk=[];L.forEach(l=>{const m=l.match(/^\s*(cartao (credito|debito)|multibanco|mb ?way|numerario|dinheiro)\b/);if(m){const a=amt(l);if(a.length){pay.push(a[a.length-1]);pk.push(m[2]==="credito"?"credito":/numerario|dinheiro/.test(m[1])?"dinheiro":"debito")}}});
+  if(pay.length){out.paid=Math.round(pay.reduce((x,y)=>x+y,0)*100)/100;out.pays=pay;out.payk=pk}
   out.items=rcItems(raw);return out}
 /* Produtos com preço (faturas com o código do IVA em cada linha): nome, quantidade e valor da linha */
 function rcItems(raw){const L=String(raw).split(/\r?\n/).map(l=>l.replace(/\s+/g," ").trim()), ivaRe=/^\(?[A-D]\)\s+\S/;if(L.filter(l=>ivaRe.test(l)).length<5)return[];
@@ -7340,34 +7340,64 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
   const isPdf=file.type==="application/pdf"||/\.pdf$/i.test(file.name||"");
   try{txt=isPdf?await pdfText(file):await ocrImage(await scImage(file));g=rcParse(txt)}catch(err){toast("Não foi possível ler o talão. Podes escrever o valor à mão.")}
   const ds=g.ds||ymd(new Date()), old=dDiff(ds,ymd(new Date()))>3, o=document.createElement("div");o.className="rdovl";
+  /* Pedido (06/12): pagam sempre com 2 cartões — cada pagamento lido do talão fica numa linha com o valor e o cartão/conta (crédito vai para o cartão, conta desconta no saldo) */
+  const bud0=bills.find(x=>x.id===bid)||{}, cc=cards().filter(isCredit), acs=accounts();
+  const payOpts=[["","Não descontar em nada"],...cc.map(c=>["c:"+c.id,`💳 ${c.name}${c.last4?" ··"+c.last4:""} (crédito)`]),...acs.map(a=>["a:"+a.id,`🏦 ${bankLabel(a.name)} (desconta no saldo)`])];
+  const defSel=k=>k==="credito"&&cc.length?"c:"+cc[0].id:k==="dinheiro"?"":(bud0.acc&&acs.some(a=>a.id===bud0.acc)?"a:"+bud0.acc:acs.length?"a:"+acs[0].id:cc.length?"c:"+cc[0].id:"");
+  const prows=g.pays&&g.pays.length>1?g.pays.map((v,i)=>({v,sel:defSel((g.payk||[])[i])})):[{v:0,sel:defSel(g.pays&&g.payk?g.payk[0]:"debito")}];
+  /* os talões às vezes dizem "crédito" nos dois: se ficaram iguais, o 2.º passa para a outra opção (conta/outro cartão) */
+  if(prows.length>1){const alt=payOpts.map(x=>x[0]).filter(Boolean);prows.forEach((r,i)=>{if(i&&prows.slice(0,i).some(q=>q.sel===r.sel)){const n=alt.find(x=>!prows.slice(0,i).some(q=>q.sel===x));if(n)r.sel=n}})}
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">🧾 Talão</div><div class="rdm">${g.v||g.ds||g.shop?"Confirma o que li (podes corrigir).":"Não consegui ler tudo: escreve o que falta."}</div>
+    <label class="tick" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px"><input type="checkbox" id="rcA" class="switch"> 🗂️ Só arquivo (não conta nos gastos)</label>
     <label class="f">Valor do gasto (€)<input id="rcV" type="text" inputmode="decimal" value="${(g.paid||g.v)?(g.paid||g.v).toFixed(2).replace(".",","):""}" placeholder="ex.: 45,30"></label>
     ${[g.sub!=null&&["Subtotal (antes do desconto do cartão)",g.sub],g.v!=null&&["Total a pagar",g.v],g.paid!=null&&[`Pago com cartões/dinheiro${g.pays&&g.pays.length>1?" ("+g.pays.map(x=>x.toFixed(2).replace(".",",")).join(" + ")+")":""}`,g.paid]].filter(Boolean).length>1?`<div class="chips" style="flex-direction:column;align-items:stretch;gap:6px">${[g.sub!=null&&["Subtotal (antes do desconto do cartão)",g.sub],g.v!=null&&["Total a pagar",g.v],g.paid!=null&&[`Pago com cartões/dinheiro${g.pays&&g.pays.length>1?" ("+g.pays.map(x=>x.toFixed(2).replace(".",",")).join(" + ")+")":""}`,g.paid]].filter(Boolean).map(([l,v])=>`<button type="button" class="chip" data-rcpick="${v.toFixed(2).replace(".",",")}" style="display:flex;justify-content:space-between;gap:8px;text-align:left"><span>${l}</span><b>${eur(v)}</b></button>`).join("")}</div>`:""}
-    ${g.items&&g.items.length?`<p class="note" style="margin:0">🛒 Li ${g.items.length} produtos com preço: ficam guardados no gasto.</p>`:""}
+    ${g.items&&g.items.length?`<p class="note" style="margin:0">🛒 Li ${g.items.length} produtos com preço: ficam guardados (para comparar preços).</p>`:""}
+    ${payOpts.length>1?`<div class="rcg rcpays"><span class="ah" style="display:block;font-size:13px;color:var(--muted);margin:2px 2px 6px">${prows.length>1?`💳 Li ${prows.length} pagamentos: diz com que cartão foi cada um`:"💳 Pago com"}</span>${prows.map((r,i)=>`<div class="rcpay" style="display:flex;gap:8px;margin-bottom:6px">${prows.length>1?`<input class="rcpv" type="text" inputmode="decimal" value="${r.v.toFixed(2).replace(".",",")}" style="width:96px;flex:none">`:""}<select class="rcpk" style="flex:1;min-width:0">${payOpts.map(([val,l])=>`<option value="${val}"${val===r.sel?" selected":""}>${esc(l)}</option>`).join("")}</select></div>`).join("")}</div>`:""}
     <label class="f">Dia da compra<input id="rcD" type="date" value="${ds}"></label>
     <label class="f">Loja<input id="rcS" value="${esc(g.shop||"")}" placeholder="ex.: Continente"></label>
-    <label class="tick" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px"><input type="checkbox" id="rcP" class="switch"${old?"":" checked"}> Somar também os produtos ao Em casa</label>
-    <p class="note" style="margin:0">${old?"Talão antigo: o que compraste já foi quase tudo gasto, por isso não soma os produtos (liga se quiseres).":"Depois mostra os produtos que li para confirmares."}</p>
-    <button type="button" class="btn" data-rcq="ok">✓ Juntar gasto</button><button type="button" class="btn ghost" data-rcq="x">Cancelar</button></div>`;
+    <label class="tick rcg" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px"><input type="checkbox" id="rcP" class="switch"${old?"":" checked"}> Somar também os produtos ao Em casa</label>
+    <p class="note rcg" style="margin:0">${old?"Talão antigo: o que compraste já foi quase tudo gasto, por isso não soma os produtos (liga se quiseres).":"Depois mostra os produtos que li para confirmares."}</p>
+    <button type="button" class="btn" data-rcq="ok" id="rcOk">✓ Juntar gasto</button><button type="button" class="btn ghost" data-rcq="x">Cancelar</button></div>`;
   const paint=()=>{const cur=o.querySelector("#rcV").value;o.querySelectorAll("[data-rcpick]").forEach(c=>{const on=c.dataset.rcpick===cur;c.style.background=on?"var(--accent)":"";c.style.color=on?"#fff":""})};
-  o.addEventListener("input",paint);
+  o.addEventListener("input",ev=>{if(ev.target.classList.contains("rcpv")){const t=[...o.querySelectorAll(".rcpv")].reduce((a,x)=>a+(numIn(x.value)||0),0);o.querySelector("#rcV").value=t.toFixed(2).replace(".",",")}paint()});
+  o.addEventListener("change",ev=>{if(ev.target.id!=="rcA")return;const a=ev.target.checked;o.querySelectorAll(".rcg").forEach(x=>x.hidden=a);o.querySelector("#rcOk").textContent=a?"🗂️ Guardar no arquivo":"✓ Juntar gasto";if(a)o.querySelector("#rcP").checked=false});
   o.addEventListener("click",async ev=>{const pk=ev.target.closest("[data-rcpick]");if(pk){o.querySelector("#rcV").value=pk.dataset.rcpick;paint();return}
     const q=ev.target.closest("[data-rcq]");if(ev.target!==o&&!q)return;if(!q||q.dataset.rcq==="x"){o.remove();return}
-    const v=Math.round(numIn(o.querySelector("#rcV").value)*100)/100, d=o.querySelector("#rcD").value||ymd(new Date()), n=o.querySelector("#rcS").value.trim().slice(0,40), prods=o.querySelector("#rcP").checked;
+    const v=Math.round(numIn(o.querySelector("#rcV").value)*100)/100, d=o.querySelector("#rcD").value||ymd(new Date()), n=o.querySelector("#rcS").value.trim().slice(0,40), prods=o.querySelector("#rcP").checked, arch=o.querySelector("#rcA").checked,
+      rows=o.querySelectorAll(".rcpv").length?[...o.querySelectorAll(".rcpay")].map(r=>({v:Math.round((numIn(r.querySelector(".rcpv").value)||0)*100)/100,sel:r.querySelector(".rcpk").value})):[], selOne=(o.querySelector(".rcpk")||{}).value||"";
     if(!(v>0)){toast("Escreve o total");return}o.remove();
     let fid="";if(store&&fb&&houseCode&&navigator.onLine){try{if(isPdf&&file.size>5*1048576)throw 0;const data=isPdf?await readDataURL(file):await shrinkDoc(file), parts=[];for(let i=0;i<data.length;i+=900000)parts.push(data.slice(i,i+900000));fid=uid();await fb.putFile(houseCode,fid,parts);
       var fmeta={id:fid,name:`Talão ${n||""} ${fmtD(d)}`.replace(/\s+/g," ").trim(),type:isPdf?"application/pdf":"image/jpeg",size:Math.round(data.length*.75),at:Date.now()}}catch(err){fid=""}}
-    const b=bills.find(x=>x.id===bid);if(!b)return;const k=d.slice(0,7), x={v,d:+d.slice(8,10),...(n?{n}:{}),...(fid?{f:fid}:{}),...(g.items&&g.items.length?{it:g.items.map(y=>[y.n,y.q,y.v])}:{})};
-    putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),x]},...(fid?{files:[...(b.files||[]),fmeta]}:{})});
-    toast(`🧾 ${eur(v)}${n?" · "+n:""} juntado em ${mFull(k).split(" de ")[0]}${k!==mKey()?" (muda de mês para o ver)":""}`);
+    let b=bills.find(x=>x.id===bid);if(!b)return;const k=d.slice(0,7), it=g.items&&g.items.length?{it:g.items.map(y=>[y.n,y.q,y.v])}:{};
+    if(arch){putBill({...b,rcpts:[...(b.rcpts||[]),{id:uid(),ds:d,v,...(n?{n}:{}),...(fid?{f:fid}:{}),...it}].sort((a,c)=>a.ds.localeCompare(c.ds)),...(fid?{files:[...(b.files||[]),fmeta]}:{})});
+      toast(`🗂️ Talão guardado no arquivo (não conta nos gastos)`);return}
+    if(fid)putBill(b={...b,files:[...(b.files||[]),fmeta]});
+    /* um gasto por pagamento; o 1.º leva o talão e os produtos. Se o total foi mudado à mão, a diferença vai para o último */
+    const P=rows.length?rows:[{v,sel:selOne}];const sp=Math.round(P.reduce((a,r)=>a+r.v,0)*100)/100;if(P.length>1&&Math.abs(sp-v)>.004)P[P.length-1].v=Math.max(0,Math.round((P[P.length-1].v+v-sp)*100)/100);
+    P.filter(r=>r.v>0).forEach((r,i)=>{const ex={...(i===0&&fid?{f:fid}:{}),...(i===0?it:{})};b=bills.find(x=>x.id===bid);
+      if(r.sel.startsWith("c:")){const c=cards().find(x=>x.id===r.sel.slice(2));if(c){cardMove(c,r.v,d,n,bid,"",ex);return}}
+      const ac=r.sel.startsWith("a:")?r.sel.slice(2):"";putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),{v:r.v,d:+d.slice(8,10),...(n?{n}:{}),...ex,...(ac?{ab:r.v,abk:ac}:{})}]}});if(ac)spendBank(b,r.v,ac)});
+    toast(`🧾 ${eur(v)}${n?" · "+n:""} juntado em ${mFull(k).split(" de ")[0]}${P.length>1?` (${P.length} pagamentos)`:""}${k!==mKey()?" (muda de mês para o ver)":""}`);
     if(prods){scWhere="despensa";scFound=scParse(txt).map(y=>({...y,match:scMatch(y.name),on:true}));document.getElementById("scanTitle").textContent=`🧾 Produtos do talão (${scFound.length})`;
       document.getElementById("scanNote").textContent="Confirma os nomes e as quantidades. Desmarca o que não for para juntar ao Em casa.";document.getElementById("scanSheet").hidden=false;scRender()}});
   document.body.appendChild(o);paint()});
 /* Pedido (06/12): comparar preços — junta os produtos de todos os talões lidos (x.it nos gastos) e mostra, por produto,
    o último preço por unidade, a diferença para a compra anterior e a loja mais barata */
-function priceIdx(){const M=new Map();bills.filter(b=>b.spent).forEach(b=>Object.entries(b.spent).forEach(([k,L])=>(L||[]).forEach(x=>(x.it||[]).forEach(([n,q,v])=>{
-  const key=noAcc(n).replace(/[^a-z0-9]/g,"");if(!key||!(+q>0)||!(+v>0))return;const r={n,up:Math.round(v/q*100)/100,ds:`${k}-${String(x.d||1).padStart(2,"0")}`,shop:x.n||""};
-  if(!M.has(key))M.set(key,[]);M.get(key).push(r)}))));M.forEach(L=>L.sort((a,b)=>a.ds.localeCompare(b.ds)));return M}
+function priceIdx(){const M=new Map(), add=(x,ds)=>(x.it||[]).forEach(([n,q,v])=>{
+  const key=noAcc(n).replace(/[^a-z0-9]/g,"");if(!key||!(+q>0)||!(+v>0))return;const r={n,up:Math.round(v/q*100)/100,ds,shop:x.n||""};
+  if(!M.has(key))M.set(key,[]);M.get(key).push(r)});
+  bills.forEach(b=>{Object.entries(b.spent||{}).forEach(([k,L])=>(L||[]).forEach(x=>add(x,`${k}-${String(x.d||1).padStart(2,"0")}`)));(b.rcpts||[]).forEach(x=>add(x,x.ds))});M.forEach(L=>L.sort((a,b)=>a.ds.localeCompare(b.ds)));return M}
+/* Pedido (06/12): talões só para arquivo — guardados em b.rcpts (não contam nos gastos), mas entram no comparar preços */
+function rcArchRender(o,bid){const b=bills.find(x=>x.id===bid), L=[...((b&&b.rcpts)||[])].reverse();
+  o.querySelector(".prl").innerHTML=L.map(r=>`<div class="prr" style="cursor:default"><span class="pn">${esc(r.n||"Talão")}<small>${fmtD(r.ds)}${r.it&&r.it.length?` · ${r.it.length} produtos`:""}</small></span>
+    <span class="pv" style="flex-direction:row;align-items:center;gap:6px"><b>${eur(r.v)}</b>${r.f?`<button type="button" class="bump" data-fopen="${bid}|${r.f}">🧾 Ver</button>`:""}<button type="button" class="bump" data-rcdel="${r.id}" aria-label="Apagar" style="color:var(--muted)">✕</button></span></div>`).join("")||`<p class="note">Sem talões no arquivo.</p>`}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-rcarch]");if(!t)return;e.preventDefault();e.stopPropagation();const bid=t.dataset.rcarch;
+  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet prs" role="dialog"><div class="rdh" style="display:flex;justify-content:space-between;align-items:center">🗂️ Talões em arquivo<button type="button" class="back" data-prx="1">Fechar</button></div>
+    <p class="note" style="margin:0">Não contam nos gastos. Os produtos entram no 📈 Comparar preços.</p><div class="prl"></div></div>`;
+  o.addEventListener("click",ev=>{if(ev.target===o||ev.target.closest("[data-prx]")||ev.target.closest("[data-fopen]")){o.remove();return}const d=ev.target.closest("[data-rcdel]");if(!d)return;
+    const b=bills.find(x=>x.id===bid), r=b&&(b.rcpts||[]).find(x=>x.id===d.dataset.rcdel);if(!r||!confirm(`Apagar o talão ${r.n||""} de ${fmtD(r.ds)}?`))return;
+    if(r.f&&fb&&houseCode)fb.delFile(houseCode,r.f).catch(()=>{});putBill({...b,rcpts:b.rcpts.filter(x=>x.id!==r.id),...(r.f?{files:(b.files||[]).filter(f=>f.id!==r.f)}:{})});rcArchRender(o,bid);toast("Talão apagado")});
+  document.body.appendChild(o);rcArchRender(o,bid)},true);
 let prQ="", prSort="chg", prOpen="";
 function pricesRender(o){const M=priceIdx(), q=noAcc(prQ.trim());
   let R=[...M.entries()].map(([key,L])=>{const last=L[L.length-1], prev=[...L].reverse().find(r=>r.ds<last.ds), min=L.reduce((a,b)=>b.up<a.up?b:a), shops=new Set(L.map(r=>r.shop).filter(Boolean));return{key,L,last,chg:prev?Math.round((last.up-prev.up)*100)/100:0,prev,min,shops}})
@@ -7505,7 +7535,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v463";
+const APPV="casa-v464";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
