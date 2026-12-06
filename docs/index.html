@@ -7975,7 +7975,8 @@ if("serviceWorker" in navigator){
 const APPV="casa-v518";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app */
 const APP_MAJOR="2.0";
-document.getElementById("appVer").textContent=`Versão ${APP_MAJOR} · ${APPV.replace("casa-v","")}`;
+/* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
+document.getElementById("appVer").textContent=`Versão ${APP_MAJOR}`;
 /* Novidades da versão 2: aparece uma vez em cada telemóvel */
 setTimeout(()=>{let seen=false;try{seen=localStorage.getItem("casa-v2-novidades")==="1"}catch(e){seen=true}if(seen)return;
   const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet v2sheet" role="dialog" aria-label="Novidades da versão 2">
