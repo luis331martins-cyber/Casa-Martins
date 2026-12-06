@@ -1135,6 +1135,17 @@ label.qchip{display:inline-flex;align-items:center}#hmImportBox:not([open]){disp
 .due{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--fill);color:var(--muted);white-space:nowrap}
 .due.warn{background:#fff1d6;color:#9a5b00}.due.bad{background:#ffe1df;color:#c4271b}.due.ok{background:#dcf5e3;color:#1d7a3a}
 .bump{font-size:13px;color:var(--accent);background:transparent;padding:0;font-weight:600}
+.cdue{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:4px 12px 8px}
+.cdt{display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:12px;padding:7px 2px;text-align:center;min-width:0}
+.cdt i{font-style:normal;font-size:17px}.cdt b{font-size:12px}.cdt small{font-size:11.5px;font-weight:600;white-space:nowrap}
+.cdt.ok{background:#dcf5e3;color:#1d7a3a}.cdt.warn{background:#fff1d6;color:#9a5b00}.cdt.bad{background:#ffe1df;color:#c4271b}
+.fq .qchip{background:var(--fill);box-shadow:none}.fq .qchip.on{background:var(--accent);color:#fff}
+.dsum{display:flex;flex-direction:column;gap:3px;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px}.dsum b{font-size:15.5px}.dsum.warn{background:#fff1d6;color:#7a4700}.dsum.ok{background:#dcf5e3;color:#1d6b35}
+.hpeople{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.hpeople:empty{display:none}
+.hpc{background:var(--surface);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:13.5px;color:var(--muted);box-shadow:0 1px 3px rgba(0,0,0,.05)}.hpc b{color:var(--fg);font-size:16px}
+.bdhero{display:flex;flex-direction:column;gap:2px;border-radius:18px;padding:14px 16px;margin-bottom:12px;color:#fff;background:linear-gradient(140deg,#ff2d55,#af52de);box-shadow:0 4px 14px rgba(175,82,222,.25)}.bdhero small{opacity:.9;font-weight:600}.bdhero>b{font-size:24px}.bdhero span{font-size:14.5px}.bdhero .bdhi{margin-top:4px;opacity:.95}
+.gq{margin:6px 0 2px}.gq .qchip{background:var(--fill);box-shadow:none;font-size:13px;padding:6px 10px}
+.cq{padding:0 12px 12px}.qchip.o{background:#ff9500;color:#fff}.cq .qchip:not(.g):not(.p):not(.o){background:var(--fill);box-shadow:none}.cfuel{padding:0 16px 12px;font-size:14px}.cfuel small{display:block;color:var(--muted);font-size:12.5px}
 .carlogo{flex:none;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);display:grid;place-items:center;margin-right:12px}
 .carlogo img{width:26px;height:26px;object-fit:contain}
 .carlogo.none{background:linear-gradient(160deg,#7d7aff,#3634a3)}
@@ -1673,7 +1684,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     <p class="msg" id="carPdfMsg" hidden></p>
     <div id="carList" class="rlist"></div>
     <div id="carNew"></div>
-    <p class="note" id="carHelp" hidden style="margin:0">Revisão: escreve a data e os km da última; a app calcula a próxima (1 ano ou 25.000 km, o que chegar primeiro) e avisa. Atualiza os km de vez em quando em Editar. Importar PDF: escolhe a apólice do seguro, a ficha de inspeção, o comprovativo do IUC ou a fatura da revisão. A app lê as datas, o valor, a matrícula e os km, preenche o carro e só tens de confirmar e tocar em Guardar. Funciona com PDFs com texto (não com fotografias digitalizadas). Recebes uma notificação 30 dias, 7 dias e 1 dia antes de cada prazo. Quando renovares, toca em “Renovado” para passar para o ano seguinte.</p>
+    <p class="note" id="carHelp" hidden style="margin:0">Revisão: escreve a data e os km da última; a app calcula a próxima (1 ano ou 25.000 km, o que chegar primeiro) e avisa. Atualiza os km em 📏 Km e regista o combustível em ⛽ Abasteci. Importar PDF: escolhe a apólice do seguro, a ficha de inspeção, o comprovativo do IUC ou a fatura da revisão. A app lê as datas, o valor, a matrícula e os km, preenche o carro e só tens de confirmar e tocar em Guardar. Funciona com PDFs com texto (não com fotografias digitalizadas). Recebes uma notificação 30 dias, 7 dias e 1 dia antes de cada prazo. Quando renovares, toca em “✓ Renovado” para passar para o ano seguinte.</p>
   </section>
 
   <section id="tab-anos" class="group" style="gap:12px" hidden>
@@ -1780,8 +1791,9 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Saúde</span><span></span></nav>
     <h1 class="large">Saúde</h1>
     <div class="seg" role="group" aria-label="Pessoa" id="hWho" style="align-self:flex-start"></div>
+    <div id="hPeople" class="hpeople"></div>
     <div class="group" style="gap:8px"><h2>Próximas</h2><div id="hNext" class="rlist"></div>
-      <div class="qchips"><button class="qchip g" type="button" id="addHealth">＋ Consulta, análises ou vacina</button></div><div id="hNew"></div></div>
+      <div class="qchips" id="hAddQ"><button class="qchip g" type="button" id="addHealth" data-hadd="Consulta">🩺 Consulta</button><button class="qchip g" type="button" data-hadd="Vacina">💉 Vacina</button><button class="qchip g" type="button" data-hadd="Análises">🧪 Análises</button><button class="qchip g" type="button" data-hadd="Dentista">🦷 Dentista</button></div><div id="hNew"></div></div>
     <div class="group" style="gap:8px"><h2>📝 Como tem estado</h2>
       <form id="hnForm" class="hnf" autocomplete="off"><div class="hnr"><select name="w" aria-label="Quem"></select><input name="d" type="date" aria-label="Dia"><input name="t" type="text" inputmode="decimal" placeholder="°C" aria-label="Febre (opcional)" class="hnt"></div>
         <div class="qchips hnq"><button type="button" class="qchip" data-hnx="🤒 Febre">🤒 Febre</button><button type="button" class="qchip" data-hnx="🤧 Tosse">🤧 Tosse</button><button type="button" class="qchip" data-hnx="🤕 Dores">🤕 Dores</button><button type="button" class="qchip" data-hnx="🤢 Vómitos">🤢 Vómitos</button><button type="button" class="qchip" data-hnx="💩 Diarreia">💩 Diarreia</button><button type="button" class="qchip" data-hnx="😴 Cansaço">😴 Cansaço</button></div><div class="qchips hnq"><button type="button" class="qchip" data-hnt="37,5">37,5 °C</button><button type="button" class="qchip" data-hnt="38">38 °C</button><button type="button" class="qchip" data-hnt="38,5">38,5 °C</button><button type="button" class="qchip" data-hnt="39">39 °C</button></div>
@@ -5600,9 +5612,12 @@ function anosForm(b){const v=x=>x==null?"":esc(x), [m,d]=b?b.md.split("-").map(N
     <button class="btn" type="submit">Guardar</button>
     <button class="btn ghost" type="button" data-cancelanos="1">Cancelar</button>
     ${b?`<button class="btn danger wide" type="button" data-delanos="${b.id}">Apagar ${esc(b.name)}</button>`:""}</form>`}
+const GIFTQ=["🎮 Brinquedo","👕 Roupa","📚 Livro","💐 Flores","🍫 Chocolates","🎟️ Experiência"];
+document.addEventListener("click",e=>{const t=e.target.closest("[data-ideaq]");if(!t)return;const [bid,g]=t.dataset.ideaq.split("|"), f=document.querySelector(`[data-ideaform="${bid}"]`);if(!f)return;f.t.value=g.replace(/^\S+\s/,"")+": ";f.t.focus();try{f.t.setSelectionRange(99,99)}catch(err){}});
 function renderAnos(){const el=document.getElementById("anosList");if(!el)return;
   const L=bdays().map(b=>({b,n:bdNext(b)})).sort((a,c)=>a.n.days-c.n.days);
-  el.innerHTML=L.map(({b,n})=>{if(b.id===editAnos)return anosForm(b);const ideas=b.ideas||[];
+  const H=L[0];const hero=H&&editAnos!==H.b.id?`<div class="bdhero"><small>🎂 Próximo aniversário</small><b>${esc(H.b.name)}</b><span>${H.n.days===0?"É hoje! 🎉":H.n.days===1?"É amanhã":`Daqui a <b>${H.n.days} dias</b>`}${H.n.age!=null?` · faz ${H.n.age} anos`:""} · ${H.n.date.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"})}</span>${(H.b.ideas||[]).some(x=>!x.done)?"":`<span class="bdhi">🎁 Ainda sem ideia de presente</span>`}</div>`:"";
+  el.innerHTML=hero+L.map(({b,n})=>{if(b.id===editAnos)return anosForm(b);const ideas=b.ideas||[];
     const when=n.days===0?"Hoje! 🎉":n.days===1?"Amanhã":`Daqui a ${n.days} dias`;
     const wd=n.date.toLocaleDateString("pt-PT",{weekday:"long"});
     return`<div class="bd${n.days===0?" today":""}"><button type="button" class="bh" data-editanos="${b.id}" aria-label="Editar ${esc(b.name)}">
@@ -5611,7 +5626,7 @@ function renderAnos(){const el=document.getElementById("anosList");if(!el)return
         <span class="due ${n.days===0?"bad":n.days<=7?"warn":"ok"}">${when}</span></button>
       ${cakesOf(b).map(c=>cakeOpen===b.id+"|"+c.id?cakeForm(b,n,c,c.id):cakeBtn(b,c)).join("")}${cakeOpen===b.id+"|new"?cakeForm(b,n,null,"new"):`<button type="button" class="cakeb add" data-cakeopen="${b.id}|new">＋ <b>Bolo</b><span>${cakesOf(b).length?"Juntar outro bolo":"Preparar o pedido para a pastelaria"}</span></button>`}
       ${ideas.map(x=>`<label class="idea${x.done?" done":""}"><input type="checkbox" data-idea="${b.id}|${x.id}"${x.done?" checked":""}><span>🎁 ${esc(x.t)}</span><button type="button" data-delidea="${b.id}|${x.id}" aria-label="Apagar ideia">×</button></label>`).join("")}
-      <form data-ideaform="${b.id}" autocomplete="off"><input name="t" placeholder="${b.name.toLowerCase().startsWith("maria")?"Juntar à lista de desejos":"Ideia de presente"}" autocapitalize="sentences"><button class="btn" type="submit" style="padding:8px 14px">+</button></form></div>`}).join("")
+      <form data-ideaform="${b.id}" autocomplete="off"><input name="t" placeholder="${b.name.toLowerCase().startsWith("maria")?"Juntar à lista de desejos":"Ideia de presente"}" autocapitalize="sentences"><button class="btn" type="submit" style="padding:8px 14px">+</button></form>${n.days<=30?`<div class="qchips gq">${GIFTQ.map(g=>`<button type="button" class="qchip" data-ideaq="${b.id}|${g}">${g}</button>`).join("")}</div>`:""}</div>`}).join("")
     +(editAnos==="new"?"":"")||(editAnos==="new"?"":`<div class="empty">Ainda não há aniversários.<br>Toca em “＋ Aniversário”.</div>`);
   document.getElementById("anosNew").innerHTML=editAnos==="new"?anosForm(null):"";document.getElementById("addAnos").hidden=editAnos==="new";
   const bb=document.getElementById("anosBadge");if(bb){const n=L.filter(x=>x.n.days===0).length;bb.hidden=!n;bb.textContent=n}}
@@ -5779,9 +5794,14 @@ function tripSpendBox(t){const S=t.spend||[], tot=tripSpent(t);
     ${t.budget&&S.length?`<div class="bar"><span style="width:${Math.min(100,Math.round(tot/t.budget*100))}%;${tot>t.budget?"background:var(--bad)":""}"></span></div>`:""}
     <div>${S.map(x=>`<div class="pk tsp"><span style="flex:1;min-width:0">${esc(x.n)}${x.parts&&x.parts.length>1?`<small style="display:block;color:var(--muted);font-size:12px">${x.parts.map((y,i)=>(i?(y<0?" − ":" + "):y<0?"− ":"")+eur(Math.abs(y))).join("")}</small>`:""}</span><b style="white-space:nowrap">${eur(+x.v)}</b><button type="button" data-delsp="${t.id}|${x.id}" aria-label="Apagar">×</button></div>`).join("")||`<div class="tm">Ainda nada. Junta o hotel, refeições, supermercado…</div>`}</div>
     <form class="add" data-spadd="${t.id}" autocomplete="off"><input name="t" placeholder="O quê" style="flex:1.3"><input name="v" placeholder="€ (ex.: 9,94 + 5)" inputmode="decimal" style="flex:1"><button class="btn" type="submit" style="padding:8px 14px">+</button></form>`}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-tripdur]");if(!t)return;e.preventDefault();const f=t.closest("form");if(!f)return;const k=t.dataset.tripdur;
+  let a=f.a.value?new Date(f.a.value+"T12:00"):null;if(!a||k==="fds"&&a.getDay()!==5){a=new Date();a.setHours(12);if(k==="fds"){a.setDate(a.getDate()+((5-a.getDay()+7)%7||7))}else if(!f.a.value)a.setDate(a.getDate()+1)}
+  const b=new Date(a);b.setDate(b.getDate()+(k==="fds"?2:+k));f.a.value=ymd(a);f.b.value=ymd(b);t.parentElement.querySelectorAll("[data-tripdur]").forEach(x=>x.classList.toggle("on",x===t));
+  toast(`${fmtD(ymd(a))} → ${fmtD(ymd(b))}`)});
 function tripForm(t){const v=x=>x==null?"":esc(x);return`<form class="bill-edit" data-tripform="${t?t.id:"new"}" autocomplete="off">
     <label class="f wide">Viagem<input name="n" required value="${t?esc(t.name):""}" placeholder="ex.: Férias no Algarve" autocapitalize="sentences"></label>
     <label class="f wide">Destino<input name="d" value="${t?v(t.dest):""}" placeholder="ex.: Albufeira"></label>
+    ${t?"":`<div class="qchips fq wide">${[["🏖️ Fim de semana","fds"],["🧳 1 semana","7"],["✈️ 2 semanas","14"]].map(([l,k])=>`<button type="button" class="qchip" data-tripdur="${k}">${l}</button>`).join("")}</div>`}
     <label class="f">De<input name="a" type="date"${t&&t.year?"":" required"} value="${t?v(t.from):""}"></label>
     <label class="f">Até<input name="b" type="date" value="${t?v(t.to):""}"></label>
     <label class="f">Orçamento (€)<input name="o" type="number" step="0.01" min="0" inputmode="decimal" value="${t?v(t.budget):""}" placeholder="opcional"></label>
@@ -5892,7 +5912,7 @@ document.addEventListener("change",e=>{const s=e.target;if(s.name!=="t"||!s.clos
   if(!f.n.value.trim())f.n.value="Natal "+y;if(!f.d.value)f.d.value=y+"-12-25"});
 let editEvt="", openEvt="";
 function evtForm(x){const v=y=>y==null?"":esc(y);return`<form class="bill-edit${x&&x.type==="Natal"?" isx":""}" data-evtform="${x?x.id:"new"}" autocomplete="off">
-    <label class="f wide">O quê<input name="n" required value="${x?esc(x.name):""}" placeholder="ex.: Aniversário do Tomás" autocapitalize="sentences"></label>
+    ${x?"":`<div class="qchips fq wide">${[["Natal","🎄",""],["Aniversário","🎂","Aniversário de "],["Casamento","💍","Casamento de "],["Jantar","🍽️","Jantar "],["Batizado","👶","Batizado de "],["Festa","🎉","Festa "]].map(([t,e,n])=>`<button type="button" class="qchip" data-fset="t|${t}" data-fname="${n}">${e} ${t}</button>`).join("")}</div>`}<label class="f wide">O quê<input name="n" required value="${x?esc(x.name):""}" placeholder="ex.: Aniversário do Tomás" autocapitalize="sentences"></label>
     <label class="f">Tipo<select name="t">${EVT_TYPES.map(([t,e])=>`<option value="${t}"${(x?x.type:"Aniversário")===t?" selected":""}>${e} ${t}</option>`).join("")}</select></label>
     <label class="nx f">Quem vai<input name="w" value="${x?v(x.who):""}" placeholder="ex.: Maria, todos" autocapitalize="words"></label>
     <label class="f">Dia<input name="d" type="date" required value="${x?v(x.date):""}"></label>
@@ -6078,6 +6098,7 @@ function hmAge(ds){if(!ds)return"";const d=-daysTo(ds);if(d<0)return"";if(d<31)r
 function hmForm(h){const v=x=>x==null?"":esc(x), war=h?h.war:3;return`<form class="bill-edit" data-hmform="${h?h.id:"new"}" autocomplete="off">
     <label class="f wide">O quê<input name="n" required value="${h?esc(h.name):""}" placeholder="ex.: Máquina de lavar roupa" autocapitalize="sentences"></label>
     <label class="f">Divisão<select name="r">${HM_ROOMS.map(r=>`<option${h&&h.room===r?" selected":""}>${r}</option>`).join("")}</select></label>
+    ${h?"":`<div class="qchips fq wide">${[["🔨","Obras"],["🛋️","Mobílias"],["🔌","Eletrodomésticos e eletrónica","Eletrodomésticos"],["🖼️","Decoração"],["🚲","Lazer"]].map(([e,g,l])=>`<button type="button" class="qchip" data-fset="g|${g}">${e} ${l||g}</button>`).join("")}</div>`}
     <label class="f wide">Grupo<select name="g">${HM_GRPS.map(g=>`<option${h&&hmGrp(h)===g?" selected":""}>${g}</option>`).join("")}</select></label>
     <label class="f">Tipo<select name="t">${HM_TYPES.map(([t,e])=>`<option value="${t}"${h&&h.type===t?" selected":""}>${e} ${t}</option>`).join("")}</select></label>
     <label class="f">Data da compra<input name="d" type="date" value="${h?v(h.date):ymd(new Date())}"></label>
@@ -6124,6 +6145,8 @@ function renderHome(){const el=document.getElementById("hmList");if(!el)return;c
   {const wv=L.reduce((t,h)=>t+(+h.wv||0),0), e=document.getElementById("vHmWv");const fl=L.reduce((t,h)=>{const fr=hmFr(h);return t+(fr?fr.leftAmt:0)},0);e.hidden=!wv&&!fl;e.textContent=[wv?`inclui ${eur(wv)} em garantias extra`:"",fl?`faltam ${eur(fl)} em prestações`:""].filter(Boolean).join(" · ")}
   document.getElementById("vHmWar").textContent=String(L.filter(h=>{const w=hmWarEnd(h);return w&&daysTo(w)>=0}).length);
   const card=h=>h.id===editHm?hmForm(h):hmCard(h);let html="";
+  {const W=L.map(h=>({h,w:hmWarEnd(h)})).filter(x=>x.w&&daysTo(x.w)>=0&&daysTo(x.w)<=120).sort((a,b)=>a.w.localeCompare(b.w));
+   if(W.length)html+=`<div class="dsum warn"><b>🧾 Garantias a acabar</b>${W.slice(0,5).map(({h,w})=>{const k=daysTo(w);return`<span>${esc(h.name)} — ${k===0?"hoje":k<=60?k+" dias":Math.round(k/30.4)+" meses"} (${fmtD(w)})</span>`}).join("")}${W.length>5?`<span>e mais ${W.length-5}</span>`:""}</div>`}
   if(hmSort==="grp"){/* resumo em barras por grupo + cada grupo num cartão que abre e fecha */
     const tot=L.reduce((t,h)=>t+hmVal(h),0)||1, GS=[...new Set([...HM_GRPS.slice(0,4),...L.map(hmGrp),"Outros"])].map(g=>{const G=L.filter(h=>hmGrp(h)===g).sort((a,b)=>hmVal(b)-hmVal(a));return{g,G,v:G.reduce((t,h)=>t+hmVal(h),0)}}).filter(x=>x.G.length);
     if(GS.length>1)html+=`<div class="hmsum">${GS.map(({g,v})=>{const [c,e]=HM_GSTY[g]||HM_GSTY.Outros;return`<button type="button" class="hmsr" data-hmjump="${esc(g)}"><span class="hmse">${e}</span><span class="hmsn">${esc(g)}</span><span class="hmsb"><i style="width:${Math.max(3,Math.round(v/tot*100))}%;background:${c}"></i></span><b>${eur(v).replace(",00","")}</b></button>`}).join("")}</div>`;
@@ -6637,7 +6660,11 @@ const RECS={
   bankc:{list:"ctrList",add:"addCtr",render:()=>renderBanks(),fields:[["name","Banco","text",1,"ex.: CGD"],["who","Titular","text",1,"ex.: Luís"],["contrato","Nº de contrato / utilizador","text",1,"ex.: 12345678"],["pw","Palavra-passe (fica encriptada com o código do cofre)","password",1,"deixa vazio para manter a que está"],["mc","Código multicanal (fica encriptado)","password",1,"deixa vazio para manter o que está"]]},
   doctor:{list:"hDocs",add:"addDoctor",render:()=>renderHealth(),fields:[["name","Nome","text",1,"ex.: Dra. Ana Silva"],["spec","Especialidade","text",0,"ex.: Pediatra"],["who","De quem","text",0,"ex.: Maria"],["phone","Telefone","tel",1,"ex.: 912 345 678"],["place","Local","text",1,"ex.: Clínica de Lisboa"]]}};
 const recsOf=k=>bills.filter(b=>b.kind===k);
-function recFormFor(k,rec){const F=RECS[k];return recForm(k,rec,F.fields.filter(f=>f[0]!=="who"||true).map(f=>f),(k==="doc"||k==="health")&&rec&&rec.id&&bills.some(b=>b.id===rec.id)?attBlock(rec):"").replace(/(<label class="f wide">(?:De quem|Para quem)<input[^>]*><\/label>)/,"$1"+whoChips())}
+const DOCQ=[["🪪","Cartão de Cidadão"],["🛂","Passaporte"],["🚗","Carta de condução"],["🏥","Nº de utente (SNS)"],["🧾","NIF"]];
+function recFormFor(k,rec){const F=RECS[k];if(k==="doc"&&!rec)return recFormFor0(k,rec).replace(/(<label class="f wide">Documento<select)/,`<div class="qchips fq wide">${DOCQ.map(([e,t])=>`<button type="button" class="qchip" data-fset="type|${t}">${e} ${t}</button>`).join("")}</div>$1`);
+  if(k==="health"&&rec&&rec._new)return recFormFor0(k,rec).replace(/(<label class="f">Tipo<select)/,`<div class="qchips fq wide">${HQ.map(([e,t])=>`<button type="button" class="qchip${rec.type===t?" on":""}" data-fset="type|${t}">${e} ${t}</button>`).join("")}</div>$1`);
+  return recFormFor0(k,rec)}
+function recFormFor0(k,rec){const F=RECS[k];return recForm(k,rec,F.fields.filter(f=>f[0]!=="who"||true).map(f=>f),(k==="doc"||k==="health")&&rec&&rec.id&&bills.some(b=>b.id===rec.id)?attBlock(rec):"").replace(/(<label class="f wide">(?:De quem|Para quem)<input[^>]*><\/label>)/,"$1"+whoChips())}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   for(const k of Object.keys(RECS))if(b.id===RECS[k].add){editRec[k]="new";RECS[k].render();setTimeout(()=>{const f=document.querySelector(`[data-recform="${k}|new"]`);if(f)f.scrollIntoView({block:"center",behavior:"smooth"})},30)}
   if(b.dataset.recedit){const [k,id]=b.dataset.recedit.split("|");editRec[k]=id;RECS[k].render()}
@@ -6693,13 +6720,47 @@ function revRow(c){if(!c.revisao&&!c.revKm)return"";const d=c.revisao?daysTo(c.r
   const near=(d!=null&&d<=30)||(kmLeft!=null&&kmLeft<=1500);
   return`<div class="rrow"><span class="rl">Revisão</span><span class="rm">${[c.revisao?fmtD(c.revisao):"",c.revKm?"ou aos "+fmtN(c.revKm)+" km":""].filter(Boolean).join(" ")}${c.revUlt||c.revUltKm!=null?" (o que chegar primeiro)":""}${last}</span>
     <span class="rs">${c.revisao?dueTag(c.revisao,30):""}${kmTag}${near?`<button type="button" class="bump" data-revdone="${c.id}">Revisão feita ›</button>`:""}</span></div>`}
+/* Versão 2.2: cada carro mostra os 4 prazos em balões coloridos (verde / laranja / vermelho) e atalhos rápidos.
+   Os detalhes (linhas, manutenções, anexos) ficam atrás de "Ver detalhes". Abastecimentos guardam-se em c.fuel [{d,v,l,km}]. */
+let carDet="";
+function carDue(c){const it=[["seguro","🛡️","Seguro"],["inspecao","🔍","Inspeção"],["iuc","🧾","IUC"],["revisao","🔧","Revisão"]].filter(([f])=>c[f]||(f==="revisao"&&c.revKm));
+  const kmLeft=c.revKm&&c.km!=null?c.revKm-c.km:null;
+  const tile=([f,ic,l])=>{const d=c[f]?daysTo(c[f]):null;let cls=d==null?"ok":d<0?"bad":d<=30?"warn":"ok";
+    if(f==="revisao"&&kmLeft!=null){if(kmLeft<=0)cls="bad";else if(kmLeft<=1500&&cls==="ok")cls="warn"}
+    const t=f==="revisao"&&kmLeft!=null&&(d==null||kmLeft<=1500)?(kmLeft<=0?"passou dos km":fmtN(kmLeft)+" km"):d==null?"":d<0?"passou":d===0?"hoje":d===1?"amanhã":d<=60?d+" dias":d<=730?Math.round(d/30.4)+" meses":Math.round(d/365)+" anos";
+    return`<span class="cdt ${cls}"><i>${ic}</i><b>${l}</b><small>${t}</small></span>`};
+  const near=it.filter(([f])=>f!=="revisao"&&daysTo(c[f])<=30);
+  const revNear=(c.revisao&&daysTo(c.revisao)<=30)||(kmLeft!=null&&kmLeft<=1500);
+  return`${it.length?`<div class="cdue">${it.map(tile).join("")}</div>`:""}<div class="qchips cq">
+    <button class="qchip g" type="button" data-carfuel="${c.id}">⛽ Abasteci</button>
+    <button class="qchip" type="button" data-carkm="${c.id}">📏 Km${c.km!=null?" · "+fmtN(c.km):""}</button>
+    ${near.map(([f,ic,l])=>`<button class="qchip o" type="button" data-carbump="${c.id}|${f}">✓ ${l==="IUC"?"IUC pago":l+" renovado"}</button>`).join("")}
+    ${revNear?`<button class="qchip o" type="button" data-revdone="${c.id}">✓ Revisão feita</button>`:""}
+    <button class="qchip p" type="button" data-cardet="${c.id}">${carDet===c.id?"Fechar detalhes":"Ver detalhes ›"}</button></div>`}
+function carFuelLine(c){const F=c.fuel||[];if(!F.length)return"";const m=ymd(new Date()).slice(0,7), M=F.filter(x=>(x.d||"").startsWith(m)), tot=M.reduce((t,x)=>t+(+x.v||0),0), last=F[F.length-1];
+  return`<div class="cfuel">⛽ Este mês: <b>${eur(tot)}</b> · ${M.length} abastecimento${M.length===1?"":"s"}<small>Último: ${fmtD(last.d)} · ${eur(+last.v)}${last.l?" · "+String(last.l).replace(".",",")+" L":""}</small></div>`}
+const carNum=v=>parseFloat(String(v).replace(/\s/g,"").replace(/\.(?=\d{3}\b)/g,"").replace(",","."));
+document.addEventListener("click",e=>{const t=e.target.closest("[data-carfuel],[data-carkm],[data-cardet]");if(!t)return;const ds=t.dataset;
+  if(ds.cardet){carDet=carDet===ds.cardet?"":ds.cardet;renderCars();return}
+  const c=bills.find(y=>y.id===(ds.carfuel||ds.carkm));if(!c)return;
+  if(ds.carkm){const v=prompt("Quantos km tem o carro agora?",c.km!=null?String(Math.round(c.km)):"");if(v===null)return;const km=carNum(v);if(isNaN(km)){toast("Número inválido");return}
+    putBill({...c,km,kmAt:Date.now()});renderCars();toast("Km atualizados");return}
+  const v=prompt("Quanto pagaste (€)?","");if(v===null)return;const val=carNum(v);if(isNaN(val)||val<=0){toast("Valor inválido");return}
+  const l=prompt("Quantos litros? (opcional)","");const lit=l?carNum(l):NaN;
+  const x={d:ymd(new Date()),v:Math.round(val*100)/100};if(!isNaN(lit)&&lit>0)x.l=Math.round(lit*100)/100;if(c.km!=null)x.km=c.km;
+  putBill({...c,fuel:[...(c.fuel||[]),x].slice(-200)});renderCars();toast("⛽ Abastecimento guardado")});
+/* Versão 2.2: balões que preenchem um campo do formulário (data-fset="campo|valor"); data-fname junta um início ao nome se estiver vazio */
+document.addEventListener("click",e=>{const t=e.target.closest("[data-fset]");if(!t)return;e.preventDefault();const f=t.closest("form"), i=t.dataset.fset.indexOf("|"), k=t.dataset.fset.slice(0,i), v=t.dataset.fset.slice(i+1), el=f&&f[k];if(!el)return;
+  el.value=v;el.dispatchEvent(new Event("change",{bubbles:true}));if(t.dataset.fname!=null&&f.n&&!f.n.value.trim()){f.n.value=t.dataset.fname;if(t.dataset.fname.endsWith(" ")){f.n.focus();try{f.n.setSelectionRange(99,99)}catch(err){}}}
+  t.parentElement.querySelectorAll("[data-fset]").forEach(x=>x.classList.toggle("on",x===t))});
 function renderCars(){const el=document.getElementById("carList");if(!el)return;const L=recsOf("car").sort((a,b)=>a.name.localeCompare(b.name,"pt"));
   const row=(c,f,label,extra)=>{if(!c[f])return"";const d=daysTo(c[f]);
     return`<div class="rrow"><span class="rl">${label}</span><span class="rm">${fmtD(c[f])}${extra?" · "+extra:""}</span><span class="rs">${dueTag(c[f],30)}${d<=30?`<button type="button" class="bump" data-carbump="${c.id}|${f}">Renovado ›</button>`:""}</span></div>`};
   el.innerHTML=L.map(c=>c.id===editRec.car?recFormFor("car",c):`<div class="rcard"><button type="button" class="rhead" data-recedit="car|${c.id}"><span style="display:flex;align-items:center;min-width:0">${carLogo(c)}<span style="min-width:0"><b>${esc(c.name)}</b>${c.plate?`<span class="plate"><i>P</i><span>${esc(c.plate.toUpperCase())}</span></span>`:""}</span></span><span class="edit">Editar</span></button>
-    ${c.km!=null?`<div class="rrow"><span class="rl">${fmtN(c.km)} km</span><span class="rm">Atualizado ${c.kmAt?(daysTo(ymd(new Date(c.kmAt)))===0?"hoje":`há ${-daysTo(ymd(new Date(c.kmAt)))} dias`):""}</span></div>`:""}
+    ${carDue(c)}${carFuelLine(c)}
+    ${carDet===c.id?`${c.km!=null?`<div class="rrow"><span class="rl">${fmtN(c.km)} km</span><span class="rm">Atualizado ${c.kmAt?(daysTo(ymd(new Date(c.kmAt)))===0?"hoje":`há ${-daysTo(ymd(new Date(c.kmAt)))} dias`):""}</span></div>`:""}
     ${row(c,"seguro","Seguro",c.seguroVal?eur(c.seguroVal):"")}${row(c,"inspecao","Inspeção")}${row(c,"iuc","IUC")}${revRow(c)}
-    ${c.notes?`<div class="rrow"><span class="rm">${esc(c.notes)}</span></div>`:""}${carLogBlock(c)}${attBlock(c)}</div>`).join("")+(editRec.car==="new"?recFormFor("car",null):"")||`<div class="rcard"><div class="rempty">Ainda não há carros. Junta o carro com as datas do seguro, inspeção, IUC e revisão.</div></div>`;
+    ${c.notes?`<div class="rrow"><span class="rm">${esc(c.notes)}</span></div>`:""}${carLogBlock(c)}${attBlock(c)}`:""}</div>`).join("")+(editRec.car==="new"?recFormFor("car",null):"")||`<div class="rcard"><div class="rempty">Ainda não há carros. Junta o carro com as datas do seguro, inspeção, IUC e revisão.</div></div>`;
   document.getElementById("addCar").hidden=editRec.car==="new"}
 /* Pedido (23/11): cofre — a palavra-passe do homebanking guarda-se encriptada (AES-GCM, chave tirada do código do cofre com PBKDF2).
    O código nunca é guardado: sem ele ninguém lê a palavra-passe (nem na base de dados). Doc "vault" guarda só uma prova para confirmar o código. */
@@ -6761,7 +6822,10 @@ function renderDocs(){safe("Palavras-passe",renderPwds);const sec=document.getEl
   document.querySelectorAll("[data-docshow]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.docshow==="1")===docShow));
   const ord=t=>{const i=DOC_TYPES.indexOf(t);return i<0?DOC_TYPES.length-1:i};
   const mask=n=>docShow?esc(n):"•••• "+esc(String(n).replace(/\s/g,"").slice(-3));
-  el.innerHTML=whos.map(w=>`<div class="rcard"><div class="rhead" style="cursor:default"><b>${esc(w)}</b></div>${L.filter(d=>d.who===w).sort((a,b)=>ord(a.type)-ord(b.type)||a.type.localeCompare(b.type,"pt")).map(d=>d.id===editRec.doc?recFormFor("doc",d):
+  const soon=L.filter(d=>d.date&&!d.ren&&daysTo(d.date)<=90).sort((a,b)=>a.date.localeCompare(b.date));
+  const sum=!L.length?"":soon.length?`<div class="dsum warn"><b>⚠️ ${soon.length} documento${soon.length===1?"":"s"} a caducar</b>${soon.map(d=>{const k=daysTo(d.date);return`<span>${esc(d.type)} · ${esc(d.who)} — ${k<0?"já caducou":k===0?"hoje":k+" dias"}</span>`}).join("")}</div>`
+    :`<div class="dsum ok"><b>✅ Documentos em dia</b><span>${L.filter(d=>d.date).length} com validade · nenhum acaba nos próximos 3 meses</span></div>`;
+  el.innerHTML=sum+whos.map(w=>`<div class="rcard"><div class="rhead" style="cursor:default"><b>${esc(w)}</b></div>${L.filter(d=>d.who===w).sort((a,b)=>ord(a.type)-ord(b.type)||a.type.localeCompare(b.type,"pt")).map(d=>d.id===editRec.doc?recFormFor("doc",d):
     `<div class="rrow"><button type="button" data-recedit="doc|${d.id}" style="background:transparent;padding:0;text-align:left;color:var(--fg);font:inherit;grid-column:1"><span class="rl" style="display:block">${esc(d.type)}</span><span class="rm" style="display:block">${[d.num?`<span style="font-variant-numeric:tabular-nums;color:var(--fg)">${mask(d.num)}</span>`:"",d.date?"Válido até "+fmtD(d.date):"",d.notes?esc(d.notes):"",(d.files||[]).length?"📎 "+d.files.length:""].filter(Boolean).join(" · ")}</span></button>
       <span class="rs" style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${d.num?`<button type="button" class="bump" data-copydoc="${d.id}">Copiar</button>`:""}${d.ren?`<span class="due ok">🔄 Renovação pedida a ${esc(fmtD(d.ren).replace(/ \d{4}$/,""))}</span>`:dueTag(d.date,90)}${!d.ren&&d.date&&daysTo(d.date)<=90?`<button type="button" class="bump" data-docren="${d.id}">🔄 Já pedi a renovação</button>`:""}</span>${(()=>{const I=(d.files||[]).filter(f=>f.type!=="application/pdf").slice(0,3);return I.length?`<div class="dthumbs">${I.map(f=>`<button type="button" class="dth${docShow?"":" blur"}" data-fopen="${d.id}|${f.id}" aria-label="Ver ${esc(f.name)}"><img data-dthumb="${f.id}" alt=""${docImgS[f.id]?` src="${docImgS[f.id]}"`:""}></button>`).join("")}</div>`:""})()}</div>`).join("")}</div>`).join("")
     +(editRec.doc==="new"?recFormFor("doc",null):"")||`<div class="rcard"><div class="rempty">Ainda não há documentos. Junta o Cartão de Cidadão, passaportes e cartas de condução para seres avisado antes de terminarem.</div></div>`;
@@ -6784,7 +6848,9 @@ document.getElementById("docPaste").addEventListener("submit",e=>{e.preventDefau
     if(old){if(old.num!==x.num){putBill({...old,num:x.num});u++}}else{putBill({id:uid(),kind:"doc",who:x.who,type:x.type,num:x.num,name:`${x.type} (${x.who})`});n++}}
   document.getElementById("docPasteTxt").value="";document.getElementById("docPaste").hidden=true;document.getElementById("docPasteBtn").hidden=false;
   renderDocs();toast(`${n} juntado${n===1?"":"s"}${u?`, ${u} atualizado${u===1?"":"s"}`:""}`)});
-let hWho="";
+let hWho="", hNewType="";
+const HQ=[["🩺","Consulta"],["💉","Vacina"],["🧪","Análises"],["🦷","Dentista"],["🔬","Exame"]];
+document.addEventListener("click",e=>{const t=e.target.closest("[data-hadd]");if(!t)return;hNewType=t.dataset.hadd;editRec.health="new";renderHealth();setTimeout(()=>{const f=document.querySelector('[data-recform="health|new"]');if(f)f.scrollIntoView({block:"center",behavior:"smooth"})},30)});
 /* Pedido (22/11): Saúde — "Como tem estado": notas do dia por pessoa (ex.: "Hoje doeu o ouvido"), com febre opcional. kind:"hnote" {who,date,text,temp} */
 let hnEdit="", hnAll=false;
 function renderHNotes(){const el=document.getElementById("hNotes");if(!el)return;const f=document.getElementById("hnForm"), td=ymd(new Date());
@@ -6808,10 +6874,14 @@ function renderHealth(){const el=document.getElementById("hNext");if(!el)return;
   const item=h=>h.id===editRec.health?recFormFor("health",h):`<button type="button" class="rrow" data-recedit="health|${h.id}" style="width:100%;background:transparent;color:var(--fg);font:inherit;text-align:left"><span class="rl">${esc(h.who)}: ${esc(h.title||h.type)}</span><span class="rm">${fmtD(h.date)}${h.time?" · "+h.time:""}${h.place?" · "+esc(h.place):""}${h.title&&h.type!=="Consulta"?" · "+esc(h.type):""}${h.notes?" · "+esc(h.notes):""}${(h.files||[]).length?" · 📎 "+h.files.length:""}</span><span class="rs">${h.date>=today?dueTag(h.date,7):""}</span></button>`;
   const next=H.filter(h=>!h.date||h.date>=today).sort((a,b)=>((a.date||"9")+(a.time||"")).localeCompare((b.date||"9")+(b.time||"")));
   const past=H.filter(h=>h.date&&h.date<today).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
-  el.innerHTML=(next.length?`<div class="rcard">${next.map(item).join("")}</div>`:"")+(editRec.health==="new"?recFormFor("health",{who:hWho,type:"Consulta",cal:true,id:"",_new:1}).replace('data-recform="health|"','data-recform="health|new"').replace(/<button class="btn danger wide"[^>]*>Apagar<\/button>/,""):"")||`<div class="rcard"><div class="rempty">Nada marcado.</div></div>`;
+  el.innerHTML=(next.length?`<div class="rcard">${next.map(item).join("")}</div>`:"")+(editRec.health==="new"?recFormFor("health",{who:hWho,type:hNewType||"Consulta",cal:true,id:"",_new:1}).replace('data-recform="health|"','data-recform="health|new"').replace(/<button class="btn danger wide"[^>]*>Apagar<\/button>/,""):"")||`<div class="rcard"><div class="rempty">Nada marcado.</div></div>`;
   document.getElementById("hPast").innerHTML=past.length?`<div class="rcard">${past.map(item).join("")}</div>`:`<div class="rcard"><div class="rempty">As consultas que já passaram aparecem aqui.</div></div>`;
   document.getElementById("hDocs").innerHTML=(D.length?`<div class="rcard">${D.sort((a,b)=>a.name.localeCompare(b.name,"pt")).map(d=>d.id===editRec.doctor?recFormFor("doctor",d):`<div class="rrow"><button type="button" data-recedit="doctor|${d.id}" style="background:transparent;padding:0;text-align:left;color:var(--fg);font:inherit;grid-column:1"><span class="rl" style="display:block">${esc(d.name)}</span><span class="rm" style="display:block">${[d.spec,d.who,d.place].filter(Boolean).map(esc).join(" · ")}</span></button><span class="rs">${d.phone?`<a class="tel" href="tel:${esc(d.phone.replace(/[^\d+]/g,""))}">📞 Ligar</a>`:""}</span></div>`).join("")}</div>`:"")+(editRec.doctor==="new"?recFormFor("doctor",null):"")||`<div class="rcard"><div class="rempty">Junta os médicos e clínicas para ligares com um toque.</div></div>`;
-  document.getElementById("addHealth").hidden=editRec.health==="new";document.getElementById("addDoctor").hidden=editRec.doctor==="new"}
+  document.getElementById("hAddQ").hidden=editRec.health==="new";
+  {const td=today, ws=hWho?[hWho]:whos, day=d=>{const k=daysTo(d);return k===0?"hoje":k===1?"amanhã":k===-1?"ontem":fmtD(d).replace(/ \d{4}$/,"")};
+   document.getElementById("hPeople").innerHTML=ws.map(w=>{const nx=recsOf("health").filter(h=>h.who===w&&h.date&&h.date>=td).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")))[0];
+     const nt=bills.filter(b=>b.kind==="hnote"&&b.who===w).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.at||0)-(a.at||0))[0];if(!nx&&!nt)return"";
+     return`<div class="hpc"><b>${esc(w)}</b><span>📅 ${nx?`${esc(nx.title||nx.type)} · ${day(nx.date)}${nx.time?" "+nx.time:""}`:"Nada marcado"}</span>${nt?`<span>📝 ${esc(nt.text)}${nt.temp!=null?" · 🌡️ "+String(nt.temp).replace(".",",")+"°":""} · ${day(nt.date)}</span>`:""}</div>`}).join("")}document.getElementById("addDoctor").hidden=editRec.doctor==="new"}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-hwho]");if(b){hWho=b.dataset.hwho;renderHealth()}});
 
 /* ---------- Carro: ler um PDF (pdf.js) e preencher os prazos ---------- */
@@ -7980,23 +8050,25 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v520";
+const APPV="casa-v521";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
-const APP_MAJOR="2.1";
+const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
 document.getElementById("appVer").textContent=`Versão ${APP_MAJOR}`;
 /* Novidades da versão 2: aparece uma vez em cada telemóvel */
-setTimeout(()=>{let seen=false;try{seen=localStorage.getItem("casa-v2-novidades")==="1"}catch(e){seen=true}if(seen)return;
+setTimeout(()=>{let seen=false;try{seen=localStorage.getItem("casa-v22-novidades")==="1"}catch(e){seen=true}if(seen)return;
   const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet v2sheet" role="dialog" aria-label="Novidades da versão 2">
-    <div class="v2top"><span class="v2badge">2.0</span><div class="rdh" style="margin:0">A nossa casa · Versão 2</div><div class="rdm" style="margin:2px 0 0">O que mudou</div></div>
+    <div class="v2top"><span class="v2badge">${APP_MAJOR}</span><div class="rdh" style="margin:0">A nossa casa · Versão 2</div><div class="rdm" style="margin:2px 0 0">O que mudou</div></div>
     <ul class="v2list">
       <li><b>🏠 Em casa</b> categorias em quadrados, stock num balão, Dar baixa e Adicionar lado a lado</li>
       <li><b>🛒 Compras</b> carrinho à parte, categorias com cor e um só botão para juntar</li>
       <li><b>💶 Contas, Créditos, Cartões e Poupanças</b> mais simples, com balões de atalho (＋10 €, compras rápidas…)</li>
-      <li><b>👨‍👩‍👧 Família e Património</b> botões em balões, ajuda escondida no ⓘ e preenchimento rápido na Saúde</li>
+      <li><b>🚗 Carro</b> os 4 prazos em cores, ⛽ Abasteci e 📏 Km num toque</li>
+      <li><b>👨‍👩‍👧 Família</b> resumo por pessoa na Saúde, próximo aniversário em destaque, balões para eventos e viagens</li>
+      <li><b>🏡 Património</b> garantias a acabar, documentos a caducar e balões ao juntar</li>
     </ul>
     <button type="button" class="btn" data-v2ok="1">Começar</button></div>`;
-  o.addEventListener("click",ev=>{if(ev.target!==o&&!ev.target.closest("[data-v2ok]"))return;o.remove();try{localStorage.setItem("casa-v2-novidades","1")}catch(e){}});document.body.appendChild(o)},1800);
+  o.addEventListener("click",ev=>{if(ev.target!==o&&!ev.target.closest("[data-v2ok]"))return;o.remove();try{localStorage.setItem("casa-v22-novidades","1")}catch(e){}});document.body.appendChild(o)},1800);
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
 async function checkUpdate(force){if(!navigator.onLine||(!force&&Date.now()-updChecked<120000))return null;updChecked=Date.now();
