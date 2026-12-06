@@ -2215,6 +2215,8 @@ function alwaysTidy2(){if(alw2Done||!items.length||!bills.length)return;alw2Done
   else{const n={id:uid(),name:"Pão rico integral",cat:"Mercearia",lvl:2,always:1,tidy:1,rtidy:1,rt2:1,mchosen:1,added:Date.now()};upsert(n);put(n)}
   putBill({id:"flag-always-2",kind:"flag",at:Date.now()})}
 function resTidy(){if(resTidyDone)return;resTidyDone=true;let c=0;
+  /* compras já guardadas (desde 6/12) com o aberto vermelho e stock: passa a um aberto novo, uma vez por produto (bt.fx) */
+  for(const it of items.filter(i=>i.bt&&i.bt.d>="2026-12-06"&&!i.bt.fx&&gaugeOn(i)&&i.use&&fillOf(i)<=1&&+i.res>0)){const n={...it,res:+it.res-1,bt:{...it.bt,fx:1}};delete n.fill;delete n.usesLeft;n.lvl=resLvl(n);upsert(n);put(n)}
   /* produtos com desenho: o estado passa a seguir o nível do aberto (ex.: garrafa cheia sem stock já não vai às compras) */
   for(const it of items.filter(i=>i.res!=null&&isRes(i)&&i.lvl!==resLvl(i))){const n={...it,lvl:resLvl(it)};if(n.lvl===2)delete n.skip;upsert(n);put(n)}
   /* o separador Peixe saiu: o peixe passa para Congelados (conta-se à unidade, com sacos se tiver) */
@@ -2982,7 +2984,8 @@ function lbUndo(it){const L=it.bt;if(!L)return null;const n={...it}, num=t=>{con
   const df=hasBags(it)?(it.bags||[]).length-(n.bags||[]).length:isRes(it)?((it.use?1:0)+(+it.res||0))-((n.use?1:0)+(+n.res||0)):(+it.qty||0)-(+n.qty||0);
   const qv=num(L.q)||(df>0?Math.round(df*100)/100:1);n.cart=1;n.buyNow=qv;n.lvl=Math.min(1,n.lvl??1);delete n.bt;delete n.skip;return n}
 function buyDone1(id){const it=items.find(i=>i.id===id);if(it&&it.med&&meds().some(m=>m.id===it.med&&m.box)){medBought(it.med);return}
-    if(it&&isRes(it)){const u=!!(it.use||(it.res==null&&it.lvl>0)), q=(+it.res||0)+Math.ceil(buyAmt(it))*(boxBuy(it)?Math.round(+it.packN):1);const n=setRes(it,true,u?q:q-1,null,["skip","buyNow","mb",...(u?[]:["fill"])]);n.lvl=Math.max(2,n.lvl);upsert(n);render();put(n);toast(`Comprado · ${resText(n)}`);return}
+    /* Pedido (06/12): garrafa/pacote aberto quase vazio (vermelho) e compra-se mais → abre-se um novo (fica cheio, verde) */
+    if(it&&isRes(it)){const u0=!!(it.use||(it.res==null&&it.lvl>0)), q=(+it.res||0)+Math.ceil(buyAmt(it))*(boxBuy(it)?Math.round(+it.packN):1), u=u0&&!(gaugeOn(it)&&fillOf(it)<=1);const n=setRes(it,true,u?q:q-1,null,["skip","buyNow","mb",...(u?[]:["fill","usesLeft"])]);n.lvl=Math.max(2,n.lvl);upsert(n);render();put(n);toast(`Comprado · ${resText(n)}`);return}
     /* Pedido (22/11): sacos com o peso (ou un.) de cada saco escolhido no carrinho (buyW, buyU); se passar a gramas, os sacos que já havia ficam com o peso médio */
     if(it&&BAGC.includes(it.cat)&&(hasBags(it)||Array.isArray(it.buyW)&&it.buyW.length)){const W=Array.isArray(it.buyW)&&it.buyW.length?it.buyW.map(Number).filter(x=>x>0):null;
       const u=it.buyU!==undefined?it.buyU:(bagW(it)?it.bagU:null), wasW=bagW(it);let old=hasBags(it)?[...it.bags]:Array(Math.max(0,Math.round(+it.qty||0))).fill(1);
@@ -7699,7 +7702,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v481";
+const APPV="casa-v482";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
