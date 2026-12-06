@@ -209,6 +209,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px}
 .rsctl .bql{font-size:13px;color:var(--muted);margin-right:2px}
 .opn{margin-top:6px;padding:5px 11px;border-radius:999px;background:var(--fill);color:var(--accent);font-size:13px;font-weight:600}
 .qrow{display:flex;align-items:center;gap:6px;flex:none}
+.b2row.cmp .b2main{cursor:pointer}.cqp{flex:none;margin-left:auto;padding:5px 10px;border-radius:12px;background:var(--fill);color:var(--fg);font-weight:700;font-size:14px;white-space:nowrap}.cqp.rc{background:color-mix(in srgb,#34c759 18%,transparent);color:#1f8a4c}
 .lbtag{color:#1f8a4c;font-weight:600}
 /* Pedido (22/11): o que foi comprado hoje fica num balão verde em Em casa */
 
@@ -2248,7 +2249,8 @@ const catSel={p:"",m:"",s:""};const shopFold=new Set();const boxShut=k=>{try{ret
 document.addEventListener("click",e=>{const b=e.target.closest("[data-boxtog]");if(!b)return;const k=b.dataset.boxtog;try{localStorage.setItem("casa-shut-"+k,boxShut(k)?"0":"1")}catch(err){}if(k.startsWith("hm-")){if(typeof renderHome==="function")renderHome()}else render()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-hmjump]");if(!b)return;const g=b.dataset.hmjump;try{localStorage.setItem("casa-shut-hm-"+g,"0")}catch(err){}renderHome();const el=document.getElementById("hmg-"+g.replace(/\W+/g,""));if(el)el.scrollIntoView({block:"start",behavior:"smooth"})});
 let tdOpen=false;document.addEventListener("click",e=>{if(!e.target.closest("[data-tdopen]"))return;tdOpen=!tdOpen;render()});
-let cartEd={};document.addEventListener("click",e=>{const t=e.target.closest("[data-cartbw]");if(!t)return;e.preventDefault();e.stopPropagation();const id=t.dataset.cartbw, it=items.find(i=>i.id===id);if(!it)return;
+let cartEd={}, cartOpen="";document.addEventListener("click",e=>{const t=e.target.closest("[data-cqopen]");if(!t)return;e.preventDefault();e.stopPropagation();cartOpen=cartOpen===t.dataset.cqopen?"":t.dataset.cqopen;render()},true);
+document.addEventListener("click",e=>{const t=e.target.closest("[data-cartbw]");if(!t)return;e.preventDefault();e.stopPropagation();const id=t.dataset.cartbw, it=items.find(i=>i.id===id);if(!it)return;
   if(cartEd[id]&&!(Array.isArray(it.buyW)&&it.buyW.length)&&!bagW(it)){delete cartEd[id]}else{cartEd[id]=1;if(!(Array.isArray(it.buyW)&&it.buyW.length)&&!bagW(it)){const n={...it,buyW:Array(Math.max(1,Math.round(buyAmt(it)))).fill(500),buyU:"g"};upsert(n);put(n)}}render()},true);
 document.addEventListener("change",e=>{const t=e.target.closest("[data-bwu]");if(!t)return;const it=items.find(i=>i.id===t.dataset.bwu);if(!it)return;const u=t.value==="un."?null:t.value;
   const W=Array.isArray(it.buyW)&&it.buyW.length?it.buyW:Array(Math.max(1,Math.round(buyAmt(it)))).fill(u?500:1);const n={...it,buyW:W,buyU:u,buyNow:W.length};upsert(n);put(n);render()});
@@ -2402,6 +2404,9 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const bwOf=i=>Array.isArray(i.buyW)&&i.buyW.length?i.buyW:Array(Math.max(1,Math.round(buyAmt(i)))).fill(bagSize(i));
   const bwU=i=>i.buyU!==undefined?(i.buyU||"un."):bagW(i)?i.bagU:"un.", bwOpen=i=>BAGC.includes(i.cat)&&(bagW(i)||cartEd[i.id]||Array.isArray(i.buyW)&&i.buyW.length);
   const bwEd=i=>`<div class="bwrow">${bwOf(i).map((w,k)=>`<span class="bwch">Saco ${k+1}<input data-bw="${i.id}|${k}" type="text" inputmode="decimal" value="${String(w).replace(".",",")}" aria-label="Saco ${k+1}">${bwU(i)}${bwOf(i).length>1?`<button type="button" data-bwdel="${i.id}|${k}" aria-label="Tirar saco ${k+1}">✕</button>`:""}</span>`).join("")}<button type="button" class="chip" data-bwadd="${i.id}">＋ saco</button><select class="bwu" data-bwu="${i.id}" aria-label="Unidade dos sacos">${["g","kg","un."].map(u=>`<option${bwU(i)===u?" selected":""}>${u}</option>`).join("")}</select></div>`;
+  /* Pedido (06/12): no carrinho, cada produto numa linha simples com a quantidade (🧾 quando veio do talão); tocar abre o − / + */
+  const cartRow=i=>cartOpen===i.id||cartEd[i.id]?rightRow(i).replace('class="b2main" tabindex="-1" style="cursor:default"',`class="b2main" data-cqopen="${i.id}"`):
+    `<div class="b2row in cmp"><button type="button" class="b2main" data-cqopen="${i.id}" aria-label="Mudar a quantidade de ${esc(i.name)}"><span class="b2chk on" aria-hidden="true">✓</span><span class="b2t"><b>${esc(i.name)}</b><small>Em casa: ${esc(pickHas(i))}</small></span><span class="cqp${i.rcAt&&Date.now()-i.rcAt<3*864e5?" rc":""}">${i.rcAt&&Date.now()-i.rcAt<3*864e5?"🧾 ":""}${String(buyAmt(i)).replace(".",",")} ${boxBuy(i)?(buyAmt(i)===1?"caixa":"caixas"):BAGC.includes(i.cat)&&(packBuy(i)||bagW(i))?(buyAmt(i)===1?"saco":"sacos"):!i.unit||i.unit==="un"||isRes(i)?"un.":i.unit}</span></button><button type="button" class="b2x" data-uncart="${i.id}" data-ask="1" aria-label="Tirar ${esc(i.name)} do carrinho">✕</button></div>`;
   const rightRow=i=>`<div class="b2row in"><button type="button" class="b2main" tabindex="-1" style="cursor:default" aria-label="${esc(i.name)}"><span class="b2chk on" aria-hidden="true">✓</span><span class="b2t"><b>${esc(i.name)}</b><small>Em casa: ${esc(pickHas(i))}${catSel.s&&(i.shop||"")!==(catSel.s==="~"?"":catSel.s)?` · ${i.shop?esc(i.shop):"sem loja"}`:""}</small></span></button>${BAGC.includes(i.cat)?`<button type="button" class="b2e" data-cartbw="${i.id}" aria-label="Pesos dos sacos de ${esc(i.name)}">✏️</button>`:`<button type="button" class="b2e" data-sedit="${i.id}" aria-label="Editar ${esc(i.name)}">✏️</button>`}<button type="button" class="b2x" data-uncart="${i.id}" data-ask="1" aria-label="Tirar ${esc(i.name)} do carrinho">✕</button>${bwOpen(i)?bwEd(i):`<div class="qrow" role="group" aria-label="Quanto trouxe de ${esc(i.name)}"><button type="button" class="qb" data-bq="${i.id}|-1" aria-label="Menos">−</button><span class="qv"><input class="qin" data-bqv="${i.id}" type="text" inputmode="decimal" value="${String(buyAmt(i)).replace(".",",")}" aria-label="Quanto trouxe de ${esc(i.name)}"><small>${boxBuy(i)?(buyAmt(i)===1?"caixa":"caixas"):unitShort({...i,qty:buyAmt(i),unit:packBuy(i)?"sacos":isRes(i)?"un":i.unit})}</small></span><button type="button" class="qb" data-bq="${i.id}|1" aria-label="Mais">+</button></div>`}</div>`;
   /* Cada categoria com o seu ícone e cor, em destaque */
   const ALLC=[...new Set([...PCATS,...CATS,...MEAT,"Farmácia"])];
@@ -2409,8 +2414,8 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const byCat=(L,row)=>ALLC.map(c=>{const G=L.filter(i=>i.cat===c);return G.length?`<div class="b2grp">${catHd(c)}${G.map(row).join("")}</div>`:""}).join("");
   /* Pedido (22/11): uma só lista do carrinho (em cima), com as quantidades; em baixo só o que falta */
   const twoCols=(L,R)=>`<div class="bcol" style="margin-top:8px"><h4>Falta <span>${L.length}</span></h4>${byCat(L,leftRow)||`<p class="b2none">${R.length?"Está tudo no carrinho 🎉":"Já tens tudo 🎉"}</p>`}</div>`;
-  const qtyPanel=()=>`<div class="qpanel bcol cart"><h4>🛒 No carrinho <span>${cartL.length}</span></h4><label class="btn" role="button" style="display:block;text-align:center;cursor:pointer;margin:4px 0 8px">🧾 Pôr as quantidades pelo talão (foto ou PDF)<input type="file" accept="image/*,application/pdf,.pdf" data-cartrc="1" hidden></label><p class="note" style="margin:2px 0 6px">Ou acerta à mão quanto trouxeste (sacos em gramas: o peso de cada um). O ✕ tira do carrinho.</p>
-    ${byCat(cartL,rightRow)}
+  const qtyPanel=()=>`<div class="qpanel bcol cart"><h4>🛒 No carrinho <span>${cartL.length}</span></h4><label class="btn" role="button" style="display:block;text-align:center;cursor:pointer;margin:4px 0 8px">🧾 Pôr as quantidades pelo talão (foto ou PDF)<input type="file" accept="image/*,application/pdf,.pdf" data-cartrc="1" hidden></label><p class="note" style="margin:2px 0 6px">Sem talão? Toca num produto para acertar quanto trouxeste. O ✕ tira do carrinho.</p>
+    ${byCat(cartL,cartRow)}
     <button type="button" class="btn ghost" data-pickgo="1" style="width:100%;margin-top:8px">＋ Trouxe mais alguma coisa? (escolher produto)</button>
     <button type="button" class="btn" data-cartdone="1" style="margin-top:8px;width:100%;background:#34c759">✓ Guardar compras (${cartL.length}) — fica em casa</button></div>`;
   const sk=catSel.s, inShop=sk!==""&&byShop[sk==="~"?"":sk];if(sk&&!inShop)catSel.s="";
@@ -7448,13 +7453,13 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
     /* guardar: produtos novos, quantidades somadas por produto e o que se aprendeu (nomes do talão, soltos/embalagens) */
     let nNew=0;lines.forEach(ln=>{if(ln.sel!=="new"||!ln.nw)return;const ex=items.find(i=>i.name.toLowerCase()===ln.nw.name.toLowerCase());if(ex){ln.sel=(ex.cart?"":"+")+ex.id;return}
       const n={id:uid(),name:ln.nw.name.charAt(0).toUpperCase()+ln.nw.name.slice(1),cat:ln.nw.cat,lvl:0,cart:1,tidy:1,rtidy:1,rt2:1,added:Date.now(),rcAka:[crKey(ln.n)]};
-      if(!MEAT.includes(n.cat)&&resDefault(n)){n.use=false;n.res=0}else{n.cnt=true;n.qty=0;n.unit="un"}n.buyNow=Math.max(1,Math.round(ln.qv||1));if(g.shop)n.shop=g.shop;upsert(n);put(n);nNew++;ln.sel=""});
+      if(!MEAT.includes(n.cat)&&resDefault(n)){n.use=false;n.res=0}else{n.cnt=true;n.qty=0;n.unit="un"}n.buyNow=Math.max(1,Math.round(ln.qv||1));n.rcAt=Date.now();if(g.shop)n.shop=g.shop;upsert(n);put(n);nNew++;ln.sel=""});
     const tot={}, learn={};lines.forEach(ln=>{const it=tgt(ln.sel||"");
       if(it){const v=ln.qv!=null?ln.qv:defQ(it,ln);if(v>0){tot[ln.sel]=(tot[ln.sel]||0)+v;const N=crPackN(ln), pq=Math.max(1,Math.round(+ln.q||1));
         const L=learn[it.id]=learn[it.id]||{aka:[],un:null};if(ln.sel!==ln.guess)L.aka.push(crKey(ln.n));if(canU(it)&&N>1)L.un=Math.abs(v-pq*N)<.001?true:Math.abs(v-pq)<.001?false:L.un}}
       if(ln.sel===""&&ln.guess){const gi=items.find(i=>i.id===ln.guess.replace(/^\+/,"")), k=crKey(ln.n);if(gi&&(gi.rcAka||[]).includes(k)){const nn={...gi,rcAka:gi.rcAka.filter(x=>x!==k)};upsert(nn);put(nn)}}});
     let n=0;Object.entries(tot).forEach(([val,v])=>{const it=tgt(val);if(!it)return;const add=val.startsWith("+"), L=learn[it.id]||{aka:[]};
-      const nn={...it,buyNow:isRes(it)||packBuy(it)||boxBuy(it)?Math.max(1,Math.round(v)):Math.round(v*100)/100,unit:it.unit||"un",...(add?{cart:true,lvl:Math.min(1,it.lvl??1)}:{})};delete nn.buyW;
+      const nn={...it,buyNow:isRes(it)||packBuy(it)||boxBuy(it)?Math.max(1,Math.round(v)):Math.round(v*100)/100,unit:it.unit||"un",rcAt:Date.now(),...(add?{cart:true,lvl:Math.min(1,it.lvl??1)}:{})};delete nn.buyW;
       if(L.aka.length)nn.rcAka=[...new Set([...(it.rcAka||[]),...L.aka])].slice(-12);if(L.un===true)nn.rcUnits=true;else if(L.un===false)delete nn.rcUnits;upsert(nn);put(nn);n++});
     const gG=S.querySelector("#crG"), bsel=S.querySelector("#crB"), bid=gG&&gG.checked?(bsel?bsel.value:bud.id):"";o.remove();render();
     toast(`🛒 ${n} produto${n===1?"":"s"} do carrinho com a quantidade do talão${nNew?` · ${nNew} novo${nNew===1?"":"s"}`:""}`);if(bid)setTimeout(()=>rcOpen(file,bid,txt,g,{cart:1}),500)});
@@ -7681,7 +7686,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v477";
+const APPV="casa-v478";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
