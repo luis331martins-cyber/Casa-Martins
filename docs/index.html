@@ -423,8 +423,8 @@ form.addbill{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-i
 .ctile .bar{width:100%;height:5px;border-radius:3px;background:var(--line);margin-top:auto;overflow:hidden}.ctile .bar i{display:block;height:100%;background:#34c759;border-radius:3px}
 .ctile.add{align-items:center;justify-content:center;color:var(--accent);font-weight:600;background:rgba(255,255,255,.45);box-shadow:none;border:1.5px dashed var(--line)}
 .stat2{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.stat2 button{background:var(--surface);border:0;border-radius:16px;padding:10px 12px;text-align:left;font:inherit;color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08)}.stat2 b{display:block;font-size:26px;font-weight:800;line-height:1.1}.stat2 span{font-size:12px;color:var(--muted)}
-#tab-despensa.home #pantry{order:1}#tab-despensa.home #useOpen,#tab-despensa.home #useBox,#tab-despensa.home .ecrow,#tab-despensa.home #pAdd{order:2}
-#tab-despensa.home #useOpen{background:var(--surface)!important;color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.08)}#tab-despensa.home .ecrow [data-addopen]{display:none}
+#tab-despensa.home #pantry{order:1}#tab-despensa.home #pAdd{order:2}#tab-despensa .ecrow #useOpen{flex:1.6}
+#tab-despensa.home .ecrow [data-addopen]{display:none}
 .psec{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin:10px 6px 4px}
 .pcard{background:var(--surface);border-radius:18px;padding:2px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .pr{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:10px 0}.pr>.lvb{flex-basis:100%;margin:2px 0 0 44px!important}.pr+.pr{border-top:1px solid var(--line)}
@@ -1549,9 +1549,8 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Em casa</span><span></span></nav>
     <h1 class="large">Em casa</h1>
     <div class="summary" id="summary"></div>
-    <button type="button" class="btn" id="useOpen" style="background:#ff9500">➖ Dar baixa (gastei / acabou)</button>
     <div id="useBox" hidden></div>
-    <div class="ecrow"><button type="button" class="btn ghost" data-allopen="">📋 Ver tudo</button><button type="button" class="btn ghost addopen" data-addopen="pAdd">＋ Adicionar</button></div>
+    <div class="ecrow"><button type="button" class="btn" id="useOpen" style="background:#ff9500">➖ Dar baixa</button><button type="button" class="btn ghost" data-allopen="">📋 Ver tudo</button><button type="button" class="btn ghost addopen" data-addopen="pAdd">＋ Adicionar</button></div>
     <div id="pAdd" class="addbox" hidden>
     <div id="pAddForm"></div>
     <form class="add" id="addForm" autocomplete="off" hidden>
@@ -7933,7 +7932,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v512";
+const APPV="casa-v513";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
