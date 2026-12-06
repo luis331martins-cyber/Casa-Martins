@@ -175,6 +175,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px}
 .qadd{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--fill);border-radius:14px;padding:10px}.qadd .wide{grid-column:1/-1}.qah{grid-column:1/-1;font-weight:800}.qadd label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600}.qadd input,.qadd select{min-width:0;padding:10px;border-radius:10px;border:0;background:var(--surface);color:var(--fg);font-size:15px}
 .lowbox .mrow{padding:5px 2px;gap:8px}.lowbox .mbadge{min-width:42px;padding:3px 4px;border-radius:9px}.lowbox .mbadge b{font-size:15px}.lowbox .mbadge small{font-size:9px}.lowbox .mt b{font-size:15px}
 .mput{min-width:40px}.lowbox .mput{width:40px;height:36px;padding:0;font-size:18px;border-radius:12px}.lowbox .b2e{width:32px;height:32px}.mgauge{display:inline-block;width:12px;height:16px;vertical-align:-3px;margin-right:4px}.mgauge svg{width:12px;height:16px}
+.tvz{margin:6px 0 4px;background:var(--fill);border-radius:12px;padding:8px 10px}.tvz summary{font-weight:700;font-size:14px;cursor:pointer}.tvz summary small{font-weight:500;color:var(--muted)}.tvz .mrow{opacity:.9}
 .ecrow{display:flex;gap:8px}.ecrow>.btn{flex:1;margin:0}.alld{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}button.pill{cursor:pointer;font:inherit;font-size:13px;font-weight:600}
 .shoph{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-size:17px}.shoph>span:last-child{margin-left:auto;font-size:13px;color:var(--muted)}.shi{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}.msec.lo .msh{color:#ff3b30}.msec.lo .mput{background:#ff3b30;color:#fff}
 .lowbar{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:2px 0 4px}.lowbar .lowp{margin:0;flex:1}.lowall{flex:none;padding:8px 12px;border-radius:999px;background:#ff3b30;color:#fff;font-weight:700;font-size:13px}
@@ -2415,7 +2416,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const byShop={};[...want,...cartL].forEach(i=>{const k=i.shop||"";(byShop[k]=byShop[k]||[]).push(i)});
   const shopNames=Object.keys(byShop).sort((a,b)=>!a?1:!b?-1:a.localeCompare(b,"pt"));
   /* Pedido (06/12): na lista, em vez de só "Está a acabar", mostra o que ainda há em casa (ex.: "Pouco · tens 2 un.") */
-  const metaOf=i=>{if(i.lvl===0)return"Tens: nada";const h=i.med?"":pickHas(i);return!h||["em casa","em uso","aberto","nada"].includes(h)?"Tens: pouco":`Tens: ${esc(h)}`};
+  const metaOf=i=>{if(i.lvl===0)return`<b style="color:var(--bad)">Acabou</b>`;const h=i.med?"":pickHas(i);return!h||`<b style="color:#ff9f0a">Pouco</b>${["em casa","em uso","aberto","nada"].includes(h)?"":` · tens ${esc(h)}`}`};
   const leftRow=i=>`<div class="b2row"><button type="button" class="b2main" data-cart="${i.id}" aria-label="Pôr ${esc(i.name)} no carrinho"><span class="b2chk" aria-hidden="true"></span><span class="b2t"><b>${esc(i.name)}</b><small>${metaOf(i)}</small></span></button><button type="button" class="b2e" data-sedit="${i.id}" aria-label="Editar ${esc(i.name)}">✏️</button><button type="button" class="b2x" data-skip="${i.id}" aria-label="Não comprei ${esc(i.name)}">✕</button></div>`;
   /* Pedido (21/11): no carrinho acerta-se logo a quantidade que se trouxe (− / +) */
   const bwOf=i=>Array.isArray(i.buyW)&&i.buyW.length?i.buyW:Array(Math.max(1,Math.round(buyAmt(i)))).fill(bagSize(i));
@@ -2438,33 +2439,29 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const sk=catSel.s, inShop=sk!==""&&byShop[sk==="~"?"":sk];if(sk&&!inShop)catSel.s="";
   const showQty=cartL.length>0;
   const sEdit=shopEdit&&editItem===shopEdit&&items.find(i=>i.id===shopEdit);if(!sEdit)shopEdit="";
-  /* Pedido (06/12): o que falta comprar logo em cima, separado por loja na mesma página (sem entrar); o carrinho fica por baixo */
-  catSel.s="";const wantBy={};want.forEach(i=>{const k=i.shop||"";(wantBy[k]=wantBy[k]||[]).push(i)});
-  const wn=Object.keys(wantBy).sort((a,b)=>!a?1:!b?-1:a.localeCompare(b,"pt"));
-  const shopIco=n=>{const m=SHOPCOL.find(([re])=>re.test(n.toLowerCase())), ini=n?n.split(/[\s/]+/).filter(w=>w.length>2||/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join("")||n[0].toUpperCase():"?";
-    return`<span class="shi" style="background:linear-gradient(135deg,${m?m[1]:"#9aa3ad"} 0 50%,${m?m[2]:"#5d6670"} 50% 100%);color:${m?m[3]:"#fff"}">${esc(ini)}</span>`};
-  const falta=`<div class="bcol" style="margin-top:4px"><h4>🛍️ Falta comprar <span>${want.length}</span></h4>${want.length?(wn.length>1?wn.map(k=>`<div class="shoph">${shopIco(k)}<b>${k?esc(k):"Sem loja"}</b><span>${wantBy[k].length}</span></div>${byCat(wantBy[k],leftRow)}`).join(""):byCat(want,leftRow)):`<p class="b2none">${cartL.length?"Está tudo no carrinho 🎉":"Já tens tudo 🎉"}</p>`}</div>`;
-  shop.innerHTML=(sEdit?`<div class="sedit"><div class="sedh">✏️ Detalhes de ${esc(sEdit.name)}</div>${(sEdit.lvl??2)<2?`<button type="button" class="btn danger" data-unlist="${sEdit.id}" style="width:100%;margin:0 0 10px">🗑️ Tirar da lista de compras</button>`:""}${itemFormFn(sEdit)}</div>`:"")+
-    (!want.length&&!cartL.length?`<div class="empty">A lista está vazia. Junta produtos acima ou com o ＋ em “Pode faltar”.</div>`:falta+(showQty?qtyPanel():""));
   const maybe=sorted.filter(isMaybe);
   /* Talvez comprar: em cima o que tem pouco (é o que é mesmo para comprar), em baixo o que ainda chega */
   const mUnk=i=>isRes(i)?i.res==null:i.qty==null;
   const mLow=i=>!mUnk(i)&&(isRes(i)?(((i.use?1:0)+(+i.res||0))<=wantOf(i)||(gaugeOn(i)&&!(+i.res)&&fillOf(i)<=2)):i.qty<=lowOf(i));
-  const mBadge=i=>{const has=isRes(i)?(i.res==null?null:+i.res||0):i.qty, low=mLow(i);
-    const t=has==null?"?":isRes(i)?`${has}`:String(has).replace(".",","), u=has==null?"sem nº":isRes(i)?"guardados":unitShort(i);
+  const mBadge=i=>{const has=isRes(i)?(i.res==null?null:(+i.res||0)+((i.use!=null?i.use:(i.lvl??2)>0)?1:0)):i.qty, low=mLow(i);
+    const t=has==null?"?":isRes(i)?`${has}`:String(has).replace(".",","), u=has==null?"sem nº":isRes(i)?"tens":unitShort(i);
     return`<span class="mbadge ${has==null?"unk":low?"lo":"ok"}"><b>${t}</b><small>${u}</small></span>`};
   /* linha compacta: [quanto há] nome · (desenho do aberto) loja · ✏️ · ＋ */
   const mSub=i=>{const op=isRes(i)&&(i.use!=null?i.use:(i.lvl??2)>0);return[isRes(i)?(op?"1 aberto"+(gaugeOn(i)?" ("+FILL[fillOf(i)][0].toLowerCase()+")":""):"nenhum aberto"):"",i.shop?esc(i.shop):""].filter(Boolean).join(" · ")};
   const mRow=i=>`<div class="mrow${mLow(i)?" lo":""}">${mBadge(i)}<div class="mt"><b>${esc(i.name)}</b><small>${gaugeOn(i)&&isRes(i)&&(i.use!=null?i.use:true)?`<span class="mgauge">${fillSVG(i)}</span>`:""}${mSub(i)}</small></div><button type="button" class="b2e" data-sedit="${i.id}" aria-label="Editar ${esc(i.name)}">✏️</button><button type="button" class="mput" data-maybe="${i.id}" aria-label="Pôr ${esc(i.name)} na lista">＋</button></div>`;
   /* Por categoria (com a faixa da categoria); o que tens pouco vai para cima, num cartão à parte, antes da lista */
   const mGrp=L=>[...ALLC,...new Set(L.map(i=>i.cat).filter(c=>!ALLC.includes(c)))].map(c=>{const G=L.filter(i=>i.cat===c);return G.length?`<div class="mcat">${catHd(c)}${G.map(mRow).join("")}</div>`:""}).join("");
-  /* Pedido (06/12): "Tens pouco" e "Talvez comprar" juntos numa só caixa, do mais urgente ao que ainda chega */
-  if(maybe.length){const lo=maybe.filter(mLow), unk=maybe.filter(mUnk), ok=maybe.filter(i=>!mLow(i)&&!mUnk(i));
-    lo.sort((a,b)=>((isRes(a)?(a.use?1:0)+(+a.res||0):+a.qty||0)-(isRes(b)?(b.use?1:0)+(+b.res||0):+b.qty||0)));
-    const shutM=boxShut("maybe");shop.insertAdjacentHTML("beforeend",`<div class="mbox${shutM?" shut":""}"><button type="button" class="mboxh" data-boxtog="maybe" aria-expanded="${!shutM}"><span>🤔 Pode faltar</span><span class="mcount">${maybe.length}</span><i>${shutM?"⌄":"⌃"}</i></button>
-      ${lo.length?`<div class="msec lo"><div class="msh">⚠️ Tens pouco <span>${lo.length}</span></div><div class="lowbar"><p class="lowp">O número é o que tens guardado. <b>＋</b> junta à lista.</p><button type="button" class="lowall" data-maybeall="1">＋ Juntar todos</button></div>${mGrp(lo)}</div>`:""}
-      ${unk.length?`<div class="msec unk"><div class="msh">❔ Sem quantidade registada <span>${unk.length}</span></div>${mGrp(unk)}<p class="mhint">Diz quanto tens (em Em casa) e passam a ir para o sítio certo.</p></div>`:""}
-      ${ok.length?`<div class="msec ok"><div class="msh">✓ Ainda chega <span>${ok.length}</span></div>${mGrp(ok)}</div>`:""}</div>`)}
+  /* Pedido (06/12): o que falta comprar logo em cima, separado por loja na mesma página (sem entrar); o carrinho fica por baixo */
+  /* Pedido (06/12): uma só lista por loja — primeiro o que acabou, depois o que tens pouco; no fim de cada loja, "Talvez" (o que ainda chega) com ＋ */
+  catSel.s="";const wantBy={}, mayBy={};[...want].sort((a,b)=>(a.lvl??2)-(b.lvl??2)||a.name.localeCompare(b.name,"pt")).forEach(i=>{const k=i.shop||"";(wantBy[k]=wantBy[k]||[]).push(i)});
+  maybe.forEach(i=>{const k=i.shop||"";(mayBy[k]=mayBy[k]||[]).push(i)});
+  const wn=[...new Set([...Object.keys(wantBy),...Object.keys(mayBy)])].sort((a,b)=>!a?1:!b?-1:a.localeCompare(b,"pt"));
+  const tvz=k=>mayBy[k]&&mayBy[k].length?`<details class="tvz"><summary>🤔 Talvez · ${mayBy[k].length} <small>ainda chega, mas pode faltar</small></summary>${mGrp(mayBy[k])}</details>`:"";
+  const shopIco=n=>{const m=SHOPCOL.find(([re])=>re.test(n.toLowerCase())), ini=n?n.split(/[\s/]+/).filter(w=>w.length>2||/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join("")||n[0].toUpperCase():"?";
+    return`<span class="shi" style="background:linear-gradient(135deg,${m?m[1]:"#9aa3ad"} 0 50%,${m?m[2]:"#5d6670"} 50% 100%);color:${m?m[3]:"#fff"}">${esc(ini)}</span>`};
+  const falta=`<div class="bcol" style="margin-top:4px"><h4>🛍️ Lista de compras <span>${want.length}</span></h4>${want.length||maybe.length?wn.map(k=>`${wn.length>1?`<div class="shoph">${shopIco(k)}<b>${k?esc(k):"Sem loja"}</b><span>${(wantBy[k]||[]).length}</span></div>`:""}${wantBy[k]?byCat(wantBy[k],leftRow):`<p class="b2none" style="margin:4px 0">Nada a faltar aqui 🎉</p>`}${tvz(k)}`).join(""):`<p class="b2none">${cartL.length?"Está tudo no carrinho 🎉":"Já tens tudo 🎉"}</p>`}</div>`;
+  shop.innerHTML=(sEdit?`<div class="sedit"><div class="sedh">✏️ Detalhes de ${esc(sEdit.name)}</div>${(sEdit.lvl??2)<2?`<button type="button" class="btn danger" data-unlist="${sEdit.id}" style="width:100%;margin:0 0 10px">🗑️ Tirar da lista de compras</button>`:""}${itemFormFn(sEdit)}</div>`:"")+
+    (!want.length&&!cartL.length&&!maybe.length?`<div class="empty">A lista está vazia. Junta produtos acima.</div>`:falta+(showQty?qtyPanel():""));
   /* Pedido (22/11): "O que comprei" — o que entrou em casa hoje / ontem / nos últimos 7 dias, com o que havia antes e o que ficou */
   {const td=ymd(new Date()), yd=ymd(new Date(Date.now()-864e5)), wk=ymd(new Date(Date.now()-6*864e5)), per=boughtPer, inP=i=>i.bt&&i.bt.d&&(per==="h"?i.bt.d===td:per==="o"?i.bt.d===yd:i.bt.d>=wk);
     const L=sorted.filter(i=>!i.med&&i.bt&&i.bt.d&&i.bt.d>=wk);if(items.length){const S=L.filter(inP).sort((a,b)=>b.bt.d.localeCompare(a.bt.d)||a.name.localeCompare(b.name,"pt")), shutB=boxShut("bought");
@@ -7777,7 +7774,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v492";
+const APPV="casa-v493";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
