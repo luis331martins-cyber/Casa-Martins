@@ -7344,7 +7344,8 @@ const CR_STOP=/^(continente|cnt|cont|pingo|doce|lidl|auchan|mercadona|intermarch
 /* abreviaturas dos talões (ex.: "QJ BARRAR", "IOG SOL YOPRO") */
 const CR_ABR={qj:"queijo",iog:"iogurte",bol:"bolacha",bolac:"bolacha",bisc:"bolacha",biscoito:"bolacha",biscoitos:"bolacha",bolachas:"bolacha",cookies:"bolacha",far:"farinha",ref:"refrigerante",toal:"toalhitas",ph:"papel higienico",sals:"salsicha",bat:"batata",cr:"creme",masc:"mascara",saq:"saqueta",col:"coloracao",cad:"caderno",pal:"paloco",rec:"recarga",deo:"desodorizante",past:"pastilhas",pst:"pastilhas",pastilha:"pastilhas",det:"detergente",deterg:"detergente",detg:"detergente",liq:"liquido",maq:"maquina",maqu:"maquina",amac:"amaciador",lix:"lixivia",roup:"roupa",lou:"loica",caps:"capsulas",desinf:"desinfetante",multiu:"multiusos",esfreg:"esfregao",lava:"lava",choc:"chocolate",leit:"leite"};
 const crWords=t=>noAcc(t).replace(/[^a-z0-9 ]/g," ").replace(/\bpast\s+dent\w*/g,"pasta dentes").replace(/\b(liq\w*|lava)\s+(loica|lou\w*)/g,"detergente loica").replace(/\bfairy\b/g,"detergente loica").split(/\s+/).map(w=>CR_ABR[w]||w).join(" ").split(" ").filter(w=>w.length>=3&&!/^\d/.test(w)&&!CR_STOP.test(w));
-const crHit=(a,b)=>a.startsWith(b.slice(0,5))||b.startsWith(a.slice(0,5));
+/* palavras curtas (ex.: "bola") têm de ser iguais; as outras basta começarem igual (5 letras) */
+const crHit=(a,b)=>Math.min(a.length,b.length)<5?a===b:a.startsWith(b.slice(0,5))||b.startsWith(a.slice(0,5));
 const crScore=(itName,rn)=>{const I=crWords(itName), R=crWords(rn);if(!I.length||!R.length)return 0;
   /* o tipo do produto vem no início da linha do talão: "Leite" não apanha "Bolacha choco leite" */
   const f=I.filter(w=>R.some(x=>crHit(w,x))).length/I.length;
@@ -7367,7 +7368,9 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
   if(!lines.length)lines=scParse(txt).map(y=>({n:y.name,q:y.qty||1}));
   const cart=items.filter(i=>i.cart&&(i.lvl??2)<2).sort((a,b)=>a.name.localeCompare(b.name,"pt"));if(!lines.length){toast("Não consegui ler os produtos do talão. Tenta o PDF ou uma foto direita e com luz.");return}
   const rest=items.filter(i=>!i.cart);
-  lines.forEach(ln=>{const b=crBest(ln.n,cart);ln.guess=b?b.id:"";if(!b){const em=crBest(ln.n,rest);if(em)ln.em=em.id}});
+  /* "parece ser": o mesmo tipo de produto (1.ª palavra, ex.: bolachas, desodorizante) — fica escolhido para validares */
+  const crMaybe=n=>{const R=crWords(n);if(!R.length||R[0].length<4)return null;let best=null,bs=-1;cart.forEach(c=>{const I=crWords(c.name);if(!I.length||!crHit(I[0],R[0]))return;const sc=I.filter(w=>R.some(x=>crHit(w,x))).length/I.length;if(sc>bs){bs=sc;best=c}});return best};
+  lines.forEach(ln=>{const b=crBest(ln.n,cart);ln.guess=b?b.id:"";if(!b){const m=crMaybe(ln.n);if(m){ln.guess=m.id;ln.maybe=1}else{const em=crBest(ln.n,rest);if(em)ln.em=em.id}}});
   const buds=bills.filter(b=>isBud(b)&&!isRest(b)), bud=buds.find(b=>/supermerc|mercearia|compras/i.test(b.name||""))||buds[0];
   const uS=(c,v)=>BAGC.includes(c.cat)&&(packBuy(c)||bagW(c))?(v===1?"saco":"sacos"):boxBuy(c)?(v===1?"caixa":"caixas"):!c.unit||c.unit==="un"?"un.":c.unit;
   const tgt=v=>v?items.find(i=>i.id===v.replace(/^\+/,"")):null, fmt=v=>String(v).replace(".",",");
@@ -7377,11 +7380,12 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
     <div class="crt"><b>${esc(ln.n)}</b><small>${ln.q!==1?"×"+fmt(ln.q)+" · ":""}${ln.v?eur(+ln.v):""}</small></div>
     <div class="crc"><select class="crsel" data-li="${li}"><option value="">— não é do carrinho —</option><optgroup label="🛒 No carrinho">${cart.map(c=>`<option value="${c.id}"${c.id===sel?" selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>${em?`<optgroup label="Juntar ao carrinho (do Em casa)"><option value="+${em.id}">${esc(em.name)}</option></optgroup>`:""}</select>
     <input class="crq" data-li="${li}" type="text" inputmode="decimal"><small class="cru"></small></div><div class="chips crch" style="gap:6px"></div></div>`};
-  const G=lines.map((ln,li)=>[ln,li]), A=G.filter(([ln])=>ln.guess), B=G.filter(([ln])=>!ln.guess);
+  const G=lines.map((ln,li)=>[ln,li]), A=G.filter(([ln])=>ln.guess&&!ln.maybe), Q=G.filter(([ln])=>ln.maybe), B=G.filter(([ln])=>!ln.guess);
   const o=document.createElement("div");o.className="rdovl";
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">🧾 O que está no talão</div>
     <div class="rdm">Em cada linha escolhe o produto do carrinho. Onde já sugeri, confirma; se estiver mal, muda. Duas linhas para o mesmo produto somam.</div>
     ${A.length?`<div class="crh">✓ Sugeri (${A.length})</div>${A.map(([ln,li])=>row(ln,li)).join("")}`:""}
+    ${Q.length?`<div class="crh">❓ Parece ser — confirma (${Q.length})</div><p class="note" style="margin:0">É o mesmo tipo de produto. Se não for, muda ou põe “não é do carrinho”.</p>${Q.map(([ln,li])=>row(ln,li)).join("")}`:""}
     <div class="crh">Resto do talão (${B.length})</div><p class="note" style="margin:0">Escolhe só se for de algum produto do carrinho; o resto fica como está.</p>${B.map(([ln,li])=>row(ln,li)).join("")}
     <div class="crh">Sem linha do talão</div><p class="note crleft" style="margin:0"></p>
     ${bud?`<label class="tick" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;margin-top:6px"><input type="checkbox" id="crG" class="switch" checked> Juntar também o gasto${buds.length>1?"":` em ${esc(bud.name)}`}</label>${buds.length>1?`<select id="crB">${buds.map(b=>`<option value="${b.id}"${b===bud?" selected":""}>${esc(b.name)}</option>`).join("")}</select>`:""}`:""}
@@ -7630,7 +7634,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v472";
+const APPV="casa-v473";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
