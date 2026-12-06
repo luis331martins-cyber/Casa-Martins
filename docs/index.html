@@ -7633,9 +7633,15 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-allopen]")
   const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet prs" role="dialog"><div class="rdh" style="display:flex;justify-content:space-between;align-items:center">📋 Tudo o que há em casa<button type="button" class="back" data-prx="1">Fechar</button></div>
     <input type="search" class="prq" placeholder="Procurar produto" autocomplete="off">
     <div class="seg" role="group" style="align-self:flex-start;flex-wrap:wrap">${[["","Todos"],["buy","Para comprar"],["ok","Tens"],["exp","Prazo"]].map(([k,t])=>`<button type="button" data-allf="${k}">${t}</button>`).join("")}</div>
-    <p class="note" style="margin:0">🔴 acabou · 🟡 pouco · 🟢 tens. Toca num produto para o editar.</p><div class="prl"></div></div>`;
+    <p class="note" style="margin:0">🔴 acabou · 🟡 pouco · 🟢 tens. Toca num produto para o editar.</p><div class="prl"></div>
+    <button type="button" class="btn ghost" data-allcopy="1" style="width:100%">📋 Copiar a lista toda (para rever com o Claude)</button></div>`;
   o.addEventListener("click",ev=>{if(ev.target===o||ev.target.closest("[data-prx]")){o.remove();return}
     const f=ev.target.closest("[data-allf]");if(f){allF=f.dataset.allf;allRender(o);return}
+    /* Pedido (06/12): texto com todos os produtos e como a app os conta, para colar no chat e rever */
+    if(ev.target.closest("[data-allcopy]")){const how=i=>i.med?"medicamento":hasBags(i)?"sacos":isRes(i)?(gaugeOn(i)?(shapeOf(i)==="pack"?"pacote (nível)":"garrafa (nível)"):"à unidade (aberto+guardados)"):"contado ("+(i.unit||"un")+")";
+      const txt=[...items].filter(i=>!i.med).sort((a,b)=>a.cat.localeCompare(b.cat,"pt")||a.name.localeCompare(b.name,"pt")).map(i=>`${i.cat} | ${i.name} | ${how(i)} | tens: ${pickHas(i)} | ${["acabou","pouco","ok"][i.lvl??2]}${i.shop?" | "+i.shop:""}${+i.perPack>1?" | embalagem de "+i.perPack:""}${i.want!=null?" | quero ter "+i.want:""}`).join("\n");
+      const done=()=>toast(`📋 ${items.length} produtos copiados · cola no chat`);
+      if(navigator.clipboard)navigator.clipboard.writeText(txt).then(done,()=>{prompt("Copia este texto:",txt)});else prompt("Copia este texto:",txt);return}
     const r=ev.target.closest("[data-alledit]");if(r){const it=items.find(i=>i.id===r.dataset.alledit);if(!it)return;o.remove();show("despensa");if(MEAT.includes(it.cat))catSel.m=it.cat;else catSel.p=it.cat;editItem=it.id;render();setTimeout(()=>{const f=document.querySelector(`[data-itemform="${it.id}"]`);if(f)f.scrollIntoView({block:"center",behavior:"smooth"})},80)}});
   o.querySelector(".prq").addEventListener("input",ev=>{allQ=ev.target.value;allRender(o)});
   document.body.appendChild(o);allRender(o)},true);
@@ -7796,7 +7802,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v496";
+const APPV="casa-v497";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
