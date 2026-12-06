@@ -3470,7 +3470,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
         <label class="f wide">${isRest(b)?"Local (restaurante)":"Onde / o quê (opcional)"}<input name="n" maxlength="40" placeholder="${isRest(b)?"ex.: O Manel":"ex.: Continente"}" value="${mode==="edit"?esc(x.n||""):""}"></label>
         ${accounts().length?`<label class="f wide">Pago com (desconta no saldo)<select name="bk"><option value="">Não descontar</option>${accounts().map(a=>`<option value="${a.id}"${((mode==="edit"?x.abk||(x.ab?b.acc:""):b.acc)||"")===a.id?" selected":""}>${esc(bankLabel(a.name))}</option>`).join("")}</select></label>`:""}
         ${suggest(b).length?`<div class="chips wide">${suggest(b).map(n=>`<button type="button" class="chip" data-note="${esc(n)}">${esc(n)}</button>`).join("")}</div>`:""}
-        ${mode==="add"?`<button class="btn wide" type="submit">Juntar gasto</button>`:`${x.it&&x.it.length?`<details class="wide rcit"><summary>🛒 ${x.it.length} produtos</summary>${x.it.map(([n,q,v])=>`<div><span>${esc(n)}${q!==1?` <small>×${String(q).replace(".",",")}</small>`:""}</span><b>${eur(+v||0)}</b></div>`).join("")}</details>`:""}${x.f?`<button type="button" class="btn ghost wide" data-fopen="${b.id}|${x.f}">🧾 Ver o talão</button>`:""}<button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-cancelspend="1">Cancelar</button><button class="btn danger wide" type="button" data-delspend="${b.id}|${x.i}">Apagar este gasto</button>`}
+        ${mode==="add"?`<button class="btn wide" type="submit">Juntar gasto</button>`:`${x.it&&x.it.length?`<details class="wide rcit"><summary>🛒 ${x.it.length} produtos</summary>${x.it.map(itT).map(([n,q,v])=>`<div><span>${esc(n)}${q!==1?` <small>×${String(q).replace(".",",")}</small>`:""}</span><b>${eur(+v||0)}</b></div>`).join("")}</details>`:""}${x.f?`<button type="button" class="btn ghost wide" data-fopen="${b.id}|${x.f}">🧾 Ver o talão</button>`:""}<button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-cancelspend="1">Cancelar</button><button class="btn danger wide" type="button" data-delspend="${b.id}|${x.i}">Apagar este gasto</button>`}
       </form>`;
   document.getElementById("budgets").innerHTML=buds.map(b=>{
     if(b.id===editBill)return editRow(b,"Despesa");
@@ -7534,7 +7534,7 @@ function rcOpen(file,bid,txt,g,opt={}){const isPdf=rcIsPdf(file);
     if(!(v>0)){toast("Escreve o total");return}o.remove();
     let fid="";if(store&&fb&&houseCode&&navigator.onLine){try{if(isPdf&&file.size>5*1048576)throw 0;const data=isPdf?await readDataURL(file):await shrinkDoc(file), parts=[];for(let i=0;i<data.length;i+=900000)parts.push(data.slice(i,i+900000));fid=uid();await fb.putFile(houseCode,fid,parts);
       var fmeta={id:fid,name:`Talão ${n||""} ${fmtD(d)}`.replace(/\s+/g," ").trim(),type:isPdf?"application/pdf":"image/jpeg",size:Math.round(data.length*.75),at:Date.now()}}catch(err){fid=""}}
-    let b=bills.find(x=>x.id===bid);if(!b)return;const k=d.slice(0,7), keep=g.items&&g.items.filter((y,i)=>!o.querySelector(`.rcick[data-i="${i}"]`)||o.querySelector(`.rcick[data-i="${i}"]`).checked), it=keep&&keep.length?{it:keep.map(y=>[y.n,y.q,y.v])}:{};
+    let b=bills.find(x=>x.id===bid);if(!b)return;const k=d.slice(0,7), keep=g.items&&g.items.filter((y,i)=>!o.querySelector(`.rcick[data-i="${i}"]`)||o.querySelector(`.rcick[data-i="${i}"]`).checked), it=keep&&keep.length?{it:keep.map(y=>({n:y.n,q:y.q,v:y.v}))}:{};
     if(arch){putBill({...b,rcpts:[...(b.rcpts||[]),{id:uid(),ds:d,v,...(n?{n}:{}),...(fid?{f:fid}:{}),...it}].sort((a,c)=>a.ds.localeCompare(c.ds)),...(fid?{files:[...(b.files||[]),fmeta]}:{})});
       toast(`🗂️ Talão guardado no arquivo (não conta nos gastos)`);if(!prods){setTimeout(()=>{const t=document.createElement("button");t.dataset.rcarch=bid;t.hidden=true;document.body.appendChild(t);t.click();t.remove()},400);return}}
     else{
@@ -7584,7 +7584,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-allopen]")
   document.body.appendChild(o);allRender(o)},true);
 /* Pedido (06/12): comparar preços — junta os produtos de todos os talões lidos (x.it nos gastos) e mostra, por produto,
    o último preço por unidade, a diferença para a compra anterior e a loja mais barata */
-function priceIdx(){const M=new Map(), add=(x,ds)=>(x.it||[]).forEach(([n,q,v])=>{
+/* produtos do talão: guardados como {n,q,v} (o Firestore não aceita listas dentro de listas); os antigos eram [n,q,v] */
+function itT(y){return Array.isArray(y)?y:[y&&y.n,y&&y.q,y&&y.v]}
+function priceIdx(){const M=new Map(), add=(x,ds)=>(x.it||[]).map(itT).forEach(([n,q,v])=>{
   const key=noAcc(n).replace(/[^a-z0-9]/g,"");if(!key||!(+q>0)||!(+v>0))return;const r={n,up:Math.round(v/q*100)/100,ds,shop:x.n||""};
   if(!M.has(key))M.set(key,[]);M.get(key).push(r)});
   bills.forEach(b=>{Object.entries(b.spent||{}).forEach(([k,L])=>(L||[]).forEach(x=>add(x,`${k}-${String(x.d||1).padStart(2,"0")}`)));(b.rcpts||[]).forEach(x=>add(x,x.ds))});M.forEach(L=>L.sort((a,b)=>a.ds.localeCompare(b.ds)));return M}
@@ -7592,7 +7594,7 @@ function priceIdx(){const M=new Map(), add=(x,ds)=>(x.it||[]).forEach(([n,q,v])=
 function rcArchRender(o,bid){const b=bills.find(x=>x.id===bid), L=[...((b&&b.rcpts)||[])].reverse();
   o.querySelector(".prl").innerHTML=L.map(r=>`<div class="prr" style="cursor:default;flex-wrap:wrap"><span class="pn">${esc(r.n||"Talão")}<small>${fmtD(r.ds)}${r.it&&r.it.length?` · ${r.it.length} produtos`:""}</small></span>
     <span class="pv" style="flex-direction:row;align-items:center;gap:6px"><b>${eur(r.v)}</b>${r.f?`<button type="button" class="bump" data-fopen="${bid}|${r.f}">🧾 Ver</button>`:""}<button type="button" class="bump" data-rcdel="${r.id}" aria-label="Apagar" style="color:var(--muted)">✕</button></span>
-    ${r.it&&r.it.length?`<details class="rcit" style="flex-basis:100%;margin-top:8px"><summary>🛒 Ver os ${r.it.length} produtos · ${eur(r.it.reduce((a,y)=>a+(+y[2]||0),0))}</summary>${r.it.map(([n,q,v])=>`<div><span>${esc(n)}${q!==1?` <small>×${String(q).replace(".",",")}</small>`:""}</span><b>${eur(+v||0)}</b></div>`).join("")}</details>`:""}</div>`).join("")||`<p class="note">Sem talões no arquivo.</p>`}
+    ${r.it&&r.it.length?`<details class="rcit" style="flex-basis:100%;margin-top:8px"><summary>🛒 Ver os ${r.it.length} produtos · ${eur(r.it.map(itT).reduce((a,y)=>a+(+y[2]||0),0))}</summary>${r.it.map(itT).map(([n,q,v])=>`<div><span>${esc(n)}${q!==1?` <small>×${String(q).replace(".",",")}</small>`:""}</span><b>${eur(+v||0)}</b></div>`).join("")}</details>`:""}</div>`).join("")||`<p class="note">Sem talões no arquivo.</p>`}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-rcarch]");if(!t)return;e.preventDefault();e.stopPropagation();const bid=t.dataset.rcarch;
   const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet prs" role="dialog"><div class="rdh" style="display:flex;justify-content:space-between;align-items:center">🗂️ Talões em arquivo<button type="button" class="back" data-prx="1">Fechar</button></div>
     <p class="note" style="margin:0">Não contam nos gastos. Os produtos entram no 📈 Comparar preços.</p><div class="prl"></div></div>`;
@@ -7737,7 +7739,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v485";
+const APPV="casa-v486";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
