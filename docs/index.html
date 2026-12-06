@@ -2808,7 +2808,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-tocart]");
   else{n={...it,cart:1};delete n.skip;if((n.lvl??2)===2){n.lvl=1;n.mb=1}toast(`🛒 ${it.name} no carrinho · acerta a quantidade nas Compras`)}
   qtyOpen=true;upsert(n);render();put(n)},true);
 /* Carrinho: ✓ põe no carrinho (sem mexer no stock); no fim "Guardar quantidades" atualiza tudo */
-document.addEventListener("click",e=>{const b=e.target.closest("[data-cart],[data-uncart]");if(!b)return;e.preventDefault();const id=b.dataset.cart||b.dataset.uncart, it=items.find(i=>i.id===id);if(b.dataset.ask&&it&&!confirm(`Tirar ${it.name} do carrinho?`))return;if(!it)return;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-cart],[data-uncart]");if(!b)return;e.preventDefault();const id=b.dataset.cart||b.dataset.uncart, it=items.find(i=>i.id===id);if(!it)return;
   if(b.closest(".qpanel"))qtyOpen=true;const n={...it};if(b.dataset.cart)n.cart=1;else delete n.cart;upsert(n);render();put(n)});
 document.addEventListener("click",e=>{if(!e.target.closest("[data-qtyopen]"))return;qtyOpen=true;render();window.scrollTo(0,0)});
 /* passa para casa (soma ao stock) os produtos do carrinho dados; usado no "Guardar compras" e logo a seguir ao talão */
