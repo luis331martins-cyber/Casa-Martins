@@ -7345,7 +7345,7 @@ const CR_STOP=/^(continente|cnt|cont|pingo|doce|lidl|auchan|mercadona|intermarch
 const CR_ABR={qj:"queijo",iog:"iogurte",bol:"bolacha",bolac:"bolacha",bisc:"bolacha",biscoito:"bolacha",biscoitos:"bolacha",bolachas:"bolacha",cookies:"bolacha",far:"farinha",ref:"refrigerante",toal:"toalhitas",ph:"papel higienico",sals:"salsicha",bat:"batata",cr:"creme",masc:"mascara",saq:"saqueta",col:"coloracao",cad:"caderno",pal:"paloco",rec:"recarga",deo:"desodorizante",past:"pastilhas",pst:"pastilhas",pastilha:"pastilhas",det:"detergente",deterg:"detergente",detg:"detergente",liq:"liquido",maq:"maquina",maqu:"maquina",amac:"amaciador",lix:"lixivia",roup:"roupa",lou:"loica",caps:"capsulas",desinf:"desinfetante",multiu:"multiusos",esfreg:"esfregao",lava:"lava",choc:"chocolate",leit:"leite"};
 const crWords=t=>noAcc(t).replace(/[^a-z0-9 ]/g," ").replace(/\bpast\s+dent\w*/g,"pasta dentes").replace(/\b(liq\w*|lava)\s+(loica|lou\w*)/g,"detergente loica").replace(/\bfairy\b/g,"detergente loica").replace(/\b(xau|skip|ariel|persil|dixan|surf|omo|presto)\b/g,"roupa").split(/\s+/).map(w=>CR_ABR[w]||w).join(" ").split(" ").filter(w=>w.length>=3&&!/^\d/.test(w)&&!CR_STOP.test(w));
 /* palavras curtas (ex.: "bola") têm de ser iguais; as outras basta começarem igual (5 letras) */
-const crHit=(a,b)=>Math.min(a.length,b.length)<5?a===b:a.startsWith(b.slice(0,5))||b.startsWith(a.slice(0,5));
+const crHit=(a,b)=>Math.min(a.length,b.length)<5?a===b||a+"s"===b||b+"s"===a:a.startsWith(b.slice(0,5))||b.startsWith(a.slice(0,5));
 const crScore=(itName,rn)=>{const I=crWords(itName), R=crWords(rn);if(!I.length||!R.length)return 0;
   /* o tipo do produto vem no início da linha do talão: "Leite" não apanha "Bolacha choco leite" */
   const f=I.filter(w=>R.some(x=>crHit(w,x))).length/I.length;
@@ -7373,9 +7373,13 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
   const cart=items.filter(i=>i.cart&&(i.lvl??2)<2).sort((a,b)=>a.name.localeCompare(b.name,"pt"));if(!lines.length){toast("Não consegui ler os produtos do talão. Tenta o PDF ou uma foto direita e com luz.");return}
   const rest=items.filter(i=>!i.cart);
   /* "parece ser": o mesmo tipo de produto (1.ª palavra, ex.: bolachas, desodorizante) — fica escolhido para validares */
-  const crMaybe=n=>{const R=crWords(n);if(!R.length||R[0].length<4)return null;let best=null,bs=-1;cart.forEach(c=>{const I=crWords(c.name);if(!I.length||!crHit(I[0],R[0]))return;const sc=I.filter(w=>R.some(x=>crHit(w,x))).length/I.length;if(sc>bs){bs=sc;best=c}});return best};
+  /* senão, o nome está algures na linha (ex.: "Bechamel" em "MOLHO BECHAMEL", "Cif" em "LIMP CIF SPRAY") — palavras muito gerais não contam */
+  const CR_GEN=/^(leite|agua|pao|ovos?|sal|acucar|cafe|choco|chocolate|natural|light|zero|pack)$/;
+  const crMaybe=(n,L=cart)=>{const R=crWords(n);if(!R.length)return null;let best=null,bs=-1;
+    if(R[0].length>=4)L.forEach(c=>{const I=crWords(c.name);if(!I.length||!crHit(I[0],R[0]))return;const sc=I.filter(w=>R.some(x=>crHit(w,x))).length/I.length;if(sc>bs){bs=sc;best=c}});if(best)return best;
+    L.forEach(c=>{const I=crWords(c.name).filter(w=>!CR_GEN.test(w));if(!I.length||!I.every(w=>R.some(x=>crHit(w,x))))return;const sc=I.join("").length;if(sc>bs){bs=sc;best=c}});return best};
   /* se no Em casa há um produto que bate certo (ex.: "Detergente roupa" que não foi para o carrinho), é esse o sugerido */
-  lines.forEach(ln=>{const b=crBest(ln.n,cart);ln.guess=b?b.id:"";if(!b){const em=crBest(ln.n,rest), m=crMaybe(ln.n);if(em){ln.em=em.id;ln.guess="+"+em.id;ln.maybe=1}else if(m){ln.guess=m.id;ln.maybe=1}}});
+  lines.forEach(ln=>{const b=crBest(ln.n,cart);ln.guess=b?b.id:"";if(!b){const em=crBest(ln.n,rest), m=crMaybe(ln.n), m2=!em&&!m&&crMaybe(ln.n,rest);if(em){ln.em=em.id;ln.guess="+"+em.id;ln.maybe=1}else if(m){ln.guess=m.id;ln.maybe=1}else if(m2){ln.em=m2.id;ln.guess="+"+m2.id;ln.maybe=1}}});
   const restS=[...rest].sort((a,b)=>a.name.localeCompare(b.name,"pt"));
   const buds=bills.filter(b=>isBud(b)&&!isRest(b)), bud=buds.find(b=>/supermerc|mercearia|compras/i.test(b.name||""))||buds[0];
   const uS=(c,v)=>BAGC.includes(c.cat)&&(packBuy(c)||bagW(c))?(v===1?"saco":"sacos"):boxBuy(c)?(v===1?"caixa":"caixas"):!c.unit||c.unit==="un"?"un.":c.unit;
@@ -7647,7 +7651,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v475";
+const APPV="casa-v476";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
