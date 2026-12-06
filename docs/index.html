@@ -2422,7 +2422,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
     if(isRes(i)&&gaugeOn(i)){const on=i.use!=null?!!i.use:(i.lvl??2)>0, lv=i.lvl??2, r=+i.res||0, N=(on?1:0)+r, f=fillOf(i), fk=f>=3?4:f===2?2:1, sh=shapeOf(i), fem=sh==="bottle",
         nm=sh==="bottle"?["garrafa","garrafas"]:sh==="pot"?["frasco","frascos"]:["pacote","pacotes"], o=fem?"a":"o", G=fem?"Guardadas":"Guardados";
       const st=lv<2?`<b style="color:${lv===0?"var(--bad)":"#ff9f0a"}">${lv===0?"Acabou":i.wset&&r<wantOf(i)&&!(on&&f<=1)?"Comprar":"Pouco"}</b>${lv===1&&on&&!r?` · últim${o} abert${o}`:""}${inL?" · na lista":i.cart?" · no carrinho":""}`:`tens ${N} ${N===1?nm[0]:nm[1]}`;
-      const av=i.wset?`avisa: ${Math.max(0,wantOf(i)-1)} guardad${o}s`:`avisa: fim d${o} últim${o}`;
+      const wk=Math.max(0,wantOf(i)-1), av=!i.wset?`🛒 quando ${o} últim${o} acabar`:wk?`🛒 quando houver ${wk} guardad${o}${wk>1?"s":""}`:`🛒 ao abrir ${o} últim${o}`;
       return `
       <div class="item rsi rsi2 d2${bNow?" bnew":""}">
         <div class="rshd">${dotB(i)}<button type="button" class="bname" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><div class="name">${esc(i.name)}</div><div class="rstat">${st}</div>${bTop}</button></div>
@@ -7847,7 +7847,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v502";
+const APPV="casa-v503";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
