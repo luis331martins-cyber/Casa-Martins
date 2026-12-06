@@ -2254,6 +2254,8 @@ function resTidy(){if(resTidyDone)return;resTidyDone=true;let c=0;
      upsert(n);put(n)}}
   /* 06/12: Ecodecalk compra-se na Worten; café: quando se abre o último, vai às compras (quero ter 1 guardado) */
   for(const it of items.filter(i=>!i.rv2&&/ecodecalk|caf[eé] delta/i.test(i.name||""))){const n={...it,rv2:1};if(/ecodecalk/i.test(n.name))n.shop="Worten";else{n.want=1;n.wset=1}n.lvl=n.res!=null?resLvl(n):n.lvl;upsert(n);put(n)}
+  /* 06/12: Espetadas Tropicais é 1 saco de 6 (uma vez: rv3) */
+  for(const it of items.filter(i=>!i.rv3&&/espetadas tropicais/i.test(i.name||"")&&!Array.isArray(i.bags))){const n={...it,rv3:1,bags:[6],qty:6,unit:"un"};delete n.packN;delete n.packU;delete n.bagU;n.lvl=autoLvl(n,6);if(n.lvl===2)delete n.skip;upsert(n);put(n)}
   /* produtos com desenho: o estado passa a seguir o nível do aberto (ex.: garrafa cheia sem stock já não vai às compras) */
   for(const it of items.filter(i=>i.res!=null&&isRes(i)&&i.lvl!==resLvl(i))){const n={...it,lvl:resLvl(it)};if(n.lvl===2)delete n.skip;upsert(n);put(n)}
   /* o separador Peixe saiu: o peixe passa para Congelados (conta-se à unidade, com sacos se tiver) */
@@ -7819,7 +7821,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v499";
+const APPV="casa-v500";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
