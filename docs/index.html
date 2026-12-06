@@ -112,6 +112,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px}
 .catback{display:inline-flex;align-items:center;gap:7px;padding:10px 16px 10px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--accent);font-size:16px;font-weight:600}
 .catback svg{width:10px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .lockb{padding:10px 16px!important;font-size:15px!important}
+.d2 .rshd{align-items:center}.sdot{width:10px;height:10px;border-radius:50%;flex:none}.d2 .qrow{flex:none}.d2b{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0 18px}.d2b:has(>span:only-child){display:none}.lvb{display:flex;gap:4px;flex-wrap:wrap}.lvb button{font-size:12px;font-weight:700;padding:6px 9px;border-radius:999px;background:var(--fill);color:var(--muted)}.lvb .on.l4{background:#34c759;color:#fff}.lvb .on.l2{background:#ffcc00;color:#000}.lvb .on.l1{background:#ff3b30;color:#fff}.d2b .tobuy{height:30px;font-size:13px}
 .rsi2 .rsl{display:flex;align-items:center;gap:8px;margin-right:10px}.rsi2 .rshd{display:flex;align-items:flex-start;gap:8px}.rsi2 .rshd .bname{flex:1;min-width:0;padding-right:0!important}.item.rsi.rsi2 .rshd>.tobuys{position:static;margin:0}.rstat{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.3}.bnewt{display:block;font-size:12px;color:#34c759;font-weight:700;margin-top:2px}
 .rsi{display:block}.rsi .bname{display:block;width:100%}
 .rsctl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
@@ -2374,18 +2375,14 @@ function render(){document.body.classList.toggle("qopen",!qLock);
     /* Pedido (06/12): um só botão — põe/tira da lista de compras (se já está no carrinho, mostra e tira de lá) */
     const tb=`<span class="tobuys">${i.cart?`<button type="button" class="tobuy on" data-tocart="${i.id}" aria-label="Tirar ${esc(i.name)} do carrinho">🛒 ✓</button>`:`<button type="button" class="tobuy${inL?" on":""}" data-tobuy="${i.id}" aria-label="${inL?"Tirar "+esc(i.name)+" da lista de compras":"Pôr "+esc(i.name)+" na lista de compras"}">${inL?"✓ Lista":"＋ Lista"}</button>`}</span>`;
     /* em uso + reserva: só botões — "Em uso" liga/desliga e os guardados com −/+; o estado só aparece se for Pouco/Acabou */
-    /* Pedido (06/12): linha mais limpa — nome e botão da lista; "Tens: …"; em baixo Aberto (com o desenho) e Guardados − N + */
-    if(isRes(i)){const rs=i.res!=null, on=i.use!=null?!!i.use:(i.lvl??2)>0, lv=i.lvl??2;return `
-      <div class="item rsi rsi2${bNow?" bnew":""}">
-        <div class="rshd"><button type="button" class="bname" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><div class="name">${esc(i.name)}</div>
-          <div class="rstat">${lv<2?`<b style="color:${lv===0?"var(--bad)":"#ff9f0a"}">${lv===0?"Acabou":"Pouco"}</b> · `:""}Tens: ${esc(on||+i.res?(resText({...i,use:on,res:+i.res||0})||"nada"):"nada")}</div>${bTop}${resPack(i)}</button>${tb}</div>
-        <div class="rsctl">
-          <span class="rsl"><button type="button" class="usep${on?" on":""}" data-use="${i.id}" aria-pressed="${on}">${on?"✓ Aberto":"Abrir"}</button>${gaugeOn(i)&&on?`<button type="button" class="fillb" data-fill="${i.id}" aria-label="${esc(i.name)}: ${FILL[fillOf(i)][0].toLowerCase()}. Toca para mudar">${fillSVG(i)}</button>`:""}</span>
-          <div class="qrow" role="group" aria-label="Guardados de ${esc(i.name)}"><span class="bql">Guardados</span>
-            <button type="button" class="qb" data-q="${i.id}|-1" aria-label="Menos um guardado de ${esc(i.name)}">−</button>
-            <span class="qv">${rs?i.res:0}</span>
-            <button type="button" class="qb" data-q="${i.id}|1" aria-label="Mais um guardado de ${esc(i.name)}">+</button></div>
-        </div>
+    /* Pedido (06/12, opção D): igual para tudo — bola de cor, nome, − N + (N = quantos tens, contando o aberto);
+       garrafas/pacotes têm o nível do aberto a um toque (Cheio · Meio · Pouco · Vazio = acabou o aberto) */
+    if(isRes(i)){const on=i.use!=null?!!i.use:(i.lvl??2)>0, lv=i.lvl??2, N=(on?1:0)+(+i.res||0), g=gaugeOn(i)&&on, f=fillOf(i), fk=f>=3?4:f===2?2:1;return `
+      <div class="item rsi rsi2 d2${bNow?" bnew":""}">
+        <div class="rshd"><span class="sdot" style="background:${["#ff3b30","#ffcc00","#34c759"][lv]}"></span><button type="button" class="bname" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><div class="name">${esc(i.name)}</div>
+          ${lv<2?`<div class="rstat"><b style="color:${lv===0?"var(--bad)":"#ff9f0a"}">${lv===0?"Acabou":"Pouco"}</b>${inL?" · na lista":i.cart?" · no carrinho":""}</div>`:""}${bTop}${resPack(i)}</button>
+          <div class="qrow" role="group" aria-label="Quantos tens de ${esc(i.name)}"><button type="button" class="qb" data-rq="${i.id}|-1" aria-label="Acabou um ${esc(i.name)}">−</button><span class="qv">${N}</span><button type="button" class="qb" data-rq="${i.id}|1" aria-label="Mais um ${esc(i.name)}">+</button></div></div>
+        <div class="d2b">${g?`<div class="lvb" role="group" aria-label="Como está o aberto">${[[4,"Cheio"],[2,"Meio"],[1,"Pouco"],[0,"Vazio"]].map(([k,t])=>`<button type="button" data-lvset="${i.id}|${k}" class="${k&&k===fk?"on l"+k:""}">${t}</button>`).join("")}</div>`:`<span></span>`}${tb}</div>
       </div>`}
     return `
       <div class="item${bNow?" bnew":""}">
@@ -2564,6 +2561,13 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-gg]");if(!
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fill]");if(!b)return;e.preventDefault();e.stopPropagation();const it=items.find(i=>i.id===b.dataset.fill);if(!it)return;
   if(!(it.use!=null?it.use:(it.lvl??2)>0)){toast(`${it.name}: acabou · toca em “Em uso” quando abrires outro`);return}
   const f=(fillOf(it)+4)%5, n={...it,fill:f};delete n.mb;if(n.res!=null){n.lvl=resLvl(n);if(n.lvl===2)delete n.skip}upsert(n);render();put(n);toast(f?`${it.name}: ${FILL[f][0].toLowerCase()}`:`${it.name}: vazio · toca em “✓ Em uso” quando acabar`)},true);
+/* Opção D: − = acabou um (o aberto; abre o próximo), + = mais um; nível do aberto a um toque (Vazio = acabou o aberto) */
+function resMinus(it){const on=it.use!=null?!!it.use:(it.lvl??2)>0, r=+it.res||0;if(!on&&!r){toast(`${it.name}: já não tens`);return}
+  const n=on?setRes(it,r>0,Math.max(0,r-1),null,["fill","mb","usesLeft"]):setRes(it,false,r-1,null,["mb"]);const N=(n.use?1:0)+(+n.res||0);toast(N?`${it.name}: acabou um · tens ${N}`:`${it.name}: acabou · vai para as compras`)}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rq],[data-lvset]");if(!b)return;e.preventDefault();e.stopPropagation();
+  const [id,v]=(b.dataset.rq||b.dataset.lvset).split("|"), it=items.find(i=>i.id===id);if(!it)return;const on=it.use!=null?!!it.use:(it.lvl??2)>0, r=+it.res||0;
+  if(b.dataset.rq){if(+v<0){resMinus(it);return}if(!on)setRes(it,true,r,null,["fill","mb"]);else setRes(it,true,r+1,null,["mb"]);toast(`${it.name}: tens ${(on?1:0)+r+1}`);return}
+  const f=+v;if(!f){resMinus(it);return}const n={...it,fill:f};delete n.mb;n.lvl=resLvl(n);if(n.lvl===2)delete n.skip;upsert(n);render();put(n)},true);
 /* Acabou o que está aberto: abre um da reserva (ou fica "Acabou") */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-opn]");if(!b)return;e.preventDefault();e.stopPropagation();const it=items.find(i=>i.id===b.dataset.opn);if(!it)return;
   const r=+it.res||0;if(!it.use){const n=setRes(it,true,Math.max(0,r-1),null,["fill","mb"]);toast(`${it.name} aberto${r?` · ${n.res?gdd(n.res):"nada guardado"}`:""}`);return}
@@ -7756,7 +7760,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v489";
+const APPV="casa-v490";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
