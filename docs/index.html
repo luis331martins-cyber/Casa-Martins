@@ -1064,6 +1064,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .rhead b{font-size:17px;min-width:0;overflow-wrap:anywhere}.rhead small{color:var(--muted);font-size:13px;display:block;font-weight:400}
 .rhead .edit{color:var(--accent);font-size:15px;flex:none}
 .rcit{background:var(--fill);border-radius:12px;padding:8px 12px}.rcit summary{font-weight:600;cursor:pointer}.rcit div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;border-top:.5px solid var(--line)}.rcit div span{min-width:0}.rcit small{color:var(--muted)}
+.prs{max-height:88vh;overflow:auto}.prl{display:flex;flex-direction:column}.prr{display:flex;justify-content:space-between;gap:10px;align-items:center;background:none;color:var(--fg);text-align:left;padding:9px 2px;border-bottom:.5px solid var(--line);font:inherit;width:100%}.prr .pn{min-width:0;font-size:15px}.prr .pn small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.prr .pv{display:flex;flex-direction:column;align-items:flex-end;flex:none}.prr .pv small{font-size:12px;color:var(--muted)}.prh{background:var(--fill);border-radius:10px;padding:4px 10px;margin:4px 0 6px}.prh div{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0}
 .dthumbs{grid-column:1/-1;display:flex;gap:8px;margin-top:4px}.dth{padding:0;border:0;background:var(--fill);border-radius:8px;overflow:hidden;width:96px;height:62px;flex:none}.dth img{width:100%;height:100%;object-fit:cover;display:block}.dth.blur img{filter:blur(7px);transform:scale(1.1)}
 .rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 16px;position:relative}
 .rrow+.rrow::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
@@ -3450,6 +3451,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
       </div>
       ${lim?`<div class="minibar${left<0?" over":""}" aria-hidden="true"><span style="width:${pct}%"></span></div>`:""}
       ${open?`${shopSum(L)}${L.map(x=>`${b.id}|${x.i}`===editSpend?spendForm(b,x,"edit"):`<button type="button" class="spend" data-editspend="${b.id}|${x.i}"><span class="t">Dia ${x.d||"—"}</span><span>${x.card?"💳 ":""}${x.f?"🧾 ":""}${x.ml?`${(MEALS.find(m=>m[0]===x.ml)||["","🍽️"])[1]} ${esc(x.ml)}${x.n?" · ":""}`:""}${x.ml&&!x.n?"":esc(x.n||"Gasto")}${x.abk&&accounts().length>1?` <small style="color:var(--muted)">· ${esc(bankLabel((bills.find(a=>a.id===x.abk)||{}).name||""))}</small>`:""}</span><b>${eur(+x.v||0)}</b><span class="t">›</span></button>`).join("")||`<p class="note" style="margin:0">Ainda não há gastos em ${mName}.</p>`}
+      ${!isRest(b)&&priceIdx().size?`<button type="button" class="btn ghost" data-prices="1" style="width:100%;margin-top:6px">📈 Comparar preços</button>`:""}
       ${isRest(b)?"":`<label class="btn ghost" role="button" style="display:block;text-align:center;cursor:pointer;margin-top:6px">🧾 Ler o talão ou a fatura (foto ou PDF)<input type="file" accept="image/*,application/pdf,.pdf" data-rcpt="${b.id}" hidden></label>`}
       ${spendForm(b,{d:today2},"add")}
       <button class="back" type="button" data-editbill="${b.id}" style="align-self:flex-start;font-weight:500">Editar ${esc(b.name)}</button>`:""}
@@ -7361,6 +7363,31 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
     if(prods){scWhere="despensa";scFound=scParse(txt).map(y=>({...y,match:scMatch(y.name),on:true}));document.getElementById("scanTitle").textContent=`🧾 Produtos do talão (${scFound.length})`;
       document.getElementById("scanNote").textContent="Confirma os nomes e as quantidades. Desmarca o que não for para juntar ao Em casa.";document.getElementById("scanSheet").hidden=false;scRender()}});
   document.body.appendChild(o);paint()});
+/* Pedido (06/12): comparar preços — junta os produtos de todos os talões lidos (x.it nos gastos) e mostra, por produto,
+   o último preço por unidade, a diferença para a compra anterior e a loja mais barata */
+function priceIdx(){const M=new Map();bills.filter(b=>b.spent).forEach(b=>Object.entries(b.spent).forEach(([k,L])=>(L||[]).forEach(x=>(x.it||[]).forEach(([n,q,v])=>{
+  const key=noAcc(n).replace(/[^a-z0-9]/g,"");if(!key||!(+q>0)||!(+v>0))return;const r={n,up:Math.round(v/q*100)/100,ds:`${k}-${String(x.d||1).padStart(2,"0")}`,shop:x.n||""};
+  if(!M.has(key))M.set(key,[]);M.get(key).push(r)}))));M.forEach(L=>L.sort((a,b)=>a.ds.localeCompare(b.ds)));return M}
+let prQ="", prSort="chg", prOpen="";
+function pricesRender(o){const M=priceIdx(), q=noAcc(prQ.trim());
+  let R=[...M.entries()].map(([key,L])=>{const last=L[L.length-1], prev=[...L].reverse().find(r=>r.ds<last.ds), min=L.reduce((a,b)=>b.up<a.up?b:a), shops=new Set(L.map(r=>r.shop).filter(Boolean));return{key,L,last,chg:prev?Math.round((last.up-prev.up)*100)/100:0,prev,min,shops}})
+    .filter(x=>!q||noAcc(x.last.n).includes(q));
+  R.sort(prSort==="name"?(a,b)=>a.last.n.localeCompare(b.last.n,"pt"):(a,b)=>Math.abs(b.chg)-Math.abs(a.chg)||b.L.length-a.L.length||a.last.n.localeCompare(b.last.n,"pt"));
+  const nRec=new Set([...M.values()].flat().map(r=>r.ds+r.shop)).size, d=ds=>fmtD(ds).replace(/ \d{4}$/,"");
+  o.querySelector(".prl").innerHTML=(nRec<2?`<p class="note" style="margin:4px 2px">Por agora só há 1 talão lido: aparece o preço de cada produto. Quando leres mais talões (de outros dias ou de outras lojas), vês aqui se subiu ou desceu e onde estava mais barato.</p>`:"")+
+    (R.map(x=>`<button type="button" class="prr" data-prow="${x.key}"><span class="pn">${esc(x.last.n)}<small>${esc(x.last.shop||"")}${x.last.shop?" · ":""}${d(x.last.ds)}${x.L.length>1?` · ${x.L.length} compras`:""}${x.min.up<x.last.up-.004&&x.min.shop&&x.min.shop!==x.last.shop?` · <b style="color:var(--good)">mais barato no ${esc(x.min.shop)} (${eur(x.min.up)})</b>`:x.min.up<x.last.up-.004?` · já esteve a ${eur(x.min.up)}`:""}</small></span>
+      <span class="pv"><b>${eur(x.last.up)}</b>${x.chg?`<small style="color:${x.chg>0?"var(--bad)":"var(--good)"}">${x.chg>0?"▲ +":"▼ −"}${eur(Math.abs(x.chg))}</small>`:`<small>por unidade</small>`}</span></button>
+      ${prOpen===x.key&&x.L.length>1?`<div class="prh">${[...x.L].reverse().map(r=>`<div><span>${d(r.ds)}${r.shop?" · "+esc(r.shop):""}</span><b>${eur(r.up)}</b></div>`).join("")}</div>`:""}`).join("")||`<p class="note">Nada encontrado.</p>`)}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-prices]");if(!b)return;e.preventDefault();e.stopPropagation();prQ="";prOpen="";
+  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet prs" role="dialog"><div class="rdh" style="display:flex;justify-content:space-between;align-items:center">📈 Comparar preços<button type="button" class="back" data-prx="1">Fechar</button></div>
+    <input type="search" class="prq" placeholder="Procurar produto (ex.: iogurte)" autocomplete="off">
+    <div class="seg" role="group" style="align-self:flex-start"><button type="button" data-prsort="chg" aria-pressed="${prSort==="chg"}">O que mudou</button><button type="button" data-prsort="name" aria-pressed="${prSort==="name"}">Nome</button></div>
+    <div class="prl"></div></div>`;
+  o.addEventListener("click",ev=>{if(ev.target===o||ev.target.closest("[data-prx]")){o.remove();return}
+    const s2=ev.target.closest("[data-prsort]");if(s2){prSort=s2.dataset.prsort;o.querySelectorAll("[data-prsort]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.prsort===prSort));pricesRender(o);return}
+    const r=ev.target.closest("[data-prow]");if(r){prOpen=prOpen===r.dataset.prow?"":r.dataset.prow;pricesRender(o)}});
+  o.querySelector(".prq").addEventListener("input",ev=>{prQ=ev.target.value;pricesRender(o)});
+  document.body.appendChild(o);pricesRender(o)},true);
 let scWhere="despensa", scFound=[];
 function scRender(){const L=document.getElementById("scanList");
   L.innerHTML=scFound.map((x,i)=>{const m=x.match;return`<div class="sc-row"><input type="checkbox" data-sci="${i}"${x.on?" checked":""} aria-label="Juntar"><input type="text" data-scn="${i}" value="${esc(x.name)}"><input type="number" step="any" min="0" inputmode="decimal" data-scq="${i}" value="${x.qty}">
@@ -7478,7 +7505,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v462";
+const APPV="casa-v463";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
