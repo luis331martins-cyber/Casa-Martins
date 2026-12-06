@@ -141,6 +141,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px}
 .lowh{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:800;color:#d70015}.lowh span{font-size:13px;background:#ff3b30;color:#fff;border-radius:999px;padding:2px 10px}.lowp{font-size:13px;color:var(--muted);margin:2px 0 6px}
 .mcat{margin-top:8px}.mcat .b2cat{font-size:12px;padding:4px 8px}.mcat .b2cat+.mrow{border-top:0}.lowbox .mput{background:#ff3b30}
 .sadd{display:flex;flex-direction:column;gap:8px}.sadd>input{width:100%;padding:13px 14px;border-radius:14px;border:1.5px dashed var(--accent);background:var(--surface);font-size:16px;color:var(--fg)}
+.sjoin{display:flex;flex-direction:column;gap:8px;margin-top:-4px}#sJoinBtn.ghost{background:var(--fill,rgba(120,120,128,.16))!important}.sadd>input{border-style:solid}
 .saddx{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}.saddx select,.saddx input{min-width:0;padding:10px;border-radius:10px;border:0;background:var(--surface);color:var(--fg);font-size:15px}
 .aifab{position:relative;width:40px;height:40px;border-radius:10px;padding:0;display:grid;place-items:center;font-size:21px;background:linear-gradient(135deg,#c4b5fd,#6d4fe0);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);border:0}
 .lupa{width:40px;height:40px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);margin-left:auto;color:var(--accent)}.lupa svg,.srbar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
@@ -1933,11 +1934,14 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Compras</span><span></span></nav>
     <h1 class="large">Compras</h1>
     
+    <button type="button" class="btn" id="sJoinBtn" style="background:#34c759">＋ Juntar à lista</button>
+    <div id="sJoin" class="sjoin" hidden>
     <form id="shopAdd" class="sadd" autocomplete="off">
-      <input name="n" list="itemNames" placeholder="＋ Juntar à lista (ex.: atum, pilhas…)" autocapitalize="sentences" aria-label="Produto a juntar à lista">
+      <input name="n" list="itemNames" placeholder="O que falta? (ex.: atum, pilhas…)" autocapitalize="sentences" aria-label="Produto a juntar à lista">
       <div class="saddx" hidden><select name="c" aria-label="Categoria"></select><input name="s" list="shopList" placeholder="Loja" autocapitalize="words" aria-label="Loja (opcional)"><button class="btn" type="submit">Juntar</button></div>
     </form><datalist id="itemNames"></datalist>
     <button type="button" class="back" id="pickOpen" style="align-self:flex-start;margin-top:-4px">🏠 ou escolher do que tenho em casa ›</button>
+    </div>
     <div id="pickBox" class="usebox" hidden></div>
     <div id="shop" class="group"></div>
   </section>
@@ -2573,7 +2577,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const tiles=wn.length>1?shopTiles([["*","Todas"],...wn.map(k=>[k||"~",k||"Sem loja"])],shopSel&&wn.includes(selK)?shopSel:"*","data-shsel",Object.fromEntries([["*",want.length],...wn.map(k=>[k||"~",(wantBy[k]||[]).length])])):"";
   const falta=`${tiles}${want.length||maybe.length?wsel.map(k=>`<div class="scard"><div class="shoph">${shopIco(k)}<b>${k?esc(k):"Sem loja"}</b><span>${(wantBy[k]||[]).length}</span></div>${wantBy[k]?byCat(wantBy[k],leftRow):`<p class="b2none" style="margin:4px 0">Nada a faltar aqui 🎉</p>`}${tvz(k)}</div>`).join(""):`<p class="b2none">${cartL.length?"Está tudo no carrinho 🎉":"Já tens tudo 🎉"}</p>`}`;
   shop.innerHTML=(sEdit?`<div class="sedit"><div class="sedh">✏️ Detalhes de ${esc(sEdit.name)}</div>${(sEdit.lvl??2)<2?`<div style="display:flex;gap:8px;margin:0 0 10px"><button type="button" class="btn ghost" data-skip="${sEdit.id}" style="flex:1">✕ Não comprei</button><button type="button" class="btn danger" data-unlist="${sEdit.id}" style="flex:1">🗑️ Tirar da lista</button></div>`:""}${itemFormFn(sEdit)}</div>`:"")+
-    (!want.length&&!cartL.length&&!maybe.length?`<div class="empty">A lista está vazia. Junta produtos acima.</div>`:topCard+falta+(showQty?qtyPanel():""));
+    (!want.length&&!cartL.length&&!maybe.length?`<div class="empty">A lista está vazia. Toca em “＋ Juntar à lista”.</div>`:topCard+falta+(showQty?qtyPanel():""));
   /* Pedido (22/11): "O que comprei" — o que entrou em casa hoje / ontem / nos últimos 7 dias, com o que havia antes e o que ficou */
   {const td=ymd(new Date()), yd=ymd(new Date(Date.now()-864e5)), wk=ymd(new Date(Date.now()-6*864e5)), per=boughtPer, inP=i=>i.bt&&i.bt.d&&(per==="h"?i.bt.d===td:per==="o"?i.bt.d===yd:i.bt.d>=wk);
     const L=sorted.filter(i=>!i.med&&i.bt&&i.bt.d&&i.bt.d>=wk);if(items.length){const S=L.filter(inP).sort((a,b)=>b.bt.d.localeCompare(a.bt.d)||a.name.localeCompare(b.name,"pt")), shutB=boxShut("bought");
@@ -2753,7 +2757,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-bq]");if(!
   document.addEventListener("click",e=>{if(lpDone&&e.target.closest("#shop .b2main,#shop .mrow")){e.preventDefault();e.stopImmediatePropagation();lpDone=false}},true)}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sedit]");if(!b)return;e.preventDefault();e.stopPropagation();shopEdit=editItem=b.dataset.sedit;render();
   setTimeout(()=>{const x=document.querySelector(".sedit");if(x)x.scrollIntoView({block:"start",behavior:"smooth"})},60)},true);
-document.addEventListener("click",e=>{if(!e.target.closest("[data-addcart]"))return;addToCart=true;qtyOpen=true;const f=document.getElementById("shopAdd");f.n.placeholder="O que trouxeste a mais? (ex.: pilhas)";f.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(()=>f.n.focus(),250)});
+document.addEventListener("click",e=>{if(!e.target.closest("[data-addcart]"))return;addToCart=true;qtyOpen=true;sJoinSet(true);const f=document.getElementById("shopAdd");f.n.placeholder="O que trouxeste a mais? (ex.: pilhas)";f.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(()=>f.n.focus(),250)});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-tolist]");if(!b)return;e.preventDefault();e.stopPropagation();const it=items.find(i=>i.id===b.dataset.tolist);if(!it)return;
   const n={...it};delete n.skip;delete n.cart;if((it.lvl??2)<2&&!skipOn(it)){n.lvl=2;delete n.mb;delete n.buyNow;upsert(n);render();put(n);toast(`${it.name} saiu das compras`);return}
   n.mb=1;n.lvl=isRes(n)&&n.res!=null?resLvl(n):1;if(n.lvl>1)n.lvl=1;upsert(n);render();put(n);toast(`${it.name} nas compras 🛒`)},true);
@@ -2806,6 +2810,10 @@ function cartSave(L){qDoneNow=[];L.forEach(it=>{const n={...it};delete n.cart;co
 document.addEventListener("click",e=>{if(!e.target.closest("[data-cartdone]"))return;const L=items.filter(i=>i.cart&&i.lvl<2);
   items.filter(i=>i.skip).forEach(i=>{const n={...i};delete n.skip;upsert(n);put(n)});
   cartSave(L);qtyOpen=false;render();toast(`${L.length} produto${L.length===1?"":"s"} atualizado${L.length===1?"":"s"} em casa`)});
+/* Compras: um só botão "＋ Juntar à lista" abre a caixa de escrever e o "escolher do que tenho em casa" */
+function sJoinSet(on){const b=document.getElementById("sJoinBtn"),j=document.getElementById("sJoin");j.hidden=!on;b.textContent=on?"Fechar":"＋ Juntar à lista";b.classList.toggle("ghost",on);
+  if(!on){document.getElementById("pickBox").hidden=true;const f=document.getElementById("shopAdd");if(addToCart){addToCart=false;f.n.placeholder="O que falta? (ex.: atum, pilhas…)"}}}
+document.getElementById("sJoinBtn").addEventListener("click",()=>{const on=document.getElementById("sJoin").hidden;sJoinSet(on);if(on)setTimeout(()=>document.getElementById("shopAdd").n.focus(),60)});
 /* Juntar à lista nas Compras: se o produto já existe, passa para "Falta"; se é novo, é criado (em Em casa) já como "acabou" */
 function guessCat(n){n=String(n||"");const q=[...QUICK,...MQUICK].find(([x])=>x.toLowerCase()===n.toLowerCase());if(q)return q[1];
   if(FRUIT.test(n)||/batata|cebola|\balho\b|cenoura|tomate|alface|courgette|br[oó]colos|espinafre|pepino|pimento|ab[oó]bora|legume|salada|cogumelo|feij[aã]o verde|nabo|couve/i.test(n))return"Frutas e legumes";if(/detergente|l[ií]x[ií]via|limpa|esponja|amaciador|air ?wick|ambientador|sacos? do lixo|pastilhas/i.test(n))return"Limpeza";
@@ -2822,7 +2830,7 @@ function guessCat(n){n=String(n||"");const q=[...QUICK,...MQUICK].find(([x])=>x.
     else{const n={id:uid(),name:name[0].toUpperCase()+name.slice(1),cat,lvl:0,tidy:1,rtidy:1,rt2:1,added:Date.now(),...(shop?{shop}:{})};
       if(!MEAT.includes(cat)&&resDefault(n)){n.use=false;n.res=0}else{n.cnt=true;n.qty=0;n.unit="un"}if(addToCart)n.cart=1;
       upsert(n);put(n);shopEdit=editItem=n.id;render();toast(`${n.name} juntado à lista · acerta os detalhes`);setTimeout(()=>{const e=document.querySelector(".sedit");if(e)e.scrollIntoView({block:"start",behavior:"smooth"})},60)}
-    f.n.value="";delete f.s.dataset.touched;x.hidden=true;if(addToCart){addToCart=false;f.n.placeholder="＋ Juntar à lista (ex.: atum, pilhas…)"}})}
+    f.n.value="";delete f.s.dataset.touched;x.hidden=true;sJoinSet(false);if(addToCart){addToCart=false;f.n.placeholder="O que falta? (ex.: atum, pilhas…)"}})}
 /* ---------- Lupa: procura em toda a app (produtos, contas, aniversários, agenda, medicamentos, carro, casa…) ---------- */
 const SR_TABS={inicio:"Início",despensa:"Em casa",lista:"Compras",comer:"O que comer",plano:"Plano",despesas:"Contas",calendario:"Agenda",meds:"Medicamentos",anos:"Aniversários",escola:"Escola",viagens:"Viagens",eventos:"Eventos",casa:"Casa",carro:"Carro",docs:"Documentos",saude:"Saúde",creditos:"Créditos",cartoes:"Cartões",poupancas:"Poupanças",graficos:"Gráficos",chat:"Mensagens",definicoes:"Definições",videos:"Vídeos",jogos:"Jogos"};
 const SR_KIND={bankd:"docs",bankc:"docs",pwd:"docs",evento:"eventos",med:"meds",bday:"anos",card:"cartoes",hold:"poupancas",saving:"poupancas",loan:"creditos",car:"carro",carlog:"carro",iuc:"carro",seguro:"carro",revisao:"carro",inspecao:"carro",home:"casa",hins:"casa",trip:"viagens",esc:"escola",doc:"docs",health:"saude",recipe:"comer",video:"videos",msg:"chat",account:"despesas",income:"despesas",budget:"despesas"};
@@ -7933,7 +7941,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v514";
+const APPV="casa-v515";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
