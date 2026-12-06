@@ -2165,11 +2165,11 @@ function setRes(it,use,res,extra,drop){res=Math.max(0,Math.round(+res||0));use=!
 /* Passa um produto antigo (quantidade) para "em uso + reserva": o "Pouco quando tiver" vira "Quero ter de reserva" (dá o mesmo estado) */
 /* Que produtos usam "em uso + guardados": limpeza, higiene e coisas que se abrem e duram (azeite, café, detergente…).
    Iogurtes, leite, ovos, fruta, congelados, arroz, massa, latas… contam-se à unidade. Escolhido à mão no produto (mchosen), manda isso. */
-const RES_NAME=/azeite|[oó]leo|vinagre|caf[eé]|a[cç][uú]car|\bsal\b|farinha|detergente|amaciador|l[ií]xivia|champ[oô]|\bgel\b|sabonete|pasta de dentes|dent[ií]fric|desodori|papel|guardanapo|\brolo|esponja|sacos? do lixo|ketchup|maionese|mostarda|\bmel\b|compota|molho|tempero|caldo|fermento|\bch[aá]\b|cereais|limpa|ambientador|creme|protetor|cotonete|algod[aã]o|pensos|fraldas|toalhitas|pastilhas|sal fino|especiarias|canela|oregãos|orégãos|pimenta|manteiga de amendoim|nutella|chocolate em p[oó]|cacau/i;
+const RES_NAME=/azeite|[oó]leo|vinagre|caf[eé]|a[cç][uú]car|\bsal\b|farinha|detergente|amaciador|l[ií]x[ií]via|champ[oô]|\bgel\b|sabonete|pasta de dentes|dent[ií]fric|desodori|papel|guardanapo|\brolo|esponja|sacos? do lixo|ketchup|maionese|mostarda|\bmel\b|compota|molho|tempero|caldo|fermento|\bch[aá]\b|cereais|limpa|ambientador|creme|protetor|cotonete|algod[aã]o|pensos|fraldas|toalhitas|pastilhas|sal fino|especiarias|canela|oregãos|orégãos|pimenta|manteiga de amendoim|nutella|chocolate em p[oó]|cacau/i;
 const resDefault=i=>["Limpeza","Higiene"].includes(i.cat)||(!["Laticínios e frios","Congelados","Frutas e legumes"].includes(i.cat)&&RES_NAME.test(i.name||""));
 /* Líquidos (garrafa ou pote) com nível do que está aberto: i.fill 4 cheio · 3 quase cheio · 2 meio · 1 quase vazio · 0 vazio.
    Iogurtes, carne e medicamentos não (contam-se à unidade). Só nos produtos "em uso + stock", e só quando há um em uso. */
-const LIQ_NAME=/azeite|[oó]leo|vinagre|leite|natas|sumo|[aá]gua|refrigerante|cerveja|vinho|bebida|xarope|detergente|amaciador|l[ií]xivia|champ[oô]|condicionador|\bgel\b|sabonete l[ií]quido|lava.?loi[cç]a|limpa|tira.?n[oó]doas|desinfetante|amon[ií]aco|elixir|colut[oó]rio|ketchup|maionese|mostarda|\bmel\b|compota|doce de|molho|manteiga de amendoim|nutella|creme|lo[cç][aã]o/i;
+const LIQ_NAME=/l[ií]quido|azeite|[oó]leo|vinagre|leite|natas|sumo|[aá]gua|refrigerante|cerveja|vinho|bebida|xarope|detergente|amaciador|l[ií]x[ií]via|champ[oô]|condicionador|\bgel\b|sabonete l[ií]quido|lava.?loi[cç]a|limpa|tira.?n[oó]doas|desinfetante|amon[ií]aco|elixir|colut[oó]rio|ketchup|maionese|mostarda|\bmel\b|compota|doce de|molho|manteiga de amendoim|nutella|creme|lo[cç][aã]o/i;
 const POT_NAME=/compota|doce de|\bmel\b|manteiga|nutella|creme|maionese|pat[eê]|pickles|azeitonas/i;
 /* Sólidos que se vão gastando aos poucos: pacote (café, açúcar, farinha…) ou tubo (pasta de dentes) */
 const PACK_NAME=/caf[eé]|a[cç][uú]car|\bsal\b|farinha|cereais|aveia|cacau|chocolate em p[oó]|fermento|\bch[aá]\b|especiarias|canela|or[eé]g[aã]os|pimenta|caril|colorau|p[aã]o ralado|arroz|massa|detergente em p[oó]|pasta de dentes|dent[ií]fric|tempero|caldo/i;
@@ -2182,7 +2182,9 @@ const GSHAPES=[["bottle","Garrafa"],["pot","Frasco"],["pack","Pacote"]];
 /* Só garrafa (líquidos, compotas, mel…) e pacote (café, açúcar…); pasta de dentes e o resto ficam com o balão */
 const autoShape=i=>{const n=i.name||"";if(/iogurte/i.test(n)||TUBE_NAME.test(n))return"";return LIQ_NAME.test(n)&&!/detergente em p/i.test(n)?"bottle":PACK_NAME.test(n)?"pack":""};
 const shapeOf=i=>GSHAPES.some(([k])=>k===i.gauge)?i.gauge:autoShape(i);
-const gaugeOn=i=>isRes(i)&&i.gauge!=="tag"&&!!shapeOf(i);
+/* Pedido (06/12): o que se conta à unidade (pastilhas, cápsulas, sacos, rolos…) nunca tem nível de garrafa/pacote */
+const UNIT_NAME=/pastilha|c[aá]psula|saqueta|toalhit|\brolos?\b|\bsacos?\b|esponja|guardanapo|pensos|fralda|cotonete|recarga|pilha|l[aâ]mpada/i;
+const gaugeOn=i=>isRes(i)&&i.gauge!=="tag"&&!!shapeOf(i)&&!UNIT_NAME.test(i.name||"");
 const FILL=[["Vazio",0,"#ff3b30"],["Quase vazio",.18,"#ff3b30"],["Meio",.5,"#ffcc00"],["Quase cheio",.78,"#34c759"],["Cheio",1,"#34c759"]];
 const fillOf=i=>i.fill==null?4:Math.max(0,Math.min(4,+i.fill));
 let fillSeq=0;
@@ -2229,6 +2231,10 @@ function alwaysTidy2(){if(alw2Done||!items.length||!bills.length)return;alw2Done
   else{const n={id:uid(),name:"Pão rico integral",cat:"Mercearia",lvl:2,always:1,tidy:1,rtidy:1,rt2:1,mchosen:1,added:Date.now()};upsert(n);put(n)}
   putBill({id:"flag-always-2",kind:"flag",at:Date.now()})}
 function resTidy(){if(resTidyDone)return;resTidyDone=true;let c=0;
+  /* 06/12: todos os líquidos/pacotes com o mesmo nível (tira o balão que ficou de antes, uma vez: gfx) */
+  for(const it of items.filter(i=>!i.gfx&&i.gauge==="tag"&&isRes(i)&&autoShape(i)&&!UNIT_NAME.test(i.name||""))){const n={...it,gfx:1};delete n.gauge;upsert(n);put(n)}
+  /* 06/12: o que se contava em caixas/pacotes com "cada um traz N" passa a unidades (ex.: 2 caixas de 20 = 40 un.) */
+  for(const it of items.filter(i=>!isRes(i)&&+i.packN>1&&i.qty!=null&&["caixas","pacotes"].includes(i.unit)&&(!i.packU||/^un/.test(i.packU)))){const N=Math.round(+it.packN), n={...it,qty:Math.round(+it.qty*N*100)/100,unit:"un",perPack:N};delete n.packN;delete n.packU;if(n.low!=null)n.low=Math.round(+n.low*N);upsert(n);put(n)}
   /* compras já guardadas (desde 6/12) com o aberto vermelho e stock: passa a um aberto novo, uma vez por produto (bt.fx) */
   for(const it of items.filter(i=>i.bt&&i.bt.d>="2026-12-06"&&!i.bt.fx&&gaugeOn(i)&&i.use&&fillOf(i)<=1&&+i.res>0)){const n={...it,res:+it.res-1,bt:{...it.bt,fx:1}};delete n.fill;delete n.usesLeft;n.lvl=resLvl(n);upsert(n);put(n)}
   /* produtos com desenho: o estado passa a seguir o nível do aberto (ex.: garrafa cheia sem stock já não vai às compras) */
@@ -2675,7 +2681,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("[data-cartdone]"))re
   cartSave(L);qtyOpen=false;render();toast(`${L.length} produto${L.length===1?"":"s"} atualizado${L.length===1?"":"s"} em casa`)});
 /* Juntar à lista nas Compras: se o produto já existe, passa para "Falta"; se é novo, é criado (em Em casa) já como "acabou" */
 function guessCat(n){n=String(n||"");const q=[...QUICK,...MQUICK].find(([x])=>x.toLowerCase()===n.toLowerCase());if(q)return q[1];
-  if(FRUIT.test(n)||/batata|cebola|\balho\b|cenoura|tomate|alface|courgette|br[oó]colos|espinafre|pepino|pimento|ab[oó]bora|legume|salada|cogumelo|feij[aã]o verde|nabo|couve/i.test(n))return"Frutas e legumes";if(/detergente|l[ií]xivia|limpa|esponja|amaciador|air ?wick|ambientador|sacos? do lixo|pastilhas/i.test(n))return"Limpeza";
+  if(FRUIT.test(n)||/batata|cebola|\balho\b|cenoura|tomate|alface|courgette|br[oó]colos|espinafre|pepino|pimento|ab[oó]bora|legume|salada|cogumelo|feij[aã]o verde|nabo|couve/i.test(n))return"Frutas e legumes";if(/detergente|l[ií]x[ií]via|limpa|esponja|amaciador|air ?wick|ambientador|sacos? do lixo|pastilhas/i.test(n))return"Limpeza";
   if(/champ[oô]|\bgel\b|sabonete|pasta de dentes|desodori|creme|papel higi|fralda|pensos|cotonete|algod|escova|toalhitas|protetor/i.test(n))return"Higiene";
   if(/congelad|gelado|pizza|douradinhos|ervilhas/i.test(n))return"Congelados";if(/frango|vaca|porco|picada|bife|salsicha|peru|fiambre|chouri|bacon|hamb[uú]rguer|entrecosto|costeleta|lombo|febra|entremeada|alm[oô]ndega|espetada|rolo de carne|borrego|cabrito|coelho|\bpato\b|vitela|novilho|alheira|farinheira|morcela|secretos|plumas|pernas?\b|coxas?\b|asas?\b|peito/i.test(n))return"Carne";
   if(/bacalhau|salm[aã]o|pescada|dourada|robalo|polvo|lulas?\b|choco|camar[aã]o|sardinha|carapau|peixe|marisco|gambas/i.test(n))return"Peixe";
@@ -7790,7 +7796,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v495";
+const APPV="casa-v496";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
