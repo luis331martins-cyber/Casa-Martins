@@ -7349,6 +7349,9 @@ const crScore=(itName,rn)=>{const I=crWords(itName), R=crWords(rn);if(!I.length|
   if(!crHit(I[0],R[0]))return 0;const f=I.filter(w=>R.some(x=>crHit(w,x))).length/I.length;return I.length<=2&&f<1?0:f};
 const crKey=n=>noAcc(n).replace(/[^a-z0-9]/g,"");
 function crBest(n,L){const k=crKey(n), a=L.find(c=>(c.rcAka||[]).includes(k));if(a)return a;let best=null,bs=0;L.forEach(c=>{const sc=crScore(c.name,n);if(sc>bs||(sc===bs&&best&&crWords(c.name).length>crWords(best.name).length)){bs=sc;best=c}});return bs>=0.5?best:null}
+/* embalagens com várias unidades no nome ("8X155G", "4*120G"): quantos soltos são — ex.: 5 embalagens de 4 = 20 iogurtes */
+const crPackN=ln=>{const m=noAcc(ln.n).match(/(?:^|\s)(\d{1,2})\s*[x*]\s*\d/);const N=m?+m[1]:1;return N>=2&&N<=48?N:1};
+const crUnits=(it,L)=>{if(boxBuy(it)||BAGC.includes(it.cat)||(it.unit&&it.unit!=="un"))return 0;if(!L.some(ln=>crPackN(ln)>1))return 0;return L.reduce((a,ln)=>a+Math.max(1,Math.round(+ln.q||1))*crPackN(ln),0)};
 function crQty(it,ln){const q=+ln.q||1, m=noAcc(ln.n).match(/(\d+(?:[.,]\d+)?)\s*(kg|gr?|lt?|ml|cl)\b/), u=it.unit||"un";
   if(BAGC.includes(it.cat)&&(packBuy(it)||bagW(it))||isRes(it)||boxBuy(it))return Math.max(1,Math.round(q));
   if(m&&["g","kg","ml","l","L"].includes(u)){let v=numPT(m[1]);const su=m[2];const base=su==="kg"?v*1000:su==="l"||su==="lt"?v*1000:su==="cl"?v*10:v;
@@ -7363,18 +7366,26 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
   const M=cart.filter(c=>got[c.id]), N=cart.filter(c=>!got[c.id]), X=lines.map((ln,li)=>({...ln,li,em:ln.to?null:crBest(ln.n,items.filter(i=>!i.cart))})).filter(x=>!x.to), XM=X.filter(x=>x.em), XN=X.filter(x=>!x.em);
   const buds=bills.filter(b=>isBud(b)&&!isRest(b)), bud=buds.find(b=>/supermerc|mercearia|compras/i.test(b.name||""))||buds[0];
   const uS=(c,v)=>BAGC.includes(c.cat)&&(packBuy(c)||bagW(c))?(v===1?"saco":"sacos"):boxBuy(c)?(v===1?"caixa":"caixas"):!c.unit||c.unit==="un"?"un.":c.unit;
-  const o=document.createElement("div");o.className="rdovl";
+  const o=document.createElement("div"), crPk={};o.className="rdovl";
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">🧾 Quantidades pelo talão</div>
     <div class="rdm">Encontrei ${M.length} de ${cart.length} produtos do carrinho. Confirma as quantidades (podes corrigir).</div>
-    ${M.map(c=>{const L=got[c.id].map(li=>lines[li]), v=Math.round(L.reduce((a,ln)=>a+crQty(c,ln),0)*100)/100;return`<div class="crrow"><input type="checkbox" class="crk" data-id="${c.id}" checked><span class="crn"><b>${esc(c.name)}</b><small>${L.map(ln=>`${esc(ln.n)}${ln.q!==1?" ×"+String(ln.q).replace(".",","):""}`).join(" + ")}</small></span><input class="crv" data-id="${c.id}" type="text" inputmode="decimal" value="${String(v).replace(".",",")}"><small class="cru">${uS(c,v)}</small></div>`}).join("")}
+    ${M.map(c=>{const L=got[c.id].map(li=>lines[li]), pk=Math.round(L.reduce((a,ln)=>a+crQty(c,ln),0)*100)/100, un=crUnits(c,L), v=un&&c.rcUnits?un:pk;crPk[c.id]=[pk,un];
+      return`<div class="crrow" style="flex-wrap:wrap"><input type="checkbox" class="crk" data-id="${c.id}" checked><span class="crn"><b>${esc(c.name)}</b><small>${L.map(ln=>`${esc(ln.n)}${ln.q!==1?" ×"+String(ln.q).replace(".",","):""}`).join(" + ")}</small></span><input class="crv" data-id="${c.id}" type="text" inputmode="decimal" value="${String(v).replace(".",",")}"><small class="cru">${uS(c,v)}</small>
+      ${un?`<div class="chips" style="flex-basis:100%;padding-left:30px;gap:6px"><button type="button" class="chip" data-crset="${c.id}|${pk}">${String(pk).replace(".",",")} embalage${pk===1?"m":"ns"}</button><button type="button" class="chip" data-crset="${c.id}|${un}">${un} soltos (${L.map(ln=>`${String(ln.q).replace(".",",")}×${crPackN(ln)}`).join(" + ")})</button></div>`:""}</div>`}).join("")}
     ${N.length?`<div class="crh">Não encontrei no talão (${N.length})</div><p class="note" style="margin:0">Ficam como estão. Se não vieram, tira do carrinho com o ✕.</p>${N.map(c=>`<div class="crrow off" style="flex-wrap:wrap"><span class="crn"><b>${esc(c.name)}</b><small>fica ${String(buyAmt(c)).replace(".",",")} ${uS(c,buyAmt(c))}</small></span><select class="crs" data-id="${c.id}" style="flex-basis:100%;font-size:14px"><option value="">É outro nome no talão? Escolhe…</option>${X.map(x=>`<option value="${x.li}">${esc(x.n)}${x.q!==1?" ×"+String(x.q).replace(".",","):""}</option>`).join("")}</select></div>`).join("")}`:""}
     ${XM.length?`<div class="crh">No talão mas não no carrinho (${XM.length})</div><p class="note" style="margin:0">Já existem no Em casa: marca os que queres juntar.</p>${XM.map(x=>`<div class="crrow"><input type="checkbox" class="crx" data-li="${x.li}" data-id="${x.em.id}"><span class="crn"><b>${esc(x.n)}${x.q!==1?` <small>×${String(x.q).replace(".",",")}</small>`:""}</b><small>→ ${esc(x.em.name)}</small></span></div>`).join("")}`:""}
     ${XN.length?`<details class="rcit" style="margin-top:8px"><summary>Outros ${XN.length} produtos do talão (não estão no Em casa)</summary>${XN.map(x=>`<div><span>${esc(x.n)}${x.q!==1?` <small>×${String(x.q).replace(".",",")}</small>`:""}</span></div>`).join("")}<p class="note" style="margin:6px 0 2px">Se quiseres algum em casa, junta com “Trouxe mais alguma coisa?”.</p></details>`:""}
     ${bud?`<label class="tick" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;margin-top:6px"><input type="checkbox" id="crG" class="switch" checked> Juntar também o gasto${buds.length>1?"":` em ${esc(bud.name)}`}</label>${buds.length>1?`<select id="crB">${buds.map(b=>`<option value="${b.id}"${b===bud?" selected":""}>${esc(b.name)}</option>`).join("")}</select>`:""}`:""}
     <button type="button" class="btn" data-crq="ok">✓ Pôr as quantidades</button><button type="button" class="btn ghost" data-crq="x">Cancelar</button></div>`;
-  o.addEventListener("click",ev=>{const q=ev.target.closest("[data-crq]");if(ev.target!==o&&!q)return;if(!q||q.dataset.crq==="x"){o.remove();return}
+  const crPaint=()=>o.querySelectorAll("[data-crset]").forEach(b=>{const [id,v]=b.dataset.crset.split("|"), cur=numIn(o.querySelector(`.crv[data-id="${id}"]`).value);const on=Math.abs(cur-(+v))<.001;b.style.background=on?"var(--accent)":"";b.style.color=on?"#fff":""});
+  o.addEventListener("input",crPaint);
+  o.addEventListener("click",ev=>{const cs=ev.target.closest("[data-crset]");if(cs){const [id,v]=cs.dataset.crset.split("|");o.querySelector(`.crv[data-id="${id}"]`).value=String(v).replace(".",",");crPaint();return}
+    const q=ev.target.closest("[data-crq]");if(ev.target!==o&&!q)return;if(!q||q.dataset.crq==="x"){o.remove();return}
     let n=0;o.querySelectorAll(".crk").forEach(k=>{if(!k.checked)return;const it=items.find(i=>i.id===k.dataset.id);if(!it)return;const v=numIn(o.querySelector(`.crv[data-id="${k.dataset.id}"]`).value);if(!(v>0))return;
-      const nn={...it,buyNow:isRes(it)||packBuy(it)||boxBuy(it)?Math.max(1,Math.round(v)):Math.round(v*100)/100,unit:it.unit||"un"};delete nn.buyW;upsert(nn);put(nn);n++});
+      const nn={...it,buyNow:isRes(it)||packBuy(it)||boxBuy(it)?Math.max(1,Math.round(v)):Math.round(v*100)/100,unit:it.unit||"un"};delete nn.buyW;
+      /* fica a saber se este produto se conta solto (20 iogurtes) ou por embalagem (5) para o próximo talão */
+      const pu=crPk[it.id];if(pu&&pu[1]&&pu[1]!==pu[0]){if(Math.abs(v-pu[1])<.001)nn.rcUnits=true;else if(Math.abs(v-pu[0])<.001)delete nn.rcUnits}
+      upsert(nn);put(nn);n++});
     /* escolhido à mão: põe a quantidade e fica a saber o nome do talão para a próxima */
     o.querySelectorAll(".crs").forEach(sl=>{if(sl.value==="")return;const it=items.find(i=>i.id===sl.dataset.id), ln=lines[+sl.value];if(!it||!ln)return;const v=crQty(it,ln), k=crKey(ln.n);
       const nn={...it,buyNow:v,unit:it.unit||"un",rcAka:[...new Set([...(it.rcAka||[]),k])].slice(-8)};delete nn.buyW;upsert(nn);put(nn);n++});
@@ -7382,7 +7393,7 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
       const nn={...it,lvl:Math.min(1,it.lvl??1),cart:true,buyNow:(it.cart?buyAmt(it):0)+v,unit:it.unit||"un"};delete nn.buyW;upsert(nn);put(nn);n++});
     const gG=o.querySelector("#crG"), bsel=o.querySelector("#crB"), bid=gG&&gG.checked?(bsel?bsel.value:bud.id):"";o.remove();render();
     toast(`🛒 ${n} quantidade${n===1?"":"s"} do talão no carrinho`);if(bid)setTimeout(()=>rcOpen(file,bid,txt,g,{cart:1}),500)});
-  document.body.appendChild(o)});
+  document.body.appendChild(o);crPaint()});
 const rcIsPdf=f=>f.type==="application/pdf"||/\.pdf$/i.test(f.name||"");
 async function rcRead(file){toast("A ler o talão… (da primeira vez demora mais)");let txt="", g={};
   try{txt=rcIsPdf(file)?await pdfText(file):await ocrImage(await scImage(file));g=rcParse(txt)}catch(err){toast("Não foi possível ler o talão. Podes escrever o valor à mão.")}return{txt,g}}
@@ -7605,7 +7616,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v468";
+const APPV="casa-v469";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
