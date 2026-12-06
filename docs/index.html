@@ -403,6 +403,24 @@ form.addbill{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-i
 .sheetpanel .grab{width:42px;height:5px;border-radius:3px;background:#ffffff77;margin:2px auto 6px;flex:none;cursor:pointer}
 .catl{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:rgba(28,28,30,.42);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);outline:2px solid var(--icoRing);outline-offset:-2px}
 :root[data-theme="light"] .catl{background:rgba(255,255,255,.55)}
+.ctg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ctile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border-radius:18px;background:var(--surface);color:var(--fg);font:inherit;text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.08);border:0;min-height:128px}
+.ctile .cico{width:40px!important;height:40px!important;border-radius:11px;margin-bottom:8px}.ctile .cico svg{width:22px!important;height:22px!important}
+.ctile b{font-size:15px;font-weight:700}.ctile small{font-size:12px;color:var(--muted)}
+.ctile .need{position:absolute;top:12px;right:10px;font-size:11px;font-weight:700;color:#ff3b30;background:rgba(255,59,48,.1);border-radius:999px;padding:3px 8px}
+.ctile .bar{width:100%;height:5px;border-radius:3px;background:var(--line);margin-top:auto;overflow:hidden}.ctile .bar i{display:block;height:100%;background:#34c759;border-radius:3px}
+.ctile.add{align-items:center;justify-content:center;color:var(--accent);font-weight:600;background:rgba(255,255,255,.45);box-shadow:none;border:1.5px dashed var(--line)}
+.stat2{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.stat2 button{background:var(--surface);border:0;border-radius:16px;padding:10px 12px;text-align:left;font:inherit;color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08)}.stat2 b{display:block;font-size:26px;font-weight:800;line-height:1.1}.stat2 span{font-size:12px;color:var(--muted)}
+#tab-despensa.home #pantry{order:1}#tab-despensa.home #useOpen,#tab-despensa.home #useBox,#tab-despensa.home .ecrow,#tab-despensa.home #pAdd{order:2}
+#tab-despensa.home #useOpen{background:var(--surface)!important;color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.08)}#tab-despensa.home .ecrow [data-addopen]{display:none}
+.psec{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin:10px 6px 4px}
+.pcard{background:var(--surface);border-radius:18px;padding:2px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.pr{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:10px 0}.pr>.lvb{flex-basis:100%;margin:2px 0 0 44px!important}.pr+.pr{border-top:1px solid var(--line)}
+.pico{position:relative;flex:none;width:34px;height:40px;display:grid;place-items:center;background:none;border:0;padding:0;font-size:24px}.pico svg{width:24px;height:34px}
+.pico .pk{position:absolute;right:-5px;bottom:-3px;font-size:10px;line-height:1;background:#ff9f0a;border-radius:50%;width:19px!important;height:19px!important;min-width:0;padding:0;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
+.pmid{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;font:inherit;color:var(--fg)}.pmid b{display:block;font-size:16px;font-weight:600;overflow-wrap:anywhere}.pmid small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}.pmid small.pw{color:#ff9f0a;font-weight:600}.pmid small.px{color:var(--bad);font-weight:600}.pmid small:empty{display:none}
+.pmid>button.pmid{display:block;width:100%}.pr .qrow .qv small{font-size:10px}.pr .lvb{margin-top:6px;gap:3px}.pr .lvb button{padding:4px 8px;font-size:11.5px}
+.pr .qrow .qb{width:30px;height:30px;font-size:19px}.pr .qrow .qv{min-width:26px}
 .catr{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;background:none;color:var(--fg);font:inherit;text-align:left;position:relative}
 .catr+.catr::before{content:"";position:absolute;top:0;left:66px;right:0;border-top:1px solid rgba(255,255,255,.12)}
 .catr .cico{width:40px!important;height:40px!important;flex:none;border-radius:10px}.catr .cico svg{width:22px!important;height:22px!important}
@@ -2333,7 +2351,11 @@ CATICO["Farmácia"]=["#3fd1a5","#126650",'<rect x="4" y="9" width="16" height="7
 /* Em casa: categorias em lista (ícone, nome, nº de produtos, o que falta comprar) */
 const catList=(cats,list,k)=>`<div class="catl">${cats.map(c=>{const L=list.filter(i=>i.cat===c), nb=L.filter(i=>(i.lvl??2)<2).length, [g1,g2,ic]=CATICO[c]||CATICO["Mercearia"];
   return `<button type="button" class="catr" data-catopen="${k}|${c}"><span class="cico" style="background:linear-gradient(180deg,${g1},${g2})"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></span><span class="ct"><b>${c}</b><small>${L.length?L.length+" produto"+(L.length===1?"":"s"):"vazio"}</small></span>${nb?`<span class="hlb">${nb}</span>`:""}<span class="hlgo">›</span></button>`}).join("")}</div>`;
-const catGrid=(cats,list,k)=>k==="p"?catList(cats,list,k):`<div class="catg">${cats.map(c=>{const L=list.filter(i=>i.cat===c), nb=L.filter(i=>(i.lvl??2)<2).length, [g1,g2,ic]=CATICO[c]||CATICO["Mercearia"];
+const EMO=[[/papel|\brolo/i,"🧻"],[/\bsacos?\b/i,"🗑️"],[/pastilha|c[aá]psula/i,"📦"],[/iogurte|danon|danacol|yoggi|yopro/i,"🥛"],[/leite|natas|bechamel/i,"🥛"],[/\bovos?\b/i,"🥚"],[/queijo/i,"🧀"],[/fiambre|presunto/i,"🥓"],[/bolacha|biscoito/i,"🍪"],[/\bp[aã](o|es)\b|brioche|travesseiro/i,"🍞"],[/gelatina/i,"🍮"],[/salsicha/i,"🌭"],[/hamb[uú]rguer/i,"🍔"],[/nugget|panado|douradinho|cordon|alm[oô]ndega/i,"🍗"],[/pescada|bacalhau|filete|salm[aã]o|peixe/i,"🐟"],[/batata/i,"🥔"],[/ervilha|feij|gr[aã]o/i,"🫘"],[/laranja/i,"🍊"],[/ma[cç][aã]/i,"🍎"],[/\buvas?\b/i,"🍇"],[/melancia/i,"🍉"],[/fruta|damasco/i,"🍑"],[/escova|dent/i,"🪥"],[/sabonete/i,"🧼"],[/toalhit|guardanap/i,"🧻"],[/air ?wick|ambientador|cheiro/i,"🌸"],[/knorr|caldo/i,"🍲"],[/manh[aã]zito|bolo|bolicao|canudo/i,"🧁"],[/manteiga/i,"🧈"],[/swif|esponja|recarga/i,"🧽"],[/\bwc\b|pato/i,"🚽"],[/tamp[oõ]/i,"🌸"],[/cotonete/i,"🦯"]];
+const emoOf=i=>{const n=i.name||"";for(const [re,e] of EMO)if(re.test(n))return e;return{Limpeza:"🧽",Higiene:"🧴",Mercearia:"🥫","Laticínios e frios":"🥛",Congelados:"❄️","Frutas e legumes":"🍎",Farmácia:"💊"}[i.cat]||"📦"};
+const catTiles=(cats,list,k)=>`<div class="ctg">${cats.map(c=>{const L=list.filter(i=>i.cat===c), nb=L.filter(i=>(i.lvl??2)<2&&!skipOn(i)).length, ok=L.length?Math.round(L.filter(i=>(i.lvl??2)===2).length/L.length*100):0, [g1,g2,ic]=CATICO[c]||CATICO["Mercearia"];
+  return `<button type="button" class="ctile" data-catopen="${k}|${c}"><span class="cico" style="background:linear-gradient(180deg,${g1},${g2})"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></span>${nb?`<span class="need">${nb} ${nb===1?"falta":"faltam"}</span>`:""}<b>${c}</b><small>${L.length?L.length+" produto"+(L.length===1?"":"s"):"vazio"}</small><span class="bar"><i style="width:${ok}%"></i></span></button>`}).join("")}<button type="button" class="ctile add" data-addopen="pAdd">＋ Adicionar</button></div>`;
+const catGrid=(cats,list,k)=>k==="p"?catTiles(cats,list,k):`<div class="catg">${cats.map(c=>{const L=list.filter(i=>i.cat===c), nb=L.filter(i=>(i.lvl??2)<2).length, [g1,g2,ic]=CATICO[c]||CATICO["Mercearia"];
   return `<button type="button" class="capp" data-catopen="${k}|${c}"><span class="cico" style="background:linear-gradient(180deg,${g1},${g2})"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${nb?`<span class="nbadge">${nb}</span>`:""}</span><span class="lbl">${c}</span><span class="cnt">${L.length?L.length+" produto"+(L.length===1?"":"s"):"vazio"}</span></button>`}).join("")}</div>`;
 const catHead=(c,k,lb)=>`<div class="cathead"><button type="button" class="catback" data-catopen="${k}|"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>${lb||"Categorias"}</button><h3>${c}</h3>${k==="s"?"":`<button type="button" class="lockb${qLock?"":" on"}" data-qlock="1">${qLock?"Alterar":"✓ Concluído"}</button>`}</div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-catopen]");if(!b)return;const [k,c]=b.dataset.catopen.split("|");catSel[k]=c;editItem="";qLock=true;
@@ -2355,8 +2377,7 @@ function render(){document.body.classList.toggle("qopen",!qLock);
   const expiring=items.filter(i=>{const d=daysLeft(i.exp);return d!==null&&d<=3});
 
   document.getElementById("summary").innerHTML=
-    `<button type="button" class="pill ok" data-allopen="ok">${items.filter(i=>i.lvl===2).length} em casa ›</button>`+
-    `<button type="button" class="pill ${toBuy.length?"bad":""}" data-allopen="buy">${toBuy.length} para comprar ›</button>`+
+    `<div class="stat2"><button type="button" data-allopen="ok"><b style="color:#34c759">${items.filter(i=>i.lvl===2).length}</b><span>produtos em casa ›</span></button><button type="button" data-allopen="buy"><b style="color:${toBuy.length?"#ff3b30":"#34c759"}">${toBuy.length}</b><span>para comprar ›</span></button></div>`+
     (expiring.length?`<button type="button" class="pill warn" data-allopen="exp">${expiring.length} a terminar prazo ›</button>`:"")+
     (bToday.length?`<button type="button" class="pill bnewpill${tdOpen?" on":""}" data-tdopen="1">🆕 ${bToday.length} comprado${bToday.length===1?"":"s"} hoje ${tdOpen?"▴":"▾"}</button>`:"");
   /* Pedido (22/11): em Em casa, o botão "🆕 comprados hoje" abre os balões verdes com o que entrou hoje (o que se comprou, o que havia e o que ficou) */
@@ -2444,10 +2465,32 @@ function render(){document.body.classList.toggle("qopen",!qLock);
           <button type="button" class="qb" data-q="${i.id}|1" aria-label="Mais ${esc(i.name)}">+</button>
         </div></div>
       </div>`};
+  /* Pedido (06/12): Em casa mais bonito — desenho (garrafa/pacote com o nível) ou ícone; tocar nele põe/tira da lista; "Para comprar" em cima, "Em casa" em baixo */
+  const prow=i=>{if(i.id===editItem)return itemForm(i);const lv=i.lvl??2, inL=!i.cart&&lv<2&&!skipOn(i), onL=inL||i.cart, bNow=i.bt&&i.bt.d===ymd(new Date()),
+      bNew=bNow?` <span class="bnew1" title="Comprado hoje">🆕</span>`:"", bAdd=bNow&&!i.bt.p&&i.bt.q?`<span class="bnewt" data-btadd="${i.id}" role="button" style="color:var(--accent);cursor:pointer">➕ Somar ${esc(String(i.bt.q).replace(/^\+/,""))} ao que tens</span>`:"",
+      res=isRes(i), on=res?(i.use!=null?!!i.use:lv>0):true, g=res&&gaugeOn(i), r=+i.res||0, N=(on?1:0)+r, lst=onL&&lv<2?(i.cart?" · no carrinho":" · na lista"):"", e=expText(i.exp);
+    let sub, cls=lv===0?"px":lv===1?"pw":"", ctl, lvb="";
+    if(g){const f=fillOf(i), fk=f>=3?4:f===2?2:1, fem=shapeOf(i)==="bottle", o=fem?"a":"o";
+      const gd=r?`${r} guardad${o}${r>1?"s":""}`:"nada guardado";
+      const nm=shapeOf(i)==="bottle"?["garrafa","garrafas"]:shapeOf(i)==="pot"?["frasco","frascos"]:["pacote","pacotes"];
+      sub=!on?(r?`nenhum${fem?"a":""} abert${o}`:"Acabou"):lv===1?(i.wset&&r<wantOf(i)&&f>1?"Comprar · últim"+o:"Pouco"):`tens ${N} ${N===1?nm[0]:nm[1]}`;
+      if(!on&&r)cls="";
+      lvb=on?`<div class="lvb" role="group" aria-label="Como está ${o} abert${o}">${[[4,fem?"Cheia":"Cheio"],[2,"Meio"],[1,"Pouco"],[0,"Acabou"]].map(([k,t])=>`<button type="button" data-lvset="${i.id}|${k}" class="${k&&k===fk?"on l"+k:""}">${t}</button>`).join("")}</div>`:r?`<div class="lvb"><button type="button" data-opn="${i.id}" class="on l4">Abrir ${fem?"uma":"um"}</button></div>`:"";
+      ctl=`<div class="qrow" role="group" aria-label="Guardados de ${esc(i.name)}"><button type="button" class="qb" data-rg="${i.id}|-1" aria-label="Menos um guardado">−</button><span class="qv">${r}<small>guard.</small></span><button type="button" class="qb" data-rg="${i.id}|1" aria-label="Mais um guardado">+</button></div>`}
+    else if(res){sub=lv===0?"Acabou":`${lv===1?"Pouco · ":""}tens ${N}`;
+      ctl=`<div class="qrow"><button type="button" class="qb" data-rq="${i.id}|-1" aria-label="Menos">−</button><button type="button" class="qv qset" data-rqset="${i.id}">${N}</button><button type="button" class="qb" data-rq="${i.id}|1" aria-label="Mais">+</button></div>`}
+    else{const qt=hasBags(i)&&i.bags.length?bagText(i):i.qty==null?"":`${String(i.qty).replace(".",",")} ${unitShort(i)}`;
+      sub=lv===0?"Acabou":lv===1?"Pouco":hasBags(i)?qt:"";
+      ctl=`<div class="qrow"><button type="button" class="qb" data-q="${i.id}|-1" aria-label="Menos ${esc(i.name)}">−</button><span class="qv">${hasBags(i)?`${i.bags.length}<small>${i.bags.length===1?"saco":"sacos"}</small>`:`${i.qty==null?"—":String(i.qty).replace(".",",")}<small>${i.qty==null?"qtd.":unitShort(i)}</small>`}</span><button type="button" class="qb" data-q="${i.id}|1" aria-label="Mais ${esc(i.name)}">+</button></div>`}
+    const ico=`<button type="button" class="pico" ${i.cart?`data-tocart="${i.id}"`:`data-tobuy="${i.id}"`} aria-label="${onL?"Tirar "+esc(i.name)+(i.cart?" do carrinho":" da lista"):"Pôr "+esc(i.name)+" na lista"}">${g?fillSVG(i,!on):emoOf(i)}${onL?`<span class="pk">🛒</span>`:""}</button>`;
+    return `<div class="pr">${ico}<div class="pmid"><button type="button" class="pmid" data-edititem="${i.id}" aria-label="Editar ${esc(i.name)}"><b>${esc(i.name)}${bNew}</b><small class="${cls}">${[sub+(sub?lst:""),e].filter(Boolean).join(" · ")}</small></button>${bAdd}</div>${ctl}${lvb}</div>`};
+  const pSecs=cat=>{const L=sorted.filter(i=>i.cat===cat);if(!L.length)return"";const lk=i=>Math.min(2,i.lvl??2), need=L.filter(i=>lk(i)<2||i.cart).sort((a,b)=>lk(a)-lk(b)), ok=L.filter(i=>!(lk(i)<2||i.cart));
+    return (need.length?`<div class="psec">Para comprar · ${need.length}</div><div class="pcard">${need.map(prow).join("")}</div>`:"")+(ok.length?`<div class="psec">Em casa · ${ok.length}</div><div class="pcard">${ok.map(prow).join("")}</div>`:"")};
   const groups=cats=>cats.map(cat=>{const lk=i=>Math.min(2,i.lvl??2), list=sorted.filter(i=>i.cat===cat).sort((a,b)=>lk(a)-lk(b));return list.length?`<h3>${cat}</h3>`+list.map(row).join(""):""}).join("");
 
   if(!sorted.some(i=>PCATS.includes(i.cat))){pantry.innerHTML=`<div class="empty">Ainda não há nada registado.<br>Escreve um produto acima ou toca num dos básicos para começar.</div>`}
-  else pantry.innerHTML=PCATS.includes(catSel.p)?catHead(catSel.p,"p")+(groups([catSel.p]).replace(/^<h3>[^<]*<\/h3>/,"")||`<div class="empty">Ainda não há nada em ${catSel.p}.</div>`):catGrid(PCATS,sorted,"p");
+  else pantry.innerHTML=PCATS.includes(catSel.p)?catHead(catSel.p,"p")+(pSecs(catSel.p)||`<div class="empty">Ainda não há nada em ${catSel.p}.</div>`):catGrid(PCATS,sorted,"p");
+  document.getElementById("tab-despensa").classList.toggle("home",!PCATS.includes(catSel.p));
 
   const meat=document.getElementById("meat");
   meat.innerHTML=sorted.some(i=>MEAT.includes(i.cat))?(MEAT.includes(catSel.m)?catHead(catSel.m,"m")+(groups([catSel.m]).replace(/^<h3>[^<]*<\/h3>/,"")||`<div class="empty">Ainda não há ${catSel.m.toLowerCase()} registado.</div>`):catGrid(MEAT,sorted,"m")):`<div class="empty">Ainda não tens carne nem peixe registados.<br>Adiciona acima ou toca num dos atalhos.</div>`;
@@ -7846,7 +7889,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v506";
+const APPV="casa-v507";
 document.getElementById("appVer").textContent=APPV.replace("casa-v","Versão ");
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
