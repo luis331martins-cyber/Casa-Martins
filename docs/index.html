@@ -5477,7 +5477,7 @@ document.addEventListener("submit",e=>{const id=e.target.dataset.holdform;if(!id
 /* Início: atalhos rápidos (Pedido 06/12) */
 /* 2.2: botão flutuante ＋ no Início — abre as ações rápidas (os antigos balões do Início + confirmar saldos do banco e compra para a casa) */
 document.getElementById("hFab").addEventListener("click",()=>{const A=accounts(), o=document.createElement("div");o.className="rdovl";
-  const act=[["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"],["cartao","💳","Compra no cartão","Conta como usado","#5856d6"],["contas","💶","Contas","Pagar e ver o mês","#0a84ff"],["casa","🛋️","Compra para a casa","Com garantia e fatura","#a2845e"],["carfix","🔧","Carro","Reparação ou revisão","#8e8e93"]];
+  const act=[["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"],["cartao","💳","Compra no cartão","Conta como usado","#5856d6"],["contas","💶","Contas","Pagar e ver o mês","#0a84ff"],["casa","🛋️","Compra para a casa","Com garantia e fatura","#a2845e"]];
   o.innerHTML=`<div class="rdsheet hfsheet" role="dialog" aria-label="Ações rápidas"><div class="grabbar"></div><div class="rdh" style="margin:0">O que queres fazer?</div>
     <div class="hfgrid">${act.map(([k,e,t,d,c])=>`<button type="button" class="hfa" data-qk="${k}" style="--c:${c}"><i>${e}</i><b>${t}</b><small>${d}</small></button>`).join("")}</div>
     <div id="hfConf" class="hfconf confbox"></div>
@@ -8208,7 +8208,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v523";
+const APPV="casa-v524";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
