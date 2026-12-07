@@ -977,6 +977,15 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 #tab-escola[data-ct="hor"] [data-ct]:not([data-ct="hor"]),#tab-escola[data-ct="dat"] [data-ct]:not([data-ct="dat"]),#tab-escola[data-ct="mat"] [data-ct]:not([data-ct="mat"]),#tab-escola[data-ct="con"] [data-ct]:not([data-ct="con"]){display:none!important}
 #tab-escola [data-ct]>h2{display:none}.dtabs.four{grid-template-columns:repeat(4,1fr);gap:8px}.dtabs.four button{font-size:12.5px;padding:10px 2px}
 .eschoje{display:flex;flex-direction:column;gap:4px;border-radius:18px;padding:14px 16px;color:#fff;background:linear-gradient(140deg,#4aa3ff,#3a4fd6);box-shadow:0 6px 18px rgba(58,79,214,.28);font-size:14.5px}.eschoje small{font-weight:700;opacity:.92;font-size:13px;margin-bottom:2px}
+.wcard{padding:10px 14px!important;gap:4px!important;border-radius:14px!important;box-shadow:0 3px 10px color-mix(in srgb,var(--b) 25%,transparent)!important}.wcard::after{width:90px!important;height:90px!important;right:-30px!important;top:-30px!important}
+.wic{width:28px!important;height:28px!important;font-size:16px!important;border-radius:8px!important}.wt{font-size:14.5px!important}.wst{font-size:11.5px!important;padding:3px 8px!important}
+.wnum{font-size:16px!important;letter-spacing:1px!important}.wbot{font-size:12px!important}.wacts button{padding:4px 10px!important;font-size:12px!important}.wgrp{gap:8px!important}
+.hmtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.hmt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:2px solid transparent;border-radius:16px;padding:10px;background:var(--surface);color:var(--fg);font:inherit;text-align:left;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06);min-width:0}
+.hmt.on{border-color:var(--gc);background:color-mix(in srgb,var(--gc) 12%,var(--surface))}.hmt .hme{width:38px;height:38px;border-radius:11px;background:var(--gc);display:grid;place-items:center;font-size:20px;margin-bottom:5px}
+.hmt b{font-size:13.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hmt small{font-size:14px;font-weight:700}.hmt i{font-style:normal;font-size:11.5px;color:var(--muted)}
+.hmgl{display:flex;flex-direction:column;gap:8px}
+.hfab .nbadge{top:-2px;right:-2px}.hfconf{background:var(--fill);border-radius:16px;padding:12px}.hfconf .cfrow{padding:8px 0}
 .sibs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-6px -16px 0;padding:2px 16px 4px;scroll-behavior:smooth}.sibs::-webkit-scrollbar{display:none}
 .sibs button{flex:none;display:inline-flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:600;background:color-mix(in srgb,var(--surface) 70%,transparent);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .sibs button i{font-style:normal}.sibs button[aria-current="page"]{background:var(--fg);color:var(--bg)}
@@ -1389,7 +1398,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
       <h2>Alertas</h2>
       <div id="alerts" class="group"></div>
     </div>
-    <button type="button" class="hfab" id="hFab" aria-label="Ações rápidas">＋</button>
+    <button type="button" class="hfab" id="hFab" aria-label="Ações rápidas">＋<span class="nbadge" id="hFabB" hidden></span></button>
     <div class="agenda" id="agenda" role="region" aria-label="Agenda"></div>
     <div class="rcard confbox" id="confSec" hidden></div>
 
@@ -1730,7 +1739,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     <p class="msg" id="carPdfMsg" hidden></p>
     <div id="carList" class="rlist"></div>
     <div id="carNew"></div>
-    <p class="note" id="carHelp" hidden style="margin:0">Revisão: escreve a data e os km da última; a app calcula a próxima (1 ano ou 25.000 km, o que chegar primeiro) e avisa. Atualiza os km em 📏 Km e regista o combustível em ⛽ Abasteci. Importar PDF: escolhe a apólice do seguro, a ficha de inspeção, o comprovativo do IUC ou a fatura da revisão. A app lê as datas, o valor, a matrícula e os km, preenche o carro e só tens de confirmar e tocar em Guardar. Funciona com PDFs com texto (não com fotografias digitalizadas). Recebes uma notificação 30 dias, 7 dias e 1 dia antes de cada prazo. Quando renovares, toca em “✓ Renovado” para passar para o ano seguinte.</p>
+    <p class="note" id="carHelp" hidden style="margin:0">Revisão: escreve a data e os km da última; a app calcula a próxima (1 ano ou 25.000 km, o que chegar primeiro) e avisa. Atualiza os km em 📏 Km; reparações e revisões em 🔧 Reparação. Importar PDF: escolhe a apólice do seguro, a ficha de inspeção, o comprovativo do IUC ou a fatura da revisão. A app lê as datas, o valor, a matrícula e os km, preenche o carro e só tens de confirmar e tocar em Guardar. Funciona com PDFs com texto (não com fotografias digitalizadas). Recebes uma notificação 30 dias, 7 dias e 1 dia antes de cada prazo. Quando renovares, toca em “✓ Renovado” para passar para o ano seguinte.</p>
   </section>
 
   <section id="tab-anos" class="group" style="gap:12px" hidden>
@@ -1796,12 +1805,12 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     <div class="qchips" data-ct="seguro"><span id="hinsChips" style="display:contents"></span></div>
     <div id="hinsBox" data-ct="seguro"></div><div id="hinsEmpty" data-ct="seguro"></div>
     <div id="hmWar" data-ct="garantias"></div>
-    <div class="totals two" id="hmTot" data-ct="compras" hidden>
+    <div class="totals" id="hmTot" data-ct="compras" hidden>
       <div class="tot"><div class="k">Gasto na casa</div><div class="v" id="vHmTotal"></div><div class="note" id="vHmWv" style="margin-top:2px" hidden></div></div>
-      <div class="tot"><div class="k">Na garantia</div><div class="v" id="vHmWar"></div></div>
+      <div class="tot" hidden><div class="k">Na garantia</div><div class="v" id="vHmWar"></div></div>
     </div>
     <div class="sortbar" data-ct="compras"><span class="note">Ver</span>
-      <div class="seg" role="group" aria-label="Ordenar" id="hmSort"><button type="button" data-hmsort="grp">Grupo</button><button type="button" data-hmsort="div">Divisão</button><button type="button" data-hmsort="new">Recentes</button><button type="button" data-hmsort="val">Valor</button><button type="button" data-hmsort="war">Garantia</button></div></div>
+      <div class="seg" role="group" aria-label="Ordenar" id="hmSort"><button type="button" data-hmsort="grp">Grupo</button><button type="button" data-hmsort="div">Divisão</button><button type="button" data-hmsort="new">Recentes</button><button type="button" data-hmsort="val">Valor</button></div></div>
     <details class="import" id="hmImportBox" data-ct="compras"><summary hidden>📋 Colar uma lista de compras</summary>
       <p class="note" style="margin:0">Cola a lista como a escreves: um título por grupo (ex.: <b>Obras:</b>) e uma linha por compra (ex.: <b>- Sanita: 437,65€</b> ou <b>- Tintas: 272,69€ + 17,49€ − 66,15€ = 224,03€</b>). O que já existe não se repete.</p>
       <textarea id="hmImport" rows="8" placeholder="Obras:&#10;- Janelas: 6.416,81€&#10;Mobílias:&#10;- Sapateira: 299,00€&#10;Decoração:&#10;- Quadro: 45,00€" aria-label="Lista de compras"></textarea>
@@ -5468,12 +5477,13 @@ document.addEventListener("submit",e=>{const id=e.target.dataset.holdform;if(!id
 /* Início: atalhos rápidos (Pedido 06/12) */
 /* 2.2: botão flutuante ＋ no Início — abre as ações rápidas (os antigos balões do Início + confirmar saldos do banco e compra para a casa) */
 document.getElementById("hFab").addEventListener("click",()=>{const A=accounts(), o=document.createElement("div");o.className="rdovl";
-  const act=[["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"],["cartao","💳","Compra no cartão","Conta como usado","#5856d6"],["contas","💶","Contas","Pagar e ver o mês","#0a84ff"],["casa","🛋️","Compra para a casa","Com garantia e fatura","#a2845e"],["fuel","⛽","Abasteci","Combustível do carro","#ff3b30"]];
+  const act=[["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"],["cartao","💳","Compra no cartão","Conta como usado","#5856d6"],["contas","💶","Contas","Pagar e ver o mês","#0a84ff"],["casa","🛋️","Compra para a casa","Com garantia e fatura","#a2845e"],["carfix","🔧","Carro","Reparação ou revisão","#8e8e93"]];
   o.innerHTML=`<div class="rdsheet hfsheet" role="dialog" aria-label="Ações rápidas"><div class="grabbar"></div><div class="rdh" style="margin:0">O que queres fazer?</div>
     <div class="hfgrid">${act.map(([k,e,t,d,c])=>`<button type="button" class="hfa" data-qk="${k}" style="--c:${c}"><i>${e}</i><b>${t}</b><small>${d}</small></button>`).join("")}</div>
-    ${A.length?`<div class="hfbank"><b>🏦 Confirmar saldos do banco</b><small>Vê no homebanking e escreve o saldo de hoje.</small>${A.map(a=>`<form class="hfacc" data-hfacc="${a.id}" autocomplete="off"><span>${esc(bankLabel(a.name))}<small>${a.at?(Math.floor((Date.now()-a.at)/864e5)<=0?"confirmado hoje":"há "+Math.floor((Date.now()-a.at)/864e5)+" dias"):""}</small></span><input name="b" inputmode="decimal" value="${(+a.bal||0).toFixed(2).replace(".",",")}" aria-label="Saldo de ${esc(a.name)}"><button class="btn" type="submit">✓</button></form>`).join("")}</div>`:""}
+    <div id="hfConf" class="hfconf confbox"></div>
     <button type="button" class="btn ghost" data-hfx="1">Fechar</button></div>`;
   o.addEventListener("click",ev=>{if(ev.target===o||ev.target.closest("[data-hfx],[data-qk]"))o.remove()});
+  document.body.appendChild(o);safe("Confirmar",renderConf);return;
   o.addEventListener("submit",ev=>{const f=ev.target.closest("[data-hfacc]");if(!f)return;ev.preventDefault();const a=bills.find(x=>x.id===f.dataset.hfacc);if(!a)return;
     let t=String(f.b.value).trim().replace(/\s|€/g,"");if(/,/.test(t))t=t.replace(/\./g,"").replace(",",".");const v=parseFloat(t);if(isNaN(v)){toast("Valor inválido");return}
     const d=Math.round((v-(+a.bal||0))*100)/100;putBill({...a,bal:Math.round(v*100)/100,at:Date.now()});f.querySelector("small").textContent="confirmado hoje";f.classList.add("ok");
@@ -5484,7 +5494,8 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-qk]");if(!
   else if(k==="lista"){show("lista");setTimeout(()=>{if(document.getElementById("sJoin").hidden)document.getElementById("sJoinBtn").click()},80)}
   else if(k==="cartao"){show("cartoes");const C=cards();if(C.length===1){cardBuy=C[0].id;renderCards();setTimeout(()=>{const i=document.querySelector(`[data-cardbuy="${cardBuy}"]`);if(i){i.scrollIntoView({block:"center",behavior:"smooth"});i.v.focus()}},80)}}
   else if(k==="contas")show("despesas");
-  else if(k==="fuel"){show("carro");setTimeout(()=>{const b=document.querySelector("[data-carfuel]");if(b)b.click();else toast("Junta primeiro o carro")},120)}
+  else if(k==="carfix"){show("carro");const c=recsOf("car").sort((a,b)=>a.name.localeCompare(b.name,"pt"))[0];if(!c){toast("Junta primeiro o carro");return}
+    carDet=c.id;editCl="new|"+c.id;renderCars();setTimeout(()=>{const f=document.querySelector(`[data-clform="${c.id}|new"] [name=w]`);if(f){f.scrollIntoView({block:"center",behavior:"smooth"});f.focus()}},80)}
   else if(k==="casa"){show("casa");setTimeout(()=>{const b=document.getElementById("addHm");if(b&&!b.hidden)b.click()},80)}});
 /* Balões: ⓘ mostra/esconde a ajuda; data-click carrega noutro botão; Casa: abrir "colar lista"; Saúde: preenchimento rápido */
 document.addEventListener("click",e=>{const t=e.target.closest("[data-help],[data-click],[data-hmimp],[data-hnx],[data-hnt]");if(!t)return;
@@ -6123,7 +6134,9 @@ function confPending(){const L=[], t=new Date(), td=ymd(t), cur=ymOf(t), prev=ym
   events.filter(e=>!e.done&&!e.skip&&!/^🎒.*(Férias|Feriado)/.test(e.title||"")).forEach(e=>{const end=evEnd(e);
     const passou=end<td||(end===td&&e.time&&tMin(e.time)+60<=nm);if(passou&&end>=lim)L.push({type:"ev",e,ds:end})});
   return L.sort((a,b)=>a.ds.localeCompare(b.ds))}
-function renderConf(){const box=document.getElementById("confSec");if(!box)return;const L=confPending();box.hidden=!L.length;if(!L.length){box.innerHTML="";return}
+/* 2.2: o "Confirmar" passou para o botão ＋ do Início, que mostra quantas coisas há por confirmar */
+function renderConf(){const sec=document.getElementById("confSec");if(sec){sec.hidden=true;sec.innerHTML=""}const L=confPending(), fb0=document.getElementById("hFabB");if(fb0){fb0.hidden=!L.length;fb0.textContent=L.length}
+  const box=document.getElementById("hfConf");if(!box)return;if(!L.length){box.innerHTML=`<div class="an" style="padding:4px 2px">✅ Nada por confirmar.</div>`;return}
   const quando=ds=>{const d=daysTo(ds);return d===0?"hoje":d===-1?"ontem":fmtD(ds).replace(/ \d{4}$/,"")};
   box.innerHTML=`<div class="ah">✅ Confirmar</div><div class="an">O que estava agendado já aconteceu? Confirma para ficar tudo certo.</div>`+L.slice(0,8).map(x=>x.type==="bill"
     ?`<div class="cfrow"><span style="min-width:0"><b>${x.inc?"💶":"🏦"} ${esc(x.b.name)} · ${eur(monthAmt(x.b,x.k))}</b><small>${x.inc?"Devia ter entrado":"Débito direto"} ${quando(x.ds)}</small></span>
@@ -6258,7 +6271,9 @@ function hmCard(h){const we=hmWarEnd(h), d=we?daysTo(we):null, open=openHm===h.i
 /* 2.2: a Casa em 3 separadores, como nos Documentos: Compras · Garantias · Seguro */
 let hmTab=(()=>{try{return localStorage.getItem("casa-hmtab")||"compras"}catch(e){return"compras"}})();
 document.addEventListener("click",e=>{const b=e.target.closest("[data-hmtab]");if(!b)return;hmTab=b.dataset.hmtab;try{localStorage.setItem("casa-hmtab",hmTab)}catch(err){}renderHome()});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-hmwgo]");if(!b)return;hmTab="compras";openHm=b.dataset.hmwgo;hmSort="war";renderHome();setTimeout(()=>{const x=document.querySelector(`[data-openhm="${openHm}"]`);if(x)x.scrollIntoView({block:"center",behavior:"smooth"})},40)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-hmwgo]");if(!b)return;hmTab="compras";openHm=b.dataset.hmwgo;{const h=bills.find(x=>x.id===openHm);if(h){hmSort="grp";hmGsel=hmGrp(h)}}renderHome();setTimeout(()=>{const x=document.querySelector(`[data-openhm="${openHm}"]`);if(x)x.scrollIntoView({block:"center",behavior:"smooth"})},40)});
+let hmGsel=(()=>{try{return localStorage.getItem("casa-hmgsel")||""}catch(e){return""}})();
+document.addEventListener("click",e=>{const b=e.target.closest("[data-hmgsel]");if(!b)return;hmGsel=b.dataset.hmgsel;try{localStorage.setItem("casa-hmgsel",hmGsel)}catch(err){}renderHome()});
 function renderHmWar(L){const sec=document.getElementById("tab-casa");sec.dataset.ct=hmTab;document.querySelectorAll("[data-hmtab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.hmtab===hmTab));
   const W=L.map(h=>({h,w:hmWarEnd(h)})).filter(x=>x.w).map(x=>({...x,k:daysTo(x.w)})).sort((a,b)=>a.w.localeCompare(b.w));
   const soon=W.filter(x=>x.k>=0&&x.k<=120), on=W.filter(x=>x.k>120), off=W.filter(x=>x.k<0).reverse(), bd=document.getElementById("hmWarBadge");bd.hidden=!soon.length;bd.textContent=soon.length;
@@ -6277,9 +6292,10 @@ function renderHome(){const el=document.getElementById("hmList");if(!el)return;c
   safe("Garantias",()=>renderHmWar(L));
   if(hmSort==="grp"){/* resumo em barras por grupo + cada grupo num cartão que abre e fecha */
     const tot=L.reduce((t,h)=>t+hmVal(h),0)||1, GS=[...new Set([...HM_GRPS.slice(0,4),...L.map(hmGrp),"Outros"])].map(g=>{const G=L.filter(h=>hmGrp(h)===g).sort((a,b)=>hmVal(b)-hmVal(a));return{g,G,v:G.reduce((t,h)=>t+hmVal(h),0)}}).filter(x=>x.G.length);
-    if(GS.length>1)html+=`<div class="hmsum">${GS.map(({g,v})=>{const [c,e]=HM_GSTY[g]||HM_GSTY.Outros;return`<button type="button" class="hmsr" data-hmjump="${esc(g)}"><span class="hmse">${e}</span><span class="hmsn">${esc(g)}</span><span class="hmsb"><i style="width:${Math.max(3,Math.round(v/tot*100))}%;background:${c}"></i></span><b>${eur(v).replace(",00","")}</b></button>`}).join("")}</div>`;
-    GS.forEach(({g,G,v})=>{const [c,e]=HM_GSTY[g]||HM_GSTY.Outros, shut=boxShut("hm-"+g);
-      html+=`<div class="hmgrp${shut?" shut":""}" id="hmg-${esc(g).replace(/\W+/g,"")}"><button type="button" class="hmgh" data-boxtog="hm-${esc(g)}" style="--gc:${c}"><span class="hmge">${e}</span><span class="hmgt"><b>${esc(g)}</b><small>${G.length} compra${G.length===1?"":"s"}</small></span><span class="hmgv">${eur(v)}</span><i>${shut?"⌄":"⌃"}</i></button>${shut?"":`<div class="hmgl">${G.map(card).join("")}</div>`}</div>`})}
+    /* 2.2: os grupos em quadrados (sem repetir o resumo em barras); toca-se num quadrado e aparecem as compras desse grupo */
+    if(!GS.some(x=>x.g===hmGsel))hmGsel=(GS[0]||{}).g||"";
+    html+=`<div class="hmtiles">${GS.map(({g,G,v})=>{const [c,e]=HM_GSTY[g]||HM_GSTY.Outros;return`<button type="button" class="hmt${g===hmGsel?" on":""}" data-hmgsel="${esc(g)}" style="--gc:${c}"><span class="hme">${e}</span><b>${esc(g.replace(" e eletrónica",""))}</b><small>${eur(v).replace(",00","")}</small><i>${G.length} compra${G.length===1?"":"s"}</i></button>`}).join("")}</div>`;
+    const S=GS.find(x=>x.g===hmGsel);if(S)html+=`<div class="hmgl">${S.G.map(card).join("")}</div>`}
   else if(hmSort==="div"){HM_ROOMS.forEach(r=>{const G=L.filter(h=>(h.room||"Toda a casa")===r).sort((a,b)=>(b.date||"").localeCompare(a.date||""));if(!G.length)return;
       html+=`<div class="hmdiv"><h2>${esc(r)}</h2><span>${eur(G.reduce((t,h)=>t+hmVal(h),0))}</span></div>`+G.map(card).join("")})}
   else{const S=[...L];if(hmSort==="new")S.sort((a,b)=>(b.date||"").localeCompare(a.date||""));else if(hmSort==="val")S.sort((a,b)=>hmVal(b)-hmVal(a));
@@ -6865,7 +6881,7 @@ function carDue(c){const it=[["seguro","🛡️","Seguro"],["inspecao","🔍","I
   const near=it.filter(([f])=>f!=="revisao"&&daysTo(c[f])<=30);
   const revNear=(c.revisao&&daysTo(c.revisao)<=30)||(kmLeft!=null&&kmLeft<=1500);
   return`${it.length?`<div class="cdue">${it.map(tile).join("")}</div>`:""}<div class="qchips cq">
-    <button class="qchip g" type="button" data-carfuel="${c.id}">⛽ Abasteci</button>
+    <button class="qchip g" type="button" data-carfix="${c.id}">🔧 Reparação</button>
     <button class="qchip" type="button" data-carkm="${c.id}">📏 Km${c.km!=null?" · "+fmtN(c.km):""}</button>
     ${near.map(([f,ic,l])=>`<button class="qchip o" type="button" data-carbump="${c.id}|${f}">✓ ${l==="IUC"?"IUC pago":l+" renovado"}</button>`).join("")}
     ${revNear?`<button class="qchip o" type="button" data-revdone="${c.id}">✓ Revisão feita</button>`:""}
@@ -6873,6 +6889,7 @@ function carDue(c){const it=[["seguro","🛡️","Seguro"],["inspecao","🔍","I
 function carFuelLine(c){const F=c.fuel||[];if(!F.length)return"";const m=ymd(new Date()).slice(0,7), M=F.filter(x=>(x.d||"").startsWith(m)), tot=M.reduce((t,x)=>t+(+x.v||0),0), last=F[F.length-1];
   return`<div class="cfuel">⛽ Este mês: <b>${eur(tot)}</b> · ${M.length} abastecimento${M.length===1?"":"s"}<small>Último: ${fmtD(last.d)} · ${eur(+last.v)}${last.l?" · "+String(last.l).replace(".",",")+" L":""}</small></div>`}
 const carNum=v=>parseFloat(String(v).replace(/\s/g,"").replace(/\.(?=\d{3}\b)/g,"").replace(",","."));
+document.addEventListener("click",e=>{const t=e.target.closest("[data-carfix]");if(!t)return;const id=t.dataset.carfix;carDet=id;editCl="new|"+id;renderCars();setTimeout(()=>{const f=document.querySelector(`[data-clform="${id}|new"] [name=w]`);if(f){f.scrollIntoView({block:"center",behavior:"smooth"});f.focus()}},40)});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-carfuel],[data-carkm],[data-cardet]");if(!t)return;const ds=t.dataset;
   if(ds.cardet){carDet=carDet===ds.cardet?"":ds.cardet;renderCars();return}
   const c=bills.find(y=>y.id===(ds.carfuel||ds.carkm));if(!c)return;
@@ -6890,7 +6907,7 @@ function renderCars(){const el=document.getElementById("carList");if(!el)return;
   const row=(c,f,label,extra)=>{if(!c[f])return"";const d=daysTo(c[f]);
     return`<div class="rrow"><span class="rl">${label}</span><span class="rm">${fmtD(c[f])}${extra?" · "+extra:""}</span><span class="rs">${dueTag(c[f],30)}${d<=30?`<button type="button" class="bump" data-carbump="${c.id}|${f}">Renovado ›</button>`:""}</span></div>`};
   el.innerHTML=L.map(c=>c.id===editRec.car?recFormFor("car",c):`<div class="rcard"><button type="button" class="rhead" data-recedit="car|${c.id}"><span style="display:flex;align-items:center;min-width:0">${carLogo(c)}<span style="min-width:0"><b>${esc(c.name)}</b>${c.plate?`<span class="plate"><i>P</i><span>${esc(c.plate.toUpperCase())}</span></span>`:""}</span></span><span class="edit">Editar</span></button>
-    ${carDue(c)}${carFuelLine(c)}
+    ${carDue(c)}
     ${carDet===c.id?`${c.km!=null?`<div class="rrow"><span class="rl">${fmtN(c.km)} km</span><span class="rm">Atualizado ${c.kmAt?(daysTo(ymd(new Date(c.kmAt)))===0?"hoje":`há ${-daysTo(ymd(new Date(c.kmAt)))} dias`):""}</span></div>`:""}
     ${row(c,"seguro","Seguro",c.seguroVal?eur(c.seguroVal):"")}${row(c,"inspecao","Inspeção")}${row(c,"iuc","IUC")}${revRow(c)}
     ${c.notes?`<div class="rrow"><span class="rm">${esc(c.notes)}</span></div>`:""}${carLogBlock(c)}${attBlock(c)}`:""}</div>`).join("")+(editRec.car==="new"?recFormFor("car",null):"")||`<div class="rcard"><div class="rempty">Ainda não há carros. Junta o carro com as datas do seguro, inspeção, IUC e revisão.</div></div>`;
@@ -8191,7 +8208,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v522";
+const APPV="casa-v523";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
@@ -8204,10 +8221,10 @@ setTimeout(()=>{let seen=false;try{seen=localStorage.getItem("casa-v22b-novidade
       <li><b>🏠 Em casa</b> categorias em quadrados, stock num balão, Dar baixa e Adicionar lado a lado</li>
       <li><b>🛒 Compras</b> carrinho à parte, categorias com cor e um só botão para juntar</li>
       <li><b>💶 Contas, Créditos, Cartões e Poupanças</b> mais simples, com balões de atalho (＋10 €, compras rápidas…)</li>
-      <li><b>＋ No Início</b> um botão para dar baixa, juntar à lista, compras e confirmar os saldos do banco</li>
+      <li><b>＋ No Início</b> um botão para dar baixa, juntar à lista, compras e confirmar o que estava agendado (com o número do que falta)</li>
       <li><b>🧭 Navegar</b> em cada separador, os outros do mesmo grupo numa fila; o voltar abre o grupo de onde vieste</li>
       <li><b>🪪 Documentos, 🛋️ Casa, 🎒 Escola, 🎉 Eventos e 💊 Medicamentos</b> com um aspeto novo</li>
-      <li><b>🚗 Carro</b> os 4 prazos em cores, ⛽ Abasteci e 📏 Km num toque</li>
+      <li><b>🚗 Carro</b> os 4 prazos em cores, 🔧 Reparação e 📏 Km num toque</li>
       <li><b>👨‍👩‍👧 Família</b> resumo por pessoa na Saúde, próximo aniversário em destaque, balões para eventos e viagens</li>
       <li><b>🏡 Património</b> garantias a acabar, documentos a caducar e balões ao juntar</li>
     </ul>
