@@ -942,7 +942,53 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .mlchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.mlc{text-transform:none;letter-spacing:0}.mlc input{position:absolute;opacity:0;pointer-events:none}.mlc span{display:inline-block;padding:8px 14px;border-radius:999px;background:var(--fill);color:var(--fg);font-size:15px;font-weight:600;cursor:pointer}.mlc input:checked+span{background:var(--accent);color:#fff}
 .amtfix{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline dotted color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px;cursor:pointer}
 .qchips{display:flex;flex-wrap:wrap;gap:6px}.qchip{border:0;border-radius:999px;padding:7px 11px;font:inherit;font-size:13.5px;font-weight:600;background:var(--surface);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer;white-space:nowrap}.qchip.g{background:#34c759;color:#fff}.qchip.p{background:#5856d6;color:#fff}.qchip.d{background:rgba(255,255,255,.22);color:#fff;box-shadow:none}.qchip.w{background:#fff;color:#007aff}.qchip[hidden]{display:none}.v2top{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}.v2badge{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:linear-gradient(160deg,#34c759,#0a84ff);color:#fff;font-weight:800;font-size:24px;margin-bottom:6px}.v2list{margin:10px 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px;color:var(--muted)}.v2list b{display:block;color:var(--fg)}
-.hqk{margin:2px 0}#tab-inicio{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+#addDoc,#docPasteBtn{display:none!important}
+.docwho{align-self:flex-start;margin-bottom:12px}.wgrp{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}.wwho{margin:2px 4px -2px;font-size:20px}
+.wcard{position:relative;border-radius:18px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 6px 16px color-mix(in srgb,var(--b) 35%,transparent);display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.wcard::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.10);pointer-events:none}
+.wtop{display:flex;align-items:center;gap:10px;background:transparent;border:0;padding:0;color:#fff;font:inherit;text-align:left;cursor:pointer;position:relative;z-index:1}
+.wic{font-size:22px;width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.2);display:grid;place-items:center;flex:none}.wt{flex:1;font-weight:700;font-size:16px;min-width:0}
+.wst{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.22);white-space:nowrap}.wst.warn{background:#ffd60a;color:#5a4300}.wst.bad{background:#fff;color:#c4271b}
+.wnum{font-size:21px;font-weight:700;letter-spacing:1.5px;font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;position:relative;z-index:1}
+.wbot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;opacity:.95;position:relative;z-index:1}.wbot>span:first-child{min-width:0}
+.wacts{display:flex;gap:6px;flex:none}.wacts button{border:0;border-radius:999px;padding:6px 11px;font:inherit;font-size:13px;font-weight:700;background:rgba(255,255,255,.92);color:var(--b);cursor:pointer}
+.wcard .dthumbs{position:relative;z-index:1}
+#tab-casa[data-ct="compras"] [data-ct]:not([data-ct="compras"]),#tab-casa[data-ct="garantias"] [data-ct]:not([data-ct="garantias"]),#tab-casa[data-ct="seguro"] [data-ct]:not([data-ct="seguro"]){display:none!important}
+.dtabs button{position:relative}.dtabs .nbadge{position:absolute;top:6px;right:10px}
+.hwh{margin:6px 4px 6px}.hwr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px 14px;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--fg);font:inherit;text-align:left;cursor:pointer}.hwr:last-child{border-bottom:0}
+.hwe{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px}.hwm{display:flex;flex-direction:column;gap:2px;min-width:0}.hwm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hwm small{color:var(--muted);font-size:12.5px}
+.hwb{height:5px;border-radius:3px;background:var(--fill);overflow:hidden;margin-top:3px}.hwb i{display:block;height:100%;border-radius:3px}.hwb i.ok{background:#34c759}.hwb i.warn{background:#ff9500}.hwb i.bad{background:#ff3b30}
+.evhero{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:20px;padding:16px;margin-bottom:6px;color:#fff;font:inherit;text-align:left;cursor:pointer;background:linear-gradient(140deg,var(--ec),color-mix(in srgb,var(--ec) 55%,#1c1c3a));box-shadow:0 6px 18px color-mix(in srgb,var(--ec) 35%,transparent)}
+.evc{flex:none;width:76px;height:76px;border-radius:18px;background:rgba(255,255,255,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}.evc b{font-size:30px}.evc small{font-size:13px;font-weight:600;margin-top:3px}
+.evi{display:flex;flex-direction:column;gap:2px;min-width:0}.evi small{opacity:.9;font-weight:600;font-size:13px}.evi>b{font-size:19px;line-height:1.2}.evi>span{font-size:13.5px;opacity:.95}.evi .evg{margin-top:4px;font-weight:600}
+.evm{margin:12px 4px 6px;text-transform:capitalize}
+.evd{flex:none;width:50px;height:54px;border-radius:14px;background:color-mix(in srgb,var(--ec) 15%,var(--surface));color:var(--ec);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;border:1.5px solid color-mix(in srgb,var(--ec) 35%,transparent)}.evd b{font-size:22px}.evd small{font-size:11.5px;font-weight:700;text-transform:uppercase;margin-top:3px}
+.mnext{display:flex;align-items:center;gap:14px;border-radius:20px;padding:14px 16px;color:#fff;background:linear-gradient(140deg,#30d1a0,#0f8a6a);box-shadow:0 6px 18px rgba(15,138,106,.3)}.mnext.late{background:linear-gradient(140deg,#ff6b5e,#c4271b);box-shadow:0 6px 18px rgba(196,39,27,.3)}.mnext.ok{background:linear-gradient(140deg,#5ac8fa,#0a6ad6)}
+.mnext>span:nth-child(2){display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}.mnext small{opacity:.92;font-weight:600;font-size:13px}.mnext b{font-size:20px}.mnext>span>span{font-size:13.5px;opacity:.95}
+.mnt{flex:none;min-width:70px;height:60px;padding:0 6px;border-radius:16px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.mtk{flex:none;border:0;border-radius:999px;padding:10px 14px;font:inherit;font-weight:700;font-size:15px;background:#fff;color:#0f8a6a;cursor:pointer}.mnext.late .mtk{color:#c4271b}
+#medToday .dose{border-radius:14px}#medToday .dose .t{display:none}#addMed{display:none!important}
+.mslot{font-weight:800;font-size:17px;margin:6px 4px -2px;font-variant-numeric:tabular-nums}.mslot small{font-weight:600;font-size:13px;color:var(--muted);margin-left:4px}
+.mgrid{background:var(--surface);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.mgr{display:grid;grid-template-columns:minmax(0,1fr) repeat(7,30px);gap:4px;align-items:center;padding:4px 0}.mgr>span{min-width:0;display:flex;flex-direction:column}.mgr>span b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mgr>span small{font-size:12px;color:var(--muted)}
+.mgh i{font-style:normal;font-size:11px;font-weight:700;color:var(--muted);text-align:center;text-transform:uppercase}
+.mdot{width:30px;height:30px;border-radius:50%;border:0;display:grid;place-items:center;font:inherit;font-size:12px;font-weight:800;padding:0;font-style:normal}.mdot.ok{background:#dcf5e3;color:#1d7a3a}.mdot.no{background:#ff3b30;color:#fff;cursor:pointer}.mdot.nn{color:var(--muted)}
+.mstk{display:block;height:5px;border-radius:3px;background:var(--fill);overflow:hidden;margin-top:6px}.mstk i{display:block;height:100%;border-radius:3px}.mstk i.ok{background:#34c759}.mstk i.warn{background:#ff9500}.mstk i.bad{background:#ff3b30}
+#tab-escola[data-ct="hor"] [data-ct]:not([data-ct="hor"]),#tab-escola[data-ct="dat"] [data-ct]:not([data-ct="dat"]),#tab-escola[data-ct="mat"] [data-ct]:not([data-ct="mat"]),#tab-escola[data-ct="con"] [data-ct]:not([data-ct="con"]){display:none!important}
+#tab-escola [data-ct]>h2{display:none}.dtabs.four{grid-template-columns:repeat(4,1fr);gap:8px}.dtabs.four button{font-size:12.5px;padding:10px 2px}
+.eschoje{display:flex;flex-direction:column;gap:4px;border-radius:18px;padding:14px 16px;color:#fff;background:linear-gradient(140deg,#4aa3ff,#3a4fd6);box-shadow:0 6px 18px rgba(58,79,214,.28);font-size:14.5px}.eschoje small{font-weight:700;opacity:.92;font-size:13px;margin-bottom:2px}
+.sibs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-6px -16px 0;padding:2px 16px 4px;scroll-behavior:smooth}.sibs::-webkit-scrollbar{display:none}
+.sibs button{flex:none;display:inline-flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:600;background:color-mix(in srgb,var(--surface) 70%,transparent);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.sibs button i{font-style:normal}.sibs button[aria-current="page"]{background:var(--fg);color:var(--bg)}
+.hfab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:6;width:60px;height:60px;border-radius:50%;border:0;background:linear-gradient(160deg,#34c759,#0a84ff);color:#fff;font-size:34px;font-weight:300;line-height:1;box-shadow:0 6px 18px rgba(10,132,255,.35);display:grid;place-items:center;padding:0 0 3px}
+#tab-inicio[hidden] .hfab,body:has(#tab-inicio[hidden]) .hfab{display:none}
+.hfsheet .grabbar{width:38px;height:5px;border-radius:3px;background:var(--fill);align-self:center;margin:-6px 0 2px}
+.hfgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hfa{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;border-radius:16px;padding:12px;background:color-mix(in srgb,var(--c) 13%,var(--surface));color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.hfa i{font-style:normal;font-size:24px;width:40px;height:40px;border-radius:12px;background:var(--c);display:grid;place-items:center;margin-bottom:4px}.hfa b{font-size:15px}.hfa small{font-size:12.5px;color:var(--muted)}
+.hfbank{display:flex;flex-direction:column;gap:6px;background:var(--fill);border-radius:16px;padding:12px}.hfbank>small{color:var(--muted);font-size:12.5px;margin-top:-4px}
+.hfacc{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:6px;align-items:center}.hfacc span{font-weight:600;font-size:14.5px;min-width:0}.hfacc span small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.hfacc input{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:0;background:var(--surface);color:var(--fg);text-align:right;min-width:0}.hfacc .btn{padding:9px 0}.hfacc.ok input{box-shadow:inset 0 0 0 2px #34c759}
+#tab-inicio{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 label.qchip{display:inline-flex;align-items:center}#hmImportBox:not([open]){display:none}.hnq{margin:2px 0}.sortbar .seg{overflow-x:auto;scrollbar-width:none;max-width:100%}.sortbar .seg::-webkit-scrollbar{display:none}.sortbar{min-width:0;max-width:100%}
 .qchips.lq{margin:-6px 4px 6px}.qchips.hq{margin:-4px 4px 12px}
 .holdact{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:-4px 4px 10px;font-size:13px;color:var(--muted)}
@@ -1343,7 +1389,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
       <h2>Alertas</h2>
       <div id="alerts" class="group"></div>
     </div>
-    <div class="qchips hqk" aria-label="Atalhos"><button type="button" class="qchip" data-qk="baixa" style="background:#ff9500;color:#fff">➖ Dar baixa</button><button type="button" class="qchip g" data-qk="lista">🛒 Juntar à lista</button><button type="button" class="qchip" data-qk="cartao">💳 Compra no cartão</button><button type="button" class="qchip" data-qk="contas">💶 Contas</button></div>
+    <button type="button" class="hfab" id="hFab" aria-label="Ações rápidas">＋</button>
     <div class="agenda" id="agenda" role="region" aria-label="Agenda"></div>
     <div class="rcard confbox" id="confSec" hidden></div>
 
@@ -1699,20 +1745,22 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
   <section id="tab-escola" class="group" style="gap:14px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Escola</span><span></span></nav>
     <h1 class="large">Escola</h1>
-    <div class="group" style="gap:8px"><h2>Horário</h2>
+    <div id="escHoje"></div>
+    <div role="group" aria-label="Ver" id="escTabs" class="dtabs four"><button type="button" data-esctab="hor" aria-pressed="true"><span class="dti" style="--a:#8fc7ff;--b:#0a6ad6">🕘</span>Horário</button><button type="button" data-esctab="dat" aria-pressed="false"><span class="dti" style="--a:#ffb4c4;--b:#e0245e">📅</span>Datas<span class="nbadge" id="escDatB" hidden></span></button><button type="button" data-esctab="mat" aria-pressed="false"><span class="dti" style="--a:#ffe08a;--b:#e08a00">✏️</span>Material<span class="nbadge" id="escMatB" hidden></span></button><button type="button" data-esctab="con" aria-pressed="false"><span class="dti" style="--a:#9be7b4;--b:#1f8a4c">📞</span>Contactos</button></div>
+    <div class="group" style="gap:8px" data-ct="hor"><h2>Horário</h2>
       <div class="seg" role="group" aria-label="Dia da semana" id="escDays" style="display:grid;grid-template-columns:repeat(5,1fr)"></div>
       <div id="escAulas" class="rcard"></div>
       <button class="back" type="button" id="addAula" style="align-self:flex-start">+ Juntar aula ou atividade</button><div id="aulaNew"></div></div>
-    <div class="group" style="gap:8px"><h2>Próximas datas</h2>
+    <div class="group" style="gap:8px" data-ct="dat"><h2>Próximas datas</h2>
       <div id="escDatas" class="rcard"></div>
       <button class="back" type="button" id="addData" style="align-self:flex-start">+ Juntar data (reunião, teste, férias…)</button><div id="dataNew"></div></div>
-    <div class="group" style="gap:8px"><h2>Material</h2>
+    <div class="group" style="gap:8px" data-ct="mat"><h2>Material</h2>
       <div id="escMat" class="rcard"></div>
       <form class="bill-edit" id="matForm" autocomplete="off">
         <label class="f wide">Juntar (um por linha; podes colar uma lista)<textarea id="matName" rows="3" placeholder="ex.: Caderno quadriculado&#10;Lápis de cor&#10;Bata" autocapitalize="sentences" style="resize:vertical"></textarea></label>
         <label class="tick wide"><input type="checkbox" class="switch" id="matDone"> Já está comprado</label>
         <button class="btn wide" type="submit">Juntar</button></form></div>
-    <div class="group" style="gap:8px"><h2>Contactos</h2>
+    <div class="group" style="gap:8px" data-ct="con"><h2>Contactos</h2>
       <div id="escCont" class="rcard"></div>
       <button class="back" type="button" id="addCont" style="align-self:flex-start">+ Juntar contacto</button><div id="contNew"></div></div>
   </section>
@@ -1743,21 +1791,24 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
   <section id="tab-casa" class="group" style="gap:12px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Casa</span><span></span></nav>
     <h1 class="large">Casa</h1>
-    <div class="qchips"><button class="qchip g" type="button" id="addHm">＋ Compra</button><span id="hinsChips" style="display:contents"></span><button class="qchip" type="button" data-hmimp="1">📋 Colar lista</button><button class="qchip" type="button" data-help="hmHelp">ⓘ Como funciona</button></div>
-    <div id="hinsBox"></div>
-    <div class="totals two" id="hmTot" hidden>
+    <div role="group" aria-label="Ver" id="hmTabs" class="dtabs"><button type="button" data-hmtab="compras" aria-pressed="true"><span class="dti" style="--a:#f3c58f;--b:#a2845e">🛋️</span>Compras</button><button type="button" data-hmtab="garantias" aria-pressed="false"><span class="dti" style="--a:#7ee0a0;--b:#1f8a4c">🧾</span>Garantias<span class="nbadge" id="hmWarBadge" hidden></span></button><button type="button" data-hmtab="seguro" aria-pressed="false"><span class="dti" style="--a:#8fc7ff;--b:#0a6ad6">🛡️</span>Seguro</button></div>
+    <div class="qchips" data-ct="compras"><button class="qchip g" type="button" id="addHm">＋ Compra</button><button class="qchip" type="button" data-hmimp="1">📋 Colar lista</button><button class="qchip" type="button" data-help="hmHelp">ⓘ Como funciona</button></div>
+    <div class="qchips" data-ct="seguro"><span id="hinsChips" style="display:contents"></span></div>
+    <div id="hinsBox" data-ct="seguro"></div><div id="hinsEmpty" data-ct="seguro"></div>
+    <div id="hmWar" data-ct="garantias"></div>
+    <div class="totals two" id="hmTot" data-ct="compras" hidden>
       <div class="tot"><div class="k">Gasto na casa</div><div class="v" id="vHmTotal"></div><div class="note" id="vHmWv" style="margin-top:2px" hidden></div></div>
       <div class="tot"><div class="k">Na garantia</div><div class="v" id="vHmWar"></div></div>
     </div>
-    <div class="sortbar"><span class="note">Ver</span>
+    <div class="sortbar" data-ct="compras"><span class="note">Ver</span>
       <div class="seg" role="group" aria-label="Ordenar" id="hmSort"><button type="button" data-hmsort="grp">Grupo</button><button type="button" data-hmsort="div">Divisão</button><button type="button" data-hmsort="new">Recentes</button><button type="button" data-hmsort="val">Valor</button><button type="button" data-hmsort="war">Garantia</button></div></div>
-    <details class="import" id="hmImportBox"><summary hidden>📋 Colar uma lista de compras</summary>
+    <details class="import" id="hmImportBox" data-ct="compras"><summary hidden>📋 Colar uma lista de compras</summary>
       <p class="note" style="margin:0">Cola a lista como a escreves: um título por grupo (ex.: <b>Obras:</b>) e uma linha por compra (ex.: <b>- Sanita: 437,65€</b> ou <b>- Tintas: 272,69€ + 17,49€ − 66,15€ = 224,03€</b>). O que já existe não se repete.</p>
       <textarea id="hmImport" rows="8" placeholder="Obras:&#10;- Janelas: 6.416,81€&#10;Mobílias:&#10;- Sapateira: 299,00€&#10;Decoração:&#10;- Quadro: 45,00€" aria-label="Lista de compras"></textarea>
       <button class="btn" type="button" id="hmImportBtn">Juntar à Casa</button>
     </details>
-    <div id="hmNew"></div>
-    <div id="hmList"></div>
+    <div id="hmNew" data-ct="compras"></div>
+    <div id="hmList" data-ct="compras"></div>
     <p class="note" id="hmHelp" hidden style="margin:0">Guarda o que compraste para a casa, com a data, o valor e a fatura. A app avisa 60 e 30 dias antes de acabar a garantia (em Portugal, normalmente 3 anos para compras desde 2022).</p>
   </section>
 
@@ -1769,6 +1820,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     <div id="pwdList" class="rlist" data-dt="pwd"></div>
     <button class="btn ghost" type="button" id="addPwd" data-dt="pwd">+ Juntar palavra-passe</button>
     <p class="note" style="margin:0" data-dt="pwd">Finanças (AT), Segurança Social, SNS 24, escola… A palavra-passe fica <b>encriptada</b> com o código do cofre (o mesmo dos bancos); o utilizador (ex.: NIF) fica visível para copiares.</p>
+    <div class="qchips" data-dt="doc"><button class="qchip g" type="button" data-click="addDoc">＋ Documento</button><button class="qchip" type="button" data-click="docPasteBtn">📋 Colar lista</button></div>
     <div id="docList" class="rlist" data-dt="doc"></div>
     <button class="btn ghost" type="button" id="addDoc" data-dt="doc">+ Juntar documento</button>
     <div id="docNew" data-dt="doc"></div>
@@ -1810,6 +1862,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     <div class="qchips"><button class="qchip g" type="button" data-click="addMed">＋ Medicamento</button><button class="qchip" type="button" data-help="medHelp">ⓘ Como funciona</button></div>
     <div class="seg" role="group" aria-label="Pessoa" id="medWho" style="align-self:flex-start"></div>
     <div class="group" style="gap:8px">
+      <div id="medNext"></div>
       <h2 id="medTodayTitle">Hoje</h2>
       <div id="medToday" class="group"></div>
     </div>
@@ -3197,10 +3250,24 @@ function buyDone1(id){const it=items.find(i=>i.id===id);if(it&&it.med&&meds().so
     if(it){const q=Math.max(0,+it.qty||0)+buyAmt(it)*(packBuy(it)||boxBuy(it)?+it.packN:1);const n={...it,qty:q,unit:it.unit||"un",lvl:Math.max(2,autoLvl(it,q))};delete n.skip;delete n.buyNow;upsert(n);render();put(n);toast(`Comprado · tens ${String(q).replace(".",",")} ${n.unit==="un"?"un.":n.unit}`);return}
     setLevel(id,2);toast("Comprado")}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bought]");if(!b)return;const row=b.closest(".buyrow");if(row)row.style.opacity=".4";setTimeout(()=>buyDone(b.dataset.bought),250)});
-function show(tab){if(tab==="carne"){tab="despensa";catSel.p="";}["login","setup","inicio","chat","definicoes","despensa","carne","lista","comer","plano","meds","creditos","cartoes","poupancas","anos","escola","viagens","eventos","casa","graficos","carro","docs","saude","videos","jogos","jogo","snake","cswitch","g2048","sudoku","galo","memoria","despesas","calendario"].forEach(x=>{document.getElementById("tab-"+x).hidden=x!==tab});window.scrollTo(0,0);if(tab==="despesas")requestAnimationFrame(fitTotals);
+/* 2.2: ao sair do Início guarda-se onde estava; ao voltar fica no mesmo sítio (antes voltava sempre ao topo) */
+var iniY=0;
+function show(tab){{const ini=document.getElementById("tab-inicio");if(ini&&!ini.hidden&&tab!=="inicio")iniY=window.scrollY}if(typeof sibMark==="function")sibMark(tab);if(tab==="carne"){tab="despensa";catSel.p="";}["login","setup","inicio","chat","definicoes","despensa","carne","lista","comer","plano","meds","creditos","cartoes","poupancas","anos","escola","viagens","eventos","casa","graficos","carro","docs","saude","videos","jogos","jogo","snake","cswitch","g2048","sudoku","galo","memoria","despesas","calendario"].forEach(x=>{document.getElementById("tab-"+x).hidden=x!==tab});window.scrollTo(0,tab==="inicio"?iniY:0);if(tab==="despesas")requestAnimationFrame(fitTotals);
   setTimeout(()=>{if(tab!=="videos"&&typeof stopVideo==="function")stopVideo();if(tab==="jogo")safe("Jogo",gOpen);if(tab==="snake")safe("Snake",sOpen);else if(typeof sPause==="function")sPause();if(tab==="cswitch")safe("Color Switch",csOpen);else if(typeof csPause==="function")csPause();
     if(tab==="jogos")safe("Jogos",renderGames);if(tab==="g2048")safe("2048",tOpen);if(tab==="sudoku")safe("Sudoku",kOpen);else if(typeof kStop==="function")kStop();if(tab==="galo")safe("Galo",xOpen);if(tab==="memoria")safe("Memória",mOpen);if(tab==="meds")safe("Medicamentos",renderMeds);if(tab==="plano")safe("Plano",renderPlan);if(tab==="creditos")safe("Créditos",renderLoans);if(tab==="cartoes")safe("Cartões",renderCards);if(tab==="anos")safe("Aniversários",renderAnos);if(tab==="casa")safe("Casa",renderHome);if(tab==="viagens")safe("Viagens",renderTrips);if(tab==="eventos")safe("Eventos",renderEvts);if(tab==="escola")safe("Escola",renderEscola);if(tab==="poupancas")safe("Poupanças",renderSavs);if(tab==="graficos")safe("Gráficos",renderChart);if(tab==="carro")safe("Carro",renderCars);if(tab==="docs")safe("Documentos",renderDocs);if(tab==="saude")safe("Saúde",renderHealth);if(tab==="videos")safe("Vídeos",renderVideos);safe("Mensagens",chatOpened)},0)}
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)show(g.dataset.go)});
+/* 2.2: em cada separador, uma fila com os outros do mesmo grupo (ex.: Saúde · Medicamentos · Escola…) para saltar sem voltar ao Início */
+const SIBICO={despensa:"🏠",lista:"🛒",comer:"🍽️",plano:"📅",despesas:"💶",creditos:"🏦",cartoes:"💳",poupancas:"🐷",saude:"❤️",meds:"💊",escola:"🎒",anos:"🎂",viagens:"✈️",eventos:"🎉",casa:"🛋️",carro:"🚗",docs:"🪪",videos:"▶️",jogos:"🎮"};
+function sibMark(tab){document.querySelectorAll(".sibs [data-go]").forEach(b=>b.setAttribute("aria-current",b.dataset.go===tab?"page":"false"));
+  const n=document.querySelector(`#tab-${tab} .sibs [aria-current="page"]`);if(n)requestAnimationFrame(()=>{const r=n.parentElement;r.scrollLeft=n.offsetLeft-r.clientWidth/2+n.clientWidth/2})}
+document.querySelectorAll("#appGroups .apps[data-fold]").forEach(f=>{const T=[...f.querySelectorAll(".app[data-go]")].map(b=>[b.dataset.go,(b.querySelector(".lbl")||b).textContent.trim()]);if(T.length<2)return;
+  T.forEach(([go])=>{const sec=document.getElementById("tab-"+go), h=sec&&sec.querySelector("h1.large");if(!h||sec.querySelector(".sibs"))return;
+    const nav=document.createElement("nav");nav.className="sibs";nav.setAttribute("aria-label",f.dataset.fname||"Separadores");
+    nav.innerHTML=T.map(([g,l])=>`<button type="button" data-go="${g}" aria-current="${g===go?"page":"false"}"><i>${SIBICO[g]||"•"}</i>${esc(l)}</button>`).join("");h.after(nav);
+    /* o botão de voltar diz o nome do grupo (ex.: ‹ Família) e volta ao Início já com esse grupo aberto */
+    const bk=sec.querySelector(".navback");if(bk){bk.dataset.backfold=f.dataset.fold;[...bk.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim())n.textContent=f.dataset.fname||"Início"})}})});
+document.addEventListener("click",e=>{const b=e.target.closest(".navback[data-backfold]");if(!b)return;const id=b.dataset.backfold;
+  setTimeout(()=>{const lay=homeLay();if(lay==="pastas")openFolder(id);else{listOpen=id;try{localStorage.setItem("casa-lista-open",id)}catch(err){}if(lay==="gaveta")sheetOpen(true);else renderHomeList()}},0)});
 /* Atalhos do ícone e das notificações: ...#compras, #calendario, etc. */
 const ROUTES={"#comer":"comer","#plano":"plano","#medicamentos":"meds","#videos":"videos","#jogo":"jogo","#snake":"snake","#jogos":"jogos","#creditos":"creditos","#cartoes":"cartoes","#aniversarios":"anos","#anos":"anos","#escola":"escola","#casa":"casa","#viagens":"viagens","#eventos":"eventos","#poupancas":"poupancas","#graficos":"graficos","#carro":"carro","#documentos":"docs","#docs":"docs","#saude":"saude","#chat":"chat","#mensagens":"chat","#inicio":"inicio","#definicoes":"definicoes","#despensa":"despensa","#carne":"carne","#compras":"lista","#despesas":"despesas","#contas":"despesas","#calendario":"calendario"};
 /* Links para juntar dados de uma vez (os dados vêm só no link, não no código):
@@ -4582,7 +4649,12 @@ function renderMeds(){
   document.getElementById("medWho").innerHTML=[["","Todos"],...whos.map(w=>[w,w])].map(([v,l])=>`<button type="button" data-medfilter="${esc(v)}" aria-pressed="${medWho===v}">${esc(l)}</button>`).join("");
   const nm=minsNow(), L=dosesToday(medWho);
   document.getElementById("medTodayTitle").textContent="Hoje"+(medWho?" · "+medWho:"");
-  box.innerHTML=L.length?L.map(({m,t,per,done})=>{const late=!done&&tMin(t)<nm;return `<label class="dose${done?" done":""}${late?" late":""}">
+  /* 2.2: próxima toma em destaque; as tomas de hoje agrupadas por hora */
+  {const nx=L.find(x=>!x.done), late=L.filter(x=>!x.done&&tMin(x.t)<nm).length, ok=L.filter(x=>x.done).length;
+   document.getElementById("medNext").innerHTML=!L.length?"":!nx?`<div class="mnext ok"><span class="mnt">✓</span><span><small>Hoje</small><b>Tudo tomado</b><span>${ok} de ${L.length} tomas</span></span></div>`
+     :`<div class="mnext${late?" late":""}"><span class="mnt">${nx.t}</span><span><small>${late?`⚠️ ${late} toma${late===1?"":"s"} atrasada${late===1?"":"s"}`:"Próxima toma"}</small><b>${esc(nx.m.name)}</b><span>${esc(nx.m.who)}${nx.m.dose?" · "+esc(nx.m.dose):""} · ${ok} de ${L.length} hoje</span></span><button type="button" class="mtk" data-medtk="${nx.m.id}|${nx.t}">✓ Tomou</button></div>`}
+  let lastT="";
+  box.innerHTML=L.length?L.map(({m,t,per,done})=>{const late=!done&&tMin(t)<nm, hd=t!==lastT?`<div class="mslot">${(lastT=t,t)} <small>${tMin(t)<12*60?"🌅 Manhã":tMin(t)<19*60?"☀️ Tarde":"🌙 Noite"}</small></div>`:"";return hd+`<label class="dose${done?" done":""}${late?" late":""}">
       <input type="checkbox" data-take="${m.id}|${t}" ${done?"checked":""} aria-label="${esc(m.name)} às ${t} tomado">
       <span class="t">${t}</span>
       <span style="min-width:0"><span class="name" style="display:block">${esc(m.who)} · ${esc(m.name)}</span><span class="meta" style="font-size:15px;color:${late?"var(--bad)":"var(--muted)"}">${esc(m.phases&&m.phases.length?String(per).replace(".",",")+" por toma":m.dose||"")}${done?((m.dose||m.phases)?" · ":"")+"Tomado":late?((m.dose||m.phases)?" · ":"")+"Por tomar":""}</span></span>
@@ -4593,7 +4665,7 @@ function renderMeds(){
     const d=ymd(now), st=!medActive(m,d)?(m.start>d?"começa a "+fmtD(m.start):"terminou"):m.end?"até "+fmtD(m.end):"contínuo";
     const dl=medDays(m), low=medLow(m);
     return `<div class="item" style="flex-wrap:wrap"><button type="button" class="bname" data-editmed="${m.id}" aria-label="Editar ${esc(m.name)}"><div class="name">${esc(m.name)} <span class="tag">${esc(m.who)}</span></div>
-      <div class="meta">${(()=>{const P=medPlan(m,ymd(now));return m.phases&&m.phases.length?esc([m.dose,P?`Fase ${P.idx+1} de ${P.n}: ${String(P.per).replace(".",",")} às ${P.times.join(", ")}${P.until?" até "+fmtD(P.until):""}`:"fases terminadas"].filter(Boolean).join(" · ")):[m.dose,(m.times||[]).join(", "),st].filter(Boolean).map(esc).join(" · ")})()}${m.stock!=null?` · <span style="${low?"color:var(--bad);font-weight:600":""}">restam ${String(m.stock).replace(".",",")}${dl!=null?` (dá para ${dl} dia${dl===1?"":"s"})`:""}</span>`:""}${low?" · nas Compras":""}${m.notes?"<br>"+esc(m.notes):""}</div></button>
+      <div class="meta">${(()=>{const P=medPlan(m,ymd(now));return m.phases&&m.phases.length?esc([m.dose,P?`Fase ${P.idx+1} de ${P.n}: ${String(P.per).replace(".",",")} às ${P.times.join(", ")}${P.until?" até "+fmtD(P.until):""}`:"fases terminadas"].filter(Boolean).join(" · ")):[m.dose,(m.times||[]).join(", "),st].filter(Boolean).map(esc).join(" · ")})()}${m.stock!=null?` · <span style="${low?"color:var(--bad);font-weight:600":""}">restam ${String(m.stock).replace(".",",")}${dl!=null?` (dá para ${dl} dia${dl===1?"":"s"})`:""}</span>`:""}${low?" · nas Compras":""}${m.notes?"<br>"+esc(m.notes):""}</div>${dl!=null&&medActive(m,d)?`<span class="mstk"><i class="${low?"bad":dl<=14?"warn":"ok"}" style="width:${Math.min(100,Math.round(dl/30*100))}%"></i></span>`:""}</button>
       ${m.box&&medActive(m,d)?`<button type="button" class="bump" data-medbuy="${m.id}" style="margin-left:auto;white-space:nowrap">+ Comprei 1 caixa (${m.box})</button>`:""}
       ${medActive(m,d)||m.start>d?`<button type="button" class="bump" data-medend="${m.id}" style="${m.box?"":"margin-left:auto;"}white-space:nowrap">✓ Já acabei</button>`:m.doneAt?`<button type="button" class="bump" data-medagain="${m.id}" style="margin-left:auto;white-space:nowrap">↩︎ Voltar a tomar</button>`:""}</div>`}).join(""):`<div class="empty">Ainda não há medicamentos${medWho?" para "+esc(medWho):""}.</div>`;
   safe("Últimos 7 dias",renderMedHist);
@@ -4630,9 +4702,16 @@ function renderMedHist(){const box=document.getElementById("medHist");if(!box)re
   if(!D.length){box.innerHTML=`<div class="empty">Não havia tomas nos últimos 7 dias${medWho?" ("+esc(medWho)+")":""}.</div>`;return}
   const tot=D.reduce((a,x)=>a+x.due.length,0), miss=D.reduce((a,x)=>a+x.due.filter(y=>!y.done).length,0);
   const lbl=x=>x.k===1?"Ontem":new Date(x.d+"T12:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"short"}).replace(/^./,c=>c.toUpperCase());
-  box.innerHTML=`<div class="mhsum${miss?" bad":""}">${miss?`⚠️ <b>${miss} toma${miss===1?"":"s"} por marcar</b> de ${tot}. Se foi tomada e esqueceram-se de marcar, toca em <b>Foi tomado</b>.<div class="qchips" style="margin-top:8px"><button type="button" class="qchip g" data-medall="1">✓ Foram todas tomadas</button></div>`:`✅ <b>Tudo tomado</b>: ${tot} de ${tot} tomas marcadas.`}</div>`+
-    D.map(x=>{const ok=x.due.filter(y=>y.done).length, M=x.due.filter(y=>!y.done);
-      return`<div class="mhd"><div class="hd"><b>${lbl(x)}</b><span class="${M.length?"no":"ok"}">${M.length?"":"✓ "}${ok} de ${x.due.length}</span></div>${M.map(y=>`<div class="miss"><span>❌ ${y.t} · ${esc(y.m.who)} · ${esc(y.m.name)}</span><button type="button" class="chip" data-medlate="${y.m.id}|${y.t}|${x.d}">Foi tomado</button></div>`).join("")}</div>`}).join("")}
+  box.innerHTML=`<div class="mhsum${miss?" bad":""}">${miss?`⚠️ <b>${miss} toma${miss===1?"":"s"} por marcar</b> de ${tot}. Se foi tomada e esqueceram-se de marcar, toca na bola vermelha.<div class="qchips" style="margin-top:8px"><button type="button" class="qchip g" data-medall="1">✓ Foram todas tomadas</button></div>`:`✅ <b>Tudo tomado</b>: ${tot} de ${tot} tomas marcadas.`}</div>`+
+    (()=>{/* 2.2: grelha — uma linha por medicamento, uma bola por dia (verde: tudo tomado, vermelha: falta marcar; tocar marca) */
+      const Ds=[...D].reverse(), M=[...new Map(D.flatMap(x=>x.due.map(y=>[y.m.id,y.m]))).values()];
+      return`<div class="mgrid"><div class="mgr mgh"><span></span>${Ds.map(x=>`<i>${x.k===1?"ont":new Date(x.d+"T12:00").toLocaleDateString("pt-PT",{weekday:"short"}).replace(".","").slice(0,3)}</i>`).join("")}</div>
+        ${M.map(m=>`<div class="mgr"><span><b>${esc(m.name)}</b><small>${esc(m.who)}</small></span>${Ds.map(x=>{const U=x.due.filter(y=>y.m.id===m.id), ok=U.filter(y=>y.done).length;
+          return U.length?`<button type="button" class="mdot ${ok===U.length?"ok":"no"}" data-medday="${m.id}|${x.d}" aria-label="${ok} de ${U.length}">${ok===U.length?"✓":U.length>1?ok+"/"+U.length:"✕"}</button>`:`<i class="mdot nn">·</i>`}).join("")}</div>`).join("")}</div><p class="note" style="margin:2px 4px 0">Toca numa bola vermelha para marcar como tomado nesse dia.</p>`})()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-medtk]");if(!b)return;const [id,t]=b.dataset.medtk.split("|");medTake(id,t,true)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-medday]");if(!b)return;const [id,d]=b.dataset.medday.split("|"), m=meds().find(x=>x.id===id);if(!m)return;
+  const x=medHistDays(medWho,7).find(y=>y.d===d), M=x?x.due.filter(y=>y.m.id===id&&!y.done):[];if(!M.length){toast("Nesse dia está tudo marcado ✓");return}
+  if(confirm(`${m.who}: ${m.name} — ${new Date(d+"T12:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric"})}\nMarcar como tomada${M.length>1?"s":""} (${M.map(y=>y.t).join(", ")})?`))M.forEach(y=>medTake(id,y.t,true,d))});
 document.addEventListener("click",e=>{if(!e.target.closest("[data-medall]"))return;const M=medHistDays(medWho,7).flatMap(x=>x.due.filter(y=>!y.done).map(y=>[y.m.id,y.t,x.d]));
   if(M.length&&confirm(`Marcar as ${M.length} tomas por marcar como tomadas?`)){M.forEach(([id,t,d])=>medTake(id,t,true,d));toast(`✓ ${M.length} tomas marcadas`)}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-medlate]");if(!b)return;const [id,t,d]=b.dataset.medlate.split("|"), m=meds().find(x=>x.id===id);
@@ -5387,11 +5466,26 @@ document.addEventListener("submit",e=>{const id=e.target.dataset.holdform;if(!id
   for(const [k,v] of [["who",f.w.value||null],["rate",num(f.r.value)],["end",f.e.value||null],["color",f.c.value||null]])if(v==null)delete h[k];else h[k]=v;
   editHold="";putBill(h);renderSavs();toast("Guardado")});
 /* Início: atalhos rápidos (Pedido 06/12) */
+/* 2.2: botão flutuante ＋ no Início — abre as ações rápidas (os antigos balões do Início + confirmar saldos do banco e compra para a casa) */
+document.getElementById("hFab").addEventListener("click",()=>{const A=accounts(), o=document.createElement("div");o.className="rdovl";
+  const act=[["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"],["cartao","💳","Compra no cartão","Conta como usado","#5856d6"],["contas","💶","Contas","Pagar e ver o mês","#0a84ff"],["casa","🛋️","Compra para a casa","Com garantia e fatura","#a2845e"],["fuel","⛽","Abasteci","Combustível do carro","#ff3b30"]];
+  o.innerHTML=`<div class="rdsheet hfsheet" role="dialog" aria-label="Ações rápidas"><div class="grabbar"></div><div class="rdh" style="margin:0">O que queres fazer?</div>
+    <div class="hfgrid">${act.map(([k,e,t,d,c])=>`<button type="button" class="hfa" data-qk="${k}" style="--c:${c}"><i>${e}</i><b>${t}</b><small>${d}</small></button>`).join("")}</div>
+    ${A.length?`<div class="hfbank"><b>🏦 Confirmar saldos do banco</b><small>Vê no homebanking e escreve o saldo de hoje.</small>${A.map(a=>`<form class="hfacc" data-hfacc="${a.id}" autocomplete="off"><span>${esc(bankLabel(a.name))}<small>${a.at?(Math.floor((Date.now()-a.at)/864e5)<=0?"confirmado hoje":"há "+Math.floor((Date.now()-a.at)/864e5)+" dias"):""}</small></span><input name="b" inputmode="decimal" value="${(+a.bal||0).toFixed(2).replace(".",",")}" aria-label="Saldo de ${esc(a.name)}"><button class="btn" type="submit">✓</button></form>`).join("")}</div>`:""}
+    <button type="button" class="btn ghost" data-hfx="1">Fechar</button></div>`;
+  o.addEventListener("click",ev=>{if(ev.target===o||ev.target.closest("[data-hfx],[data-qk]"))o.remove()});
+  o.addEventListener("submit",ev=>{const f=ev.target.closest("[data-hfacc]");if(!f)return;ev.preventDefault();const a=bills.find(x=>x.id===f.dataset.hfacc);if(!a)return;
+    let t=String(f.b.value).trim().replace(/\s|€/g,"");if(/,/.test(t))t=t.replace(/\./g,"").replace(",",".");const v=parseFloat(t);if(isNaN(v)){toast("Valor inválido");return}
+    const d=Math.round((v-(+a.bal||0))*100)/100;putBill({...a,bal:Math.round(v*100)/100,at:Date.now()});f.querySelector("small").textContent="confirmado hoje";f.classList.add("ok");
+    toast(`${bankLabel(a.name)}: ${eur(v)}${Math.abs(d)>.004?` (${d>0?"+":"−"}${eur(Math.abs(d))})`:" · estava certo"}`)});
+  document.body.appendChild(o)});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-qk]");if(!t)return;const k=t.dataset.qk;
   if(k==="baixa"){show("despensa");setTimeout(()=>{const b=document.getElementById("useBox");if(b&&b.hidden)document.getElementById("useOpen").click()},80)}
   else if(k==="lista"){show("lista");setTimeout(()=>{if(document.getElementById("sJoin").hidden)document.getElementById("sJoinBtn").click()},80)}
   else if(k==="cartao"){show("cartoes");const C=cards();if(C.length===1){cardBuy=C[0].id;renderCards();setTimeout(()=>{const i=document.querySelector(`[data-cardbuy="${cardBuy}"]`);if(i){i.scrollIntoView({block:"center",behavior:"smooth"});i.v.focus()}},80)}}
-  else if(k==="contas")show("despesas")});
+  else if(k==="contas")show("despesas");
+  else if(k==="fuel"){show("carro");setTimeout(()=>{const b=document.querySelector("[data-carfuel]");if(b)b.click();else toast("Junta primeiro o carro")},120)}
+  else if(k==="casa"){show("casa");setTimeout(()=>{const b=document.getElementById("addHm");if(b&&!b.hidden)b.click()},80)}});
 /* Balões: ⓘ mostra/esconde a ajuda; data-click carrega noutro botão; Casa: abrir "colar lista"; Saúde: preenchimento rápido */
 document.addEventListener("click",e=>{const t=e.target.closest("[data-help],[data-click],[data-hmimp],[data-hnx],[data-hnt]");if(!t)return;
   if(t.dataset.help){const n=document.getElementById(t.dataset.help);if(n){n.hidden=!n.hidden;if(!n.hidden)n.scrollIntoView({block:"center",behavior:"smooth"})}}
@@ -5734,7 +5828,22 @@ function dataForm(){return`<form class="bill-edit" data-escform="data|new" autoc
     <label class="f">Até (opcional)<input name="b" type="date"></label>
     <label class="f">Hora (opcional)<input name="h" type="time"></label>
     <button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-esccancel="data">Cancelar</button></form>`}
-function renderEscola(){const el=document.getElementById("escAulas");if(!el)return;const isToday=new Date().getDay()-1===escDay, nm=minsNow();
+/* 2.2: Escola em 4 separadores (como nos Documentos) e um resumo de hoje no topo */
+let escTab=(()=>{try{return localStorage.getItem("casa-esctab")||"hor"}catch(e){return"hor"}})();
+document.addEventListener("click",e=>{const b=e.target.closest("[data-esctab]");if(!b)return;escTab=b.dataset.esctab;try{localStorage.setItem("casa-esctab",escTab)}catch(err){}renderEscola()});
+function escHoje(){const sec=document.getElementById("tab-escola");sec.dataset.ct=escTab;document.querySelectorAll("[data-esctab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.esctab===escTab));
+  const wd=new Date().getDay()-1, nm=minsNow(), td=ymd(new Date()), A=wd>=0&&wd<5?escOf("aula").filter(a=>+a.wd===wd).sort((a,b)=>(a.from||"").localeCompare(b.from||"")):[];
+  const now=A.find(a=>tMin(a.from)<=nm&&(!a.to||tMin(a.to)>nm)), nx=A.find(a=>tMin(a.from)>nm);
+  const DA=events.filter(e=>/^🎒/.test(e.title||"")&&evEnd(e)>=td).sort((a,b)=>a.date.localeCompare(b.date)), d7=DA.filter(e=>daysTo(e.date)<=7), Mf=escOf("mat").filter(m=>!m.done);
+  const b1=document.getElementById("escDatB"), b2=document.getElementById("escMatB");b1.hidden=!d7.length;b1.textContent=d7.length;b2.hidden=!Mf.length;b2.textContent=Mf.length;
+  const L=[];
+  if(now)L.push(`<span>🟢 Agora: <b>${esc(now.name)}</b>${now.to?" até "+esc(now.to):""}</span>`);
+  if(nx)L.push(`<span>⏭️ A seguir: <b>${esc(nx.name)}</b> às ${esc(nx.from)}</span>`);
+  if(!now&&!nx)L.push(`<span>${A.length?"✅ As aulas de hoje já acabaram":wd<0||wd>4?"🏖️ Hoje não há escola":"Nada no horário para hoje"}</span>`);
+  if(DA[0]){const k=daysTo(DA[0].date);L.push(`<span>📅 <b>${esc(DA[0].title.replace(/^🎒\s*/,""))}</b> — ${k===0?"hoje":k===1?"amanhã":"daqui a "+k+" dias"}</span>`)}
+  if(Mf.length)L.push(`<span>✏️ ${Mf.length} coisa${Mf.length===1?"":"s"} de material por comprar</span>`);
+  document.getElementById("escHoje").innerHTML=`<div class="eschoje"><small>🎒 Hoje${A.length?` · ${A.length} aula${A.length===1?"":"s"}${A[0].from?` · ${esc(A[0].from)}–${esc(A[A.length-1].to||A[A.length-1].from)}`:""}`:""}</small>${L.join("")}</div>`}
+function renderEscola(){const el=document.getElementById("escAulas");if(!el)return;safe("Escola (hoje)",escHoje);const isToday=new Date().getDay()-1===escDay, nm=minsNow();
   document.getElementById("escDays").innerHTML=ESC_WD.map((x,i)=>`<button type="button" data-escday="${i}" aria-pressed="${i===escDay}">${x}</button>`).join("");
   const A=escOf("aula").filter(a=>+a.wd===escDay).sort((a,b)=>(a.from||"").localeCompare(b.from||""));
   el.innerHTML=A.map(a=>a.id===escEdit.aula?aulaForm(a):`<button type="button" class="esc-row${isToday&&tMin(a.from)<=nm&&(!a.to||tMin(a.to)>nm)?" now":""}" data-escedit="aula|${a.id}"><span class="t">${esc(a.from||"")}${a.to?"–"+esc(a.to):""}</span><span style="min-width:0"><b>${esc(a.name)}</b><small>${[a.who,a.notes].filter(Boolean).map(esc).join(" · ")}</small></span><span class="edit">›</span></button>`).join("")||`<div class="esc-empty">Nada em ${ESC_WD[escDay]}.</div>`;
@@ -5935,8 +6044,9 @@ function xmasCard(x){const d=x.date?daysTo(x.date):null, S=xgSum(x), past=x.went
 function evtCard(x){if(x.type==="Natal")return xmasCard(x);const d=x.date?daysTo(x.date):null, past=x.went||(d!=null&&d<0), open=openEvt===x.id;
   const when=x.went?"Fomos ✓":d==null?"":d>1?`Faltam ${d} dias`:d===1?"Amanhã!":d===0?"Hoje! 🎉":"Já foi";
   const dt=x.date?new Date(x.date+"T12:00").toLocaleDateString("pt-PT",{weekday:"short",day:"numeric",month:"short"}):"";
-  return`<div class="trip"><button type="button" class="th" data-openevt="${x.id}" aria-expanded="${open}"><span class="tem" style="background:color-mix(in srgb,#ff2d87 14%,transparent)">${evtEmo(x.type)}</span>
-      <span style="min-width:0;flex:1"><span class="tn" style="display:block">${esc(x.name)}</span><span class="tm">${[dt+(x.time?" · "+x.time:""),x.place?esc(x.place):""].filter(Boolean).join(" · ")}</span></span>
+  const dd=x.date?new Date(x.date+"T12:00"):null, ec=EVTC[x.type]||EVTC.Outro;
+  return`<div class="trip evr"><button type="button" class="th" data-openevt="${x.id}" aria-expanded="${open}"><span class="evd" style="--ec:${ec}">${dd?`<b>${dd.getDate()}</b><small>${dd.toLocaleDateString("pt-PT",{weekday:"short"}).replace(".","").slice(0,3)}</small>`:"?"}</span>
+      <span style="min-width:0;flex:1"><span class="tn" style="display:block">${evtEmo(x.type)} ${esc(x.name)}</span><span class="tm">${[x.time?"🕒 "+x.time:"",x.place?"📍 "+esc(x.place):""].filter(Boolean).join(" · ")||esc(x.type)}</span></span>
       <span style="text-align:right">${when?`<span class="due ${past?"ok":d<=1?"warn":"ok"}">${when}</span>`:""}${x.type==="Natal"&&(x.gl||[]).length&&!past?(S=>`<span class="tm" style="display:block;margin-top:4px">🎁 ${S.ok}/${S.n}${S.ok===S.n?" ✓":""}</span>`)(xgSum(x)):x.gift&&!past?`<span class="tm" style="display:block;margin-top:4px">${x.giftOk?"🎁 ✓":"🎁 por comprar"}</span>`:""}</span></button>
     ${open?`<div class="tb">
       ${x.who?`<div class="tm" style="font-size:14px">👥 ${esc(x.who)}</div>`:""}
@@ -5945,9 +6055,15 @@ function evtCard(x){if(x.type==="Natal")return xmasCard(x);const d=x.date?daysTo
       ${x.type==="Natal"?xmasBox(x):""}
       <div class="tacts">${x.went?`<button class="btn ghost" type="button" data-evtwent="${x.id}|0">↩︎ Afinal não fomos</button>`:`<button class="btn" type="button" data-evtwent="${x.id}|1" style="background:#34c759">🎉 Já fomos</button>`}<button class="btn ghost" type="button" data-editevt="${x.id}">Editar</button>${x.gift&&!x.giftOk?`<button class="btn ghost" type="button" data-evtgift="${x.id}">🎁 Já comprei</button>`:""}${x.place?`<a class="btn ghost" href="https://maps.apple.com/?q=${encodeURIComponent(x.place)}" target="_blank" rel="noopener">🗺️ Mapa</a>`:""}</div>
     </div>`:""}</div>`}
+/* 2.2: Eventos com o próximo em destaque (contagem decrescente) e a lista por meses, cada um com o dia num quadrado da cor do tipo */
+const EVTC={"Natal":"#34c759","Aniversário":"#ff2d55","Festa":"#af52de","Jantar":"#ff9500","Casamento":"#c69c6d","Batizado":"#5ac8fa","Escola":"#007aff","Outro":"#8e8e93"};
+function evtHero(x){const d=daysTo(x.date), dt=new Date(x.date+"T12:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"}), ec=EVTC[x.type]||EVTC.Outro;
+  return`<button type="button" class="evhero" data-openevt="${x.id}" style="--ec:${ec}"><span class="evc"><b>${d===0?"Hoje":d===1?"Amanhã":d}</b>${d>1?"<small>dias</small>":""}</span><span class="evi"><small>${evtEmo(x.type)} Próximo evento</small><b>${esc(x.name)}</b><span>${dt}${x.time?" · "+x.time:""}${x.place?" · "+esc(x.place):""}</span>${x.gift?`<span class="evg">${x.giftOk?"🎁 Presente comprado ✓":"🎁 Presente por comprar"}</span>`:""}</span></button>`}
+function evtMonths(A,fn){let out="", m="";A.forEach(x=>{const k=(x.date||"").slice(0,7);if(k!==m){m=k;out+=`<h3 class="evm">${k?new Date(k+"-15T12:00").toLocaleDateString("pt-PT",{month:"long",year:"numeric"}):"Sem data"}</h3>`}out+=fn(x)});return out}
 function renderEvts(){const el=document.getElementById("evtList");if(!el)return;const td=ymd(new Date());
   const L=evts().sort((a,b)=>(a.date||"9").localeCompare(b.date||"9")||(a.time||"").localeCompare(b.time||"")), up=L.filter(x=>!x.went&&(x.date||"9")>=td), past=L.filter(x=>x.went||(x.date||"9")<td).reverse();
-  el.innerHTML=up.map(x=>x.id===editEvt?evtForm(x):evtCard(x)).join("")||(editEvt==="new"?"":`<div class="empty">Ainda não há eventos.<br>Toca em “＋ Evento” para juntar uma festa, um jantar, um casamento…</div>`);
+  const H=up.find(x=>x.date&&x.id!==editEvt);
+  el.innerHTML=(H?evtHero(H):"")+evtMonths(up.filter(x=>x!==H),x=>x.id===editEvt?evtForm(x):evtCard(x))||(editEvt==="new"?"":`<div class="empty">Ainda não há eventos.<br>Toca em “＋ Evento” para juntar uma festa, um jantar, um casamento…</div>`);
   document.getElementById("evtNew").innerHTML=editEvt==="new"?evtForm(null):"";document.getElementById("addEvt").hidden=editEvt==="new";
   document.getElementById("evtPast").innerHTML=past.length?`<h2 style="margin:8px 0">Já foram</h2>`+past.slice(0,20).map(x=>x.id===editEvt?evtForm(x):evtCard(x)).join(""):"";
   const bb=document.getElementById("eventosBadge");if(bb){const n=up.filter(x=>{const d=daysTo(x.date);return d!=null&&d<=1}).length;bb.hidden=!n;bb.textContent=n}}
@@ -6139,14 +6255,26 @@ function hmCard(h){const we=hmWarEnd(h), d=we?daysTo(we):null, open=openHm===h.i
       ${h.notes?`<div>📝 ${esc(h.notes)}</div>`:""}
       ${attBlock(h)}
       <button class="btn ghost" type="button" data-edithm="${h.id}" style="align-self:flex-start">Editar</button></div>`:""}</div>`}
+/* 2.2: a Casa em 3 separadores, como nos Documentos: Compras · Garantias · Seguro */
+let hmTab=(()=>{try{return localStorage.getItem("casa-hmtab")||"compras"}catch(e){return"compras"}})();
+document.addEventListener("click",e=>{const b=e.target.closest("[data-hmtab]");if(!b)return;hmTab=b.dataset.hmtab;try{localStorage.setItem("casa-hmtab",hmTab)}catch(err){}renderHome()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-hmwgo]");if(!b)return;hmTab="compras";openHm=b.dataset.hmwgo;hmSort="war";renderHome();setTimeout(()=>{const x=document.querySelector(`[data-openhm="${openHm}"]`);if(x)x.scrollIntoView({block:"center",behavior:"smooth"})},40)});
+function renderHmWar(L){const sec=document.getElementById("tab-casa");sec.dataset.ct=hmTab;document.querySelectorAll("[data-hmtab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.hmtab===hmTab));
+  const W=L.map(h=>({h,w:hmWarEnd(h)})).filter(x=>x.w).map(x=>({...x,k:daysTo(x.w)})).sort((a,b)=>a.w.localeCompare(b.w));
+  const soon=W.filter(x=>x.k>=0&&x.k<=120), on=W.filter(x=>x.k>120), off=W.filter(x=>x.k<0).reverse(), bd=document.getElementById("hmWarBadge");bd.hidden=!soon.length;bd.textContent=soon.length;
+  const row=({h,w,k})=>{const tot=Math.max(1,dDiff(h.date,w)), pc=Math.min(100,Math.max(0,Math.round((tot-Math.max(0,k))/tot*100))), cls=k<0?"bad":k<=120?"warn":"ok", [c,e]=HM_GSTY[hmGrp(h)]||HM_GSTY.Outros;
+    return`<button type="button" class="hwr" data-hmwgo="${h.id}"><span class="hwe" style="background:${c}">${e}</span><span class="hwm"><b>${esc(h.name)}</b><small>${k<0?"Acabou a "+fmtD(w):"Até "+fmtD(w)}${h.value?" · "+eur(hmVal(h)):""}</small><span class="hwb"><i class="${cls}" style="width:${pc}%"></i></span></span><span class="due ${cls}">${k<0?"Acabou":k===0?"Hoje":k<=60?k+" dias":k<=730?Math.round(k/30.4)+" meses":Math.round(k/365)+" anos"}</span></button>`};
+  const box=(t,A,cls)=>A.length?`<h3 class="hwh">${t}</h3><div class="rcard">${A.map(row).join("")}</div>`:"";
+  document.getElementById("hmWar").innerHTML=W.length?(soon.length?`<div class="dsum warn"><b>⚠️ ${soon.length} garantia${soon.length===1?"":"s"} a acabar</b><span>Se alguma coisa avariou, trata disso antes do fim da garantia.</span></div>`:`<div class="dsum ok"><b>✅ Nenhuma garantia a acabar</b><span>${on.length} compra${on.length===1?"":"s"} na garantia</span></div>`)
+    +box("A acabar",soon)+box("Na garantia",on)+box("Já acabou",off):`<div class="rcard"><div class="rempty">As compras com garantia aparecem aqui, com o tempo que falta.</div></div>`;
+  document.getElementById("hinsEmpty").innerHTML=!hinss().length&&editHins!=="new"?`<div class="rcard"><div class="rempty">Ainda não há seguro da casa. Toca em 🛡️ Seguro para o juntar ou em 📄 Ler apólice para a app o ler do PDF.</div></div>`:""}
 function renderHome(){const el=document.getElementById("hmList");if(!el)return;const L=homes();safe("Seguro da casa",renderHins);
   document.querySelectorAll("[data-hmsort]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.hmsort===hmSort));
   document.getElementById("hmTot").hidden=!L.length;document.getElementById("vHmTotal").textContent=eur(L.reduce((t,h)=>t+hmVal(h),0));
   {const wv=L.reduce((t,h)=>t+(+h.wv||0),0), e=document.getElementById("vHmWv");const fl=L.reduce((t,h)=>{const fr=hmFr(h);return t+(fr?fr.leftAmt:0)},0);e.hidden=!wv&&!fl;e.textContent=[wv?`inclui ${eur(wv)} em garantias extra`:"",fl?`faltam ${eur(fl)} em prestações`:""].filter(Boolean).join(" · ")}
   document.getElementById("vHmWar").textContent=String(L.filter(h=>{const w=hmWarEnd(h);return w&&daysTo(w)>=0}).length);
   const card=h=>h.id===editHm?hmForm(h):hmCard(h);let html="";
-  {const W=L.map(h=>({h,w:hmWarEnd(h)})).filter(x=>x.w&&daysTo(x.w)>=0&&daysTo(x.w)<=120).sort((a,b)=>a.w.localeCompare(b.w));
-   if(W.length)html+=`<div class="dsum warn"><b>🧾 Garantias a acabar</b>${W.slice(0,5).map(({h,w})=>{const k=daysTo(w);return`<span>${esc(h.name)} — ${k===0?"hoje":k<=60?k+" dias":Math.round(k/30.4)+" meses"} (${fmtD(w)})</span>`}).join("")}${W.length>5?`<span>e mais ${W.length-5}</span>`:""}</div>`}
+  safe("Garantias",()=>renderHmWar(L));
   if(hmSort==="grp"){/* resumo em barras por grupo + cada grupo num cartão que abre e fecha */
     const tot=L.reduce((t,h)=>t+hmVal(h),0)||1, GS=[...new Set([...HM_GRPS.slice(0,4),...L.map(hmGrp),"Outros"])].map(g=>{const G=L.filter(h=>hmGrp(h)===g).sort((a,b)=>hmVal(b)-hmVal(a));return{g,G,v:G.reduce((t,h)=>t+hmVal(h),0)}}).filter(x=>x.G.length);
     if(GS.length>1)html+=`<div class="hmsum">${GS.map(({g,v})=>{const [c,e]=HM_GSTY[g]||HM_GSTY.Outros;return`<button type="button" class="hmsr" data-hmjump="${esc(g)}"><span class="hmse">${e}</span><span class="hmsn">${esc(g)}</span><span class="hmsb"><i style="width:${Math.max(3,Math.round(v/tot*100))}%;background:${c}"></i></span><b>${eur(v).replace(",00","")}</b></button>`}).join("")}</div>`;
@@ -6649,6 +6777,11 @@ function parseDocs(txt){let who="";const L=[];
     if(!m){who=docWho(line.replace(/:$/,""));continue}
     if(!who||!m[2].trim())continue;L.push({who,type:docType(m[1]),num:m[2].trim()})}
   return L}
+let docWhoF="";
+document.addEventListener("click",e=>{const b=e.target.closest("[data-docwho]");if(!b)return;docWhoF=b.dataset.docwho;renderDocs()});
+const DOCCOL=[[/cidad/i,"#2f80ed","#1a4fa3","🪪"],[/passaporte/i,"#9b2246","#5a0f27","🛂"],[/carta de condu/i,"#e0609f","#a3306a","🚗"],[/^nif/i,"#64748b","#334155","🧾"],[/niss|seguran/i,"#2f9e6e","#1d6b49","🏛️"],[/utente \(sns\)|sns/i,"#14a38b","#0e6e5e","🏥"],
+  [/medicare|advance|sams|seguro/i,"#ff9f0a","#c46f00","🩺"],[/europeu/i,"#2552c4","#0d2f80","🇪🇺"],[/chave m/i,"#6e5ce6","#4433b3","🔐"],[/benfica/i,"#e0202f","#9b0d18","🦅"],[/resid/i,"#4a6fa5","#2b4a78","🏠"]];
+const docCol=t=>{const m=DOCCOL.find(([re])=>re.test(t||""));return m?m.slice(1):["#6b7280","#3f4652","📄"]};
 let docShow=true; /* Pedido (23/11): números dos documentos sempre visíveis */
 const RECS={
   car:{list:"carList",add:"addCar",render:()=>renderCars(),fields:[["name","Nome (com a marca, ex.: Mercedes CLA)","text",1,"ex.: Mercedes CLA"],["plate","Matrícula","text",0,"AA-00-BB"],["km","Quilómetros atuais","number",0,"ex.: 85000"],
@@ -6825,9 +6958,17 @@ function renderDocs(){safe("Palavras-passe",renderPwds);const sec=document.getEl
   const soon=L.filter(d=>d.date&&!d.ren&&daysTo(d.date)<=90).sort((a,b)=>a.date.localeCompare(b.date));
   const sum=!L.length?"":soon.length?`<div class="dsum warn"><b>⚠️ ${soon.length} documento${soon.length===1?"":"s"} a caducar</b>${soon.map(d=>{const k=daysTo(d.date);return`<span>${esc(d.type)} · ${esc(d.who)} — ${k<0?"já caducou":k===0?"hoje":k+" dias"}</span>`}).join("")}</div>`
     :`<div class="dsum ok"><b>✅ Documentos em dia</b><span>${L.filter(d=>d.date).length} com validade · nenhum acaba nos próximos 3 meses</span></div>`;
-  el.innerHTML=sum+whos.map(w=>`<div class="rcard"><div class="rhead" style="cursor:default"><b>${esc(w)}</b></div>${L.filter(d=>d.who===w).sort((a,b)=>ord(a.type)-ord(b.type)||a.type.localeCompare(b.type,"pt")).map(d=>d.id===editRec.doc?recFormFor("doc",d):
-    `<div class="rrow"><button type="button" data-recedit="doc|${d.id}" style="background:transparent;padding:0;text-align:left;color:var(--fg);font:inherit;grid-column:1"><span class="rl" style="display:block">${esc(d.type)}</span><span class="rm" style="display:block">${[d.num?`<span style="font-variant-numeric:tabular-nums;color:var(--fg)">${mask(d.num)}</span>`:"",d.date?"Válido até "+fmtD(d.date):"",d.notes?esc(d.notes):"",(d.files||[]).length?"📎 "+d.files.length:""].filter(Boolean).join(" · ")}</span></button>
-      <span class="rs" style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${d.num?`<button type="button" class="bump" data-copydoc="${d.id}">Copiar</button>`:""}${d.ren?`<span class="due ok">🔄 Renovação pedida a ${esc(fmtD(d.ren).replace(/ \d{4}$/,""))}</span>`:dueTag(d.date,90)}${!d.ren&&d.date&&daysTo(d.date)<=90?`<button type="button" class="bump" data-docren="${d.id}">🔄 Já pedi a renovação</button>`:""}</span>${(()=>{const I=(d.files||[]).filter(f=>f.type!=="application/pdf").slice(0,3);return I.length?`<div class="dthumbs">${I.map(f=>`<button type="button" class="dth${docShow?"":" blur"}" data-fopen="${d.id}|${f.id}" aria-label="Ver ${esc(f.name)}"><img data-dthumb="${f.id}" alt=""${docImgS[f.id]?` src="${docImgS[f.id]}"`:""}></button>`).join("")}</div>`:""})()}</div>`).join("")}</div>`).join("")
+  /* 2.2: cada documento é um cartão colorido (como na Carteira), com filtro por pessoa */
+  if(docWhoF&&!whos.includes(docWhoF))docWhoF="";
+  const pills=whos.length>1?`<div class="seg docwho" role="group" aria-label="Pessoa">${[["","Todos"],...whos.map(w=>[w,w])].map(([v,l])=>`<button type="button" data-docwho="${esc(v)}" aria-pressed="${docWhoF===v}">${esc(l)}</button>`).join("")}</div>`:"";
+  const wcard=d=>{if(d.id===editRec.doc)return recFormFor("doc",d);const [a,b,ic]=docCol(d.type), k=d.date?daysTo(d.date):null;
+    const st=d.ren?`<span class="wst ok">🔄 Renovação pedida</span>`:k==null?"":`<span class="wst ${k<0?"bad":k<=90?"warn":"ok"}">${k<0?"Caducou":k===0?"Acaba hoje":k<=90?`Faltam ${k} dias`:k<=730?`Válido ${Math.round(k/30.4)} meses`:`Válido ${Math.round(k/365)} anos`}</span>`;
+    const I=(d.files||[]).filter(f=>f.type!=="application/pdf").slice(0,3);
+    return`<div class="wcard" style="--a:${a};--b:${b}"><button type="button" class="wtop" data-recedit="doc|${d.id}"><span class="wic">${ic}</span><span class="wt">${esc(d.type)}</span>${st}</button>
+      ${d.num?`<div class="wnum">${mask(d.num)}</div>`:""}
+      <div class="wbot"><span>${esc(d.who)}${d.date?` · até ${fmtD(d.date)}`:""}${d.notes?` · ${esc(d.notes)}`:""}${(d.files||[]).length?" · 📎 "+d.files.length:""}</span><span class="wacts">${!d.ren&&k!=null&&k<=90?`<button type="button" data-docren="${d.id}">🔄 Já pedi</button>`:""}${d.num?`<button type="button" data-copydoc="${d.id}">Copiar</button>`:""}</span></div>
+      ${I.length?`<div class="dthumbs">${I.map(f=>`<button type="button" class="dth${docShow?"":" blur"}" data-fopen="${d.id}|${f.id}" aria-label="Ver ${esc(f.name)}"><img data-dthumb="${f.id}" alt=""${docImgS[f.id]?` src="${docImgS[f.id]}"`:""}></button>`).join("")}</div>`:""}</div>`};
+  el.innerHTML=sum+pills+whos.filter(w=>!docWhoF||w===docWhoF).map(w=>`<div class="wgrp">${docWhoF?"":`<h3 class="wwho">${esc(w)}</h3>`}${L.filter(d=>d.who===w).sort((a,b)=>ord(a.type)-ord(b.type)||a.type.localeCompare(b.type,"pt")).map(wcard).join("")}</div>`).join("")
     +(editRec.doc==="new"?recFormFor("doc",null):"")||`<div class="rcard"><div class="rempty">Ainda não há documentos. Junta o Cartão de Cidadão, passaportes e cartas de condução para seres avisado antes de terminarem.</div></div>`;
   document.getElementById("addDoc").hidden=editRec.doc==="new";docThumbs()}
 /* Pedido (05/12): miniatura das fotografias do documento por baixo do número (desfocada enquanto os números estão escondidos) */
@@ -8050,25 +8191,28 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v521";
+const APPV="casa-v522";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
 document.getElementById("appVer").textContent=`Versão ${APP_MAJOR}`;
 /* Novidades da versão 2: aparece uma vez em cada telemóvel */
-setTimeout(()=>{let seen=false;try{seen=localStorage.getItem("casa-v22-novidades")==="1"}catch(e){seen=true}if(seen)return;
+setTimeout(()=>{let seen=false;try{seen=localStorage.getItem("casa-v22b-novidades")==="1"}catch(e){seen=true}if(seen)return;
   const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet v2sheet" role="dialog" aria-label="Novidades da versão 2">
     <div class="v2top"><span class="v2badge">${APP_MAJOR}</span><div class="rdh" style="margin:0">A nossa casa · Versão 2</div><div class="rdm" style="margin:2px 0 0">O que mudou</div></div>
     <ul class="v2list">
       <li><b>🏠 Em casa</b> categorias em quadrados, stock num balão, Dar baixa e Adicionar lado a lado</li>
       <li><b>🛒 Compras</b> carrinho à parte, categorias com cor e um só botão para juntar</li>
       <li><b>💶 Contas, Créditos, Cartões e Poupanças</b> mais simples, com balões de atalho (＋10 €, compras rápidas…)</li>
+      <li><b>＋ No Início</b> um botão para dar baixa, juntar à lista, compras e confirmar os saldos do banco</li>
+      <li><b>🧭 Navegar</b> em cada separador, os outros do mesmo grupo numa fila; o voltar abre o grupo de onde vieste</li>
+      <li><b>🪪 Documentos, 🛋️ Casa, 🎒 Escola, 🎉 Eventos e 💊 Medicamentos</b> com um aspeto novo</li>
       <li><b>🚗 Carro</b> os 4 prazos em cores, ⛽ Abasteci e 📏 Km num toque</li>
       <li><b>👨‍👩‍👧 Família</b> resumo por pessoa na Saúde, próximo aniversário em destaque, balões para eventos e viagens</li>
       <li><b>🏡 Património</b> garantias a acabar, documentos a caducar e balões ao juntar</li>
     </ul>
     <button type="button" class="btn" data-v2ok="1">Começar</button></div>`;
-  o.addEventListener("click",ev=>{if(ev.target!==o&&!ev.target.closest("[data-v2ok]"))return;o.remove();try{localStorage.setItem("casa-v22-novidades","1")}catch(e){}});document.body.appendChild(o)},1800);
+  o.addEventListener("click",ev=>{if(ev.target!==o&&!ev.target.closest("[data-v2ok]"))return;o.remove();try{localStorage.setItem("casa-v22b-novidades","1")}catch(e){}});document.body.appendChild(o)},1800);
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
 async function checkUpdate(force){if(!navigator.onLine||(!force&&Date.now()-updChecked<120000))return null;updChecked=Date.now();
