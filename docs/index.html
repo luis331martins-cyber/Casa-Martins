@@ -996,7 +996,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .hfa i{font-style:normal;font-size:24px;width:40px;height:40px;border-radius:12px;background:var(--c);display:grid;place-items:center;margin-bottom:4px}.hfa b{font-size:15px}.hfa small{font-size:12.5px;color:var(--muted)}
 .hfgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.hfgrid.three .hfa{align-items:center;text-align:center;padding:12px 6px}.hfgrid.three .hfa i{margin:0 0 4px}.hfgrid.three .hfa b{font-size:13.5px}
 .hfbuy{display:flex;flex-direction:column;gap:8px}.hfbuy input:not([type=hidden]){font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:0;background:var(--fill);color:var(--fg);min-width:0}.hfbuy .hfv{font-size:24px;font-weight:700}
-.hfbuy .qchip.on{background:var(--accent);color:#fff}.hfl{font-weight:700;font-size:14px;margin-top:4px}.hfcards{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hfbuy .qchip.on{background:var(--accent);color:#fff}.hfl{font-weight:700;font-size:14px;margin-top:4px}.hfl small{font-weight:500;color:var(--muted)}.hfmode{display:grid;grid-template-columns:1fr 1fr}.hfmode button{font-size:15px;padding:9px}.hfcards{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .hfcd{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:2px solid transparent;border-radius:12px;padding:9px 10px;background:var(--fill);color:var(--fg);font:inherit;text-align:left;cursor:pointer;min-width:0}.hfcd b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hfcd small{font-size:12px;color:var(--muted)}.hfcd.on{border-color:#5856d6;background:color-mix(in srgb,#5856d6 14%,var(--surface))}
 .hfbank{display:flex;flex-direction:column;gap:6px;background:var(--fill);border-radius:16px;padding:12px}.hfbank>small{color:var(--muted);font-size:12.5px;margin-top:-4px}
 .hfacc{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:6px;align-items:center}.hfacc span{font-weight:600;font-size:14.5px;min-width:0}.hfacc span small{display:block;font-weight:400;color:var(--muted);font-size:12px}
@@ -5482,35 +5482,56 @@ document.addEventListener("submit",e=>{const id=e.target.dataset.holdform;if(!id
 /* 2.2: botão flutuante ＋ no Início — abre as ações rápidas (os antigos balões do Início + confirmar saldos do banco e compra para a casa) */
 document.getElementById("hFab").addEventListener("click",()=>{const o=document.createElement("div");o.className="rdovl";
   const act=[["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"]];
-  const step=[["card","💳","Compra no cartão","Valor, onde e cartão","#5856d6"],["casa","🛍️","Compras","Para a casa, com garantia","#a2845e"]];
+  const step=[["card","💳","Compra no cartão","Débito ou crédito","#5856d6"],["casa","🛍️","Compras","Para a casa, com garantia","#a2845e"]];
   const home=()=>`<div class="rdh" style="margin:0">O que queres fazer?</div>
     <div class="hfgrid">${act.map(([k,e,t,d,c])=>`<button type="button" class="hfa" data-qk="${k}" style="--c:${c}"><i>${e}</i><b>${t}</b><small>${d}</small></button>`).join("")}${step.map(([k,e,t,d,c])=>`<button type="button" class="hfa" data-hfstep="${k}" style="--c:${c}"><i>${e}</i><b>${t}</b><small>${d}</small></button>`).join("")}</div>
     <div id="hfConf" class="hfconf confbox"></div>`;
   /* Compra no cartão: o editor abre logo aqui; no fim escolhe-se o cartão e guarda-se pelo mesmo caminho do separador Cartões */
-  const cardStep=()=>{const C=cards(), last=(()=>{try{return localStorage.getItem("casa-hfcard")||""}catch(e){return""}})(), def=(C.find(c=>c.id===last)||C[0]||{}).id;
-    const places=[...new Set(C.flatMap(c=>(c.buys||[]).filter(x=>x.n&&x.v>0).sort((a,b)=>(b.d||"").localeCompare(a.d||"")).map(x=>x.n)))].slice(0,5);
-    return`<div class="rdh" style="margin:0">💳 Compra no cartão</div>${!C.length?`<div class="an">Ainda não há cartões. Junta o cartão no separador Cartões.</div>`:`<form class="hfbuy" data-hfbuy="1" autocomplete="off">
+  /* Compra no cartão: primeiro Débito (sai logo do saldo do banco: CGD, ActivoBank…) ou Crédito (conta no usado do cartão de crédito).
+     Pode ir para um "Gastos do mês" (Supermercado, Restaurante…) para contar nos gastos; no débito fica com o banco (ab/abk), como nos talões. */
+  const cardStep=()=>{const CR=cards().filter(isCredit), A=accounts(), get=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+    let mode=get("casa-hfmode",A.length?"deb":"cred");if(mode==="cred"&&!CR.length&&A.length)mode="deb";if(mode==="deb"&&!A.length&&CR.length)mode="cred";
+    const defC=(CR.find(c=>c.id===get("casa-hfcard",""))||CR[0]||{}).id||"", defA=(A.find(a=>a.id===get("casa-hfacc",""))||A.find(a=>/activo/i.test(a.name))||A[0]||{}).id||"";
+    const B=bills.filter(isBud), places=[...new Set(cards().flatMap(c=>(c.buys||[]).filter(x=>x.n&&x.v>0).sort((a,b)=>(b.d||"").localeCompare(a.d||"")).map(x=>x.n)))].slice(0,5);
+    if(!CR.length&&!A.length)return`<div class="rdh" style="margin:0">💳 Compra no cartão</div><div class="an">Ainda não há cartões nem contas. Junta-os nos Cartões e nas Contas.</div><button type="button" class="btn ghost" data-hfback="1">‹ Voltar</button>`;
+    return`<div class="rdh" style="margin:0">💳 Compra no cartão</div><form class="hfbuy" data-hfbuy="1" autocomplete="off">
+      <div class="seg hfmode" role="group" aria-label="Débito ou crédito"><button type="button" data-hfmode="deb" aria-pressed="${mode==="deb"}">🏦 Débito</button><button type="button" data-hfmode="cred" aria-pressed="${mode==="cred"}">💳 Crédito</button></div>
+      <input type="hidden" name="m" value="${mode}"><input type="hidden" name="c" value="${defC}"><input type="hidden" name="a" value="${defA}"><input type="hidden" name="b" value="">
       <input name="v" inputmode="decimal" placeholder="Valor (€)" class="hfv" required>
       <div class="qchips fq">${[10,20,50,100].map(v=>`<button type="button" class="qchip" data-buyv="${v}">${v} €</button>`).join("")}</div>
       <input name="n" placeholder="Onde (ex.: Continente)" autocapitalize="words">
       <div class="qchips fq">${[...new Set([...places,"🛒 Supermercado","⛽ Combustível","🍽️ Restaurante","💊 Farmácia"])].slice(0,8).map(p=>`<button type="button" class="qchip" data-buyplace="${esc(p)}">${esc(p)}</button>`).join("")}</div>
       <input name="w" placeholder="O quê (opcional)" autocapitalize="sentences">
-      <div class="hfl">Com que cartão?</div><input type="hidden" name="c" value="${def}">
-      <div class="hfcards">${C.map(c=>`<button type="button" class="hfcd${c.id===def?" on":""}" data-hfcard="${c.id}"><b>💳 ${esc(c.name)}</b><small>${[c.who,c.last4?"•• "+c.last4:""].filter(Boolean).map(esc).join(" · ")}</small></button>`).join("")}</div>
-      <button class="btn" type="submit" style="background:#34c759">Guardar compra</button></form>`}<button type="button" class="btn ghost" data-hfback="1">‹ Voltar</button>`};
+      ${B.length?`<div class="hfl">Conta nos gastos de… <small>(opcional)</small></div><div class="qchips fq">${B.map(b=>`<button type="button" class="qchip" data-hfbud="${b.id}">${esc(b.name)}</button>`).join("")}</div>`:""}
+      <div class="hfl" data-hfm="deb"${mode==="deb"?"":" hidden"}>Sai de que conta?</div>
+      <div class="hfcards" data-hfm="deb"${mode==="deb"?"":" hidden"}>${A.map(a=>`<button type="button" class="hfcd${a.id===defA?" on":""}" data-hfacc="${a.id}"><b>🏦 ${esc(bankLabel(a.name))}</b><small>Saldo ${eur(+a.bal||0)}</small></button>`).join("")||`<div class="an">Ainda não há contas do banco.</div>`}</div>
+      <div class="hfl" data-hfm="cred"${mode==="cred"?"":" hidden"}>Com que cartão de crédito?</div>
+      <div class="hfcards" data-hfm="cred"${mode==="cred"?"":" hidden"}>${CR.map(c=>`<button type="button" class="hfcd${c.id===defC?" on":""}" data-hfcard="${c.id}"><b>💳 ${esc(c.name)}</b><small>${[c.who,c.limit?"livre "+eur(cardFree(c)):""].filter(Boolean).map(esc).join(" · ")}</small></button>`).join("")||`<div class="an">Ainda não há cartões de crédito.</div>`}</div>
+      <button class="btn" type="submit" style="background:#34c759">Guardar compra</button></form><button type="button" class="btn ghost" data-hfback="1">‹ Voltar</button>`};
   const casaStep=()=>`<div class="rdh" style="margin:0">🛍️ Compras — de quê?</div><div class="hfgrid three">${HM_GRPS.map(g=>{const [c,e]=HM_GSTY[g]||HM_GSTY.Outros;return`<button type="button" class="hfa" data-hfgrp="${esc(g)}" style="--c:${c}"><i>${e}</i><b>${esc(g.replace(" e eletrónica",""))}</b></button>`}).join("")}</div><button type="button" class="btn ghost" data-hfback="1">‹ Voltar</button>`;
   const draw=k=>{o.querySelector(".hfbody").innerHTML=k==="card"?cardStep():k==="casa"?casaStep():home();if(!k)safe("Confirmar",renderConf);else{const v=o.querySelector("[name=v]");if(v)setTimeout(()=>v.focus(),60)}};
   o.innerHTML=`<div class="rdsheet hfsheet" role="dialog" aria-label="Ações rápidas"><div class="grabbar"></div><div class="hfbody"></div><button type="button" class="btn ghost" data-hfx="1">Fechar</button></div>`;
   o.addEventListener("click",ev=>{const t=ev.target;if(t===o||t.closest("[data-hfx],[data-qk]")){o.remove();return}
     const st=t.closest("[data-hfstep]");if(st){draw(st.dataset.hfstep);return}if(t.closest("[data-hfback]")){draw("");return}
     const cd=t.closest("[data-hfcard]");if(cd){const f=cd.closest("form");f.c.value=cd.dataset.hfcard;f.querySelectorAll("[data-hfcard]").forEach(b=>b.classList.toggle("on",b===cd));return}
+    const ac=t.closest("[data-hfacc]");if(ac){const f=ac.closest("form");f.a.value=ac.dataset.hfacc;f.querySelectorAll("[data-hfacc]").forEach(b=>b.classList.toggle("on",b===ac));return}
+    const md=t.closest("[data-hfmode]");if(md){const f=md.closest("form"), m=md.dataset.hfmode;f.m.value=m;f.querySelectorAll("[data-hfmode]").forEach(b=>b.setAttribute("aria-pressed",b===md));f.querySelectorAll("[data-hfm]").forEach(x=>x.hidden=x.dataset.hfm!==m);return}
+    const bd=t.closest("[data-hfbud]");if(bd){const f=bd.closest("form"), on=f.b.value!==bd.dataset.hfbud;f.b.value=on?bd.dataset.hfbud:"";f.querySelectorAll("[data-hfbud]").forEach(b=>b.classList.toggle("on",on&&b===bd));return}
+    const pl=t.closest(".hfbuy [data-buyplace]");if(pl){const f=pl.closest("form"), q=noAcc(pl.dataset.buyplace), bb=bills.filter(isBud).find(b=>{const n=noAcc(b.name||"");return /supermerc/.test(q)&&/supermerc|mercearia|comida/.test(n)||/restaur/.test(q)&&/restaur/.test(n)||/combust/.test(q)&&/combust|gasol|carro/.test(n)||/farmac/.test(q)&&/farmac|saude/.test(n)});
+      if(bb&&!f.b.value){f.b.value=bb.id;f.querySelectorAll("[data-hfbud]").forEach(b=>b.classList.toggle("on",b.dataset.hfbud===bb.id))}}
     const g=t.closest("[data-hfgrp]");if(g){const grp=g.dataset.hfgrp;o.remove();show("casa");hmTab="compras";try{localStorage.setItem("casa-hmtab","compras")}catch(e){}editHm="new";renderHome();
       setTimeout(()=>{const f=document.querySelector('[data-hmform="new"]');if(!f)return;f.g.value=grp;f.querySelectorAll("[data-fset^='g|']").forEach(x=>x.classList.toggle("on",x.dataset.fset==="g|"+grp));f.scrollIntoView({block:"start",behavior:"smooth"});setTimeout(()=>f.n.focus({preventScroll:true}),350)},80)}});
   o.addEventListener("submit",ev=>{const f=ev.target.closest("[data-hfbuy]");if(!f)return;ev.preventDefault();
-    let t=String(f.v.value).trim().replace(/\s|€/g,"");if(/,/.test(t))t=t.replace(/\./g,"").replace(",",".");const v=parseFloat(t);if(!v||v<=0){toast("Escreve o valor");return}
-    const id=f.c.value;if(!cards().some(c=>c.id===id)){toast("Escolhe o cartão");return}try{localStorage.setItem("casa-hfcard",id)}catch(e){}
-    cardBuy=id;renderCards();const cf=document.querySelector(`[data-cardbuy="${id}"]`);if(!cf){toast("Não foi possível guardar");return}
-    cf.v.value=String(v);cf.n.value=f.n.value.trim();cf.w.value=f.w.value.trim();o.remove();cf.requestSubmit()});
+    let t=String(f.v.value).trim().replace(/\s|€/g,"");if(/,/.test(t))t=t.replace(/\./g,"").replace(",",".");const v=Math.round(parseFloat(t)*100)/100;if(!v||v<=0){toast("Escreve o valor");return}
+    const n=f.n.value.trim().slice(0,40), w=f.w.value.trim(), d=ymd(new Date()), bud=f.b.value, B=bud&&bills.find(x=>x.id===bud&&isBud(x)), set=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};set("casa-hfmode",f.m.value);
+    if(f.m.value==="cred"){const id=f.c.value;if(!cards().some(c=>c.id===id&&isCredit(c))){toast("Escolhe o cartão de crédito");return}set("casa-hfcard",id);
+      if(B){const c=cards().find(x=>x.id===id);o.remove();cardMove(c,v,d,n,B.id,w);return}
+      cardBuy=id;renderCards();const cf=document.querySelector(`[data-cardbuy="${id}"]`);if(!cf){toast("Não foi possível guardar");return}
+      cf.v.value=String(v);cf.n.value=n;cf.w.value=w;o.remove();cf.requestSubmit();return}
+    /* débito: sai do saldo da conta; com "Gastos do mês" escolhido fica lá registado (com o banco), senão só desconta no saldo */
+    const a=accounts().find(x=>x.id===f.a.value);if(!a){toast("Escolhe a conta");return}set("casa-hfacc",a.id);o.remove();const nm=[n,w].filter(Boolean).join(" · ");
+    if(B){const k=houseKey(new Date());putBill({...B,spent:{...(B.spent||{}),[k]:[...spends(B,k),{v,d:+d.slice(8,10),...(nm?{n:nm}:{}),ab:v,abk:a.id}]}});spendBank(B,v,a.id);toast(`🏦 ${eur(v)}${nm?" · "+nm:""} · em ${B.name}`)}
+    else{const na={...a,bal:Math.round(((+a.bal||0)-v)*100)/100,at:Date.now(),mv:[...(a.mv||[]),{v:-v,d,...(nm?{n:nm}:{})}].slice(-60)};putBill(na);toast(`🏦 ${bankLabel(a.name)}: −${eur(v)}${nm?" · "+nm:""} · saldo ${eur(na.bal)}`)}});
   document.body.appendChild(o);draw("")});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-qk]");if(!t)return;const k=t.dataset.qk;
   if(k==="baixa"){show("despensa");setTimeout(()=>{const b=document.getElementById("useBox");if(b&&b.hidden)document.getElementById("useOpen").click()},80)}
@@ -8231,7 +8252,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v525";
+const APPV="casa-v526";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
