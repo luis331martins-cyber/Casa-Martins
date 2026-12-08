@@ -5482,6 +5482,11 @@ document.addEventListener("submit",e=>{const id=e.target.dataset.holdform;if(!id
 /* 2.2: botão flutuante ＋ no Início — abre as ações rápidas (os antigos balões do Início + confirmar saldos do banco e compra para a casa) */
 /* Presentes: aniversários perto (até 60 dias, ou que passaram há menos de 10) e eventos com presente por comprar */
 var hfPreset=null;
+/* Supermercados: os mais usados primeiro (gastos do Supermercado e compras nos cartões), depois a lista habitual */
+function hfSupers(){const u={}, isSup=n=>SHOPS.super.some(x=>noAcc(x)===noAcc(n));
+  bills.filter(b=>isBud(b)&&/super|continente|mercado|compras/i.test(b.name||"")).forEach(b=>Object.values(b.spent||{}).flat().forEach(x=>{if(x&&x.n&&!/^🎁/.test(x.n))u[x.n]=(u[x.n]||0)+1}));
+  cards().forEach(c=>(c.buys||[]).forEach(x=>{if(x.n&&isSup(x.n))u[x.n]=(u[x.n]||0)+1}));
+  return [...new Set([...Object.keys(u).filter(n=>!/^supermercado$/i.test(n)).sort((a,b)=>u[b]-u[a]),...SHOPS.super])].slice(0,10)}
 function hfGifts(){const L=[];bdays().forEach(b=>{const n=bdNext(b);if(n.days<=60||n.days>=355)L.push({id:"b:"+b.id,l:`🎂 ${b.name}${n.days===0?" (hoje)":n.days<=60?` (${n.days} d)`:""}`,k:n.days>=355?n.days-365:n.days})});
   evts().filter(x=>x.type!=="Natal"&&x.date&&!x.went&&x.gift&&!x.giftOk&&daysTo(x.date)>=-3).forEach(x=>L.push({id:"e:"+x.id,l:`${evtEmo(x.type)} ${x.name}`,k:daysTo(x.date)}));
   return L.sort((a,b)=>Math.abs(a.k)-Math.abs(b.k)).slice(0,6)}
@@ -5512,6 +5517,7 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
       <div class="qchips fq">${[10,20,50,100].map(v=>`<button type="button" class="qchip" data-buyv="${v}">${v} €</button>`).join("")}</div>
       <input name="n" placeholder="Onde (ex.: Continente)" autocapitalize="words">
       <div class="qchips fq">${[...new Set([...places,"🛒 Supermercado","⛽ Combustível","🍽️ Restaurante","💊 Farmácia"])].slice(0,8).map(p=>`<button type="button" class="qchip" data-buyplace="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+      <div class="hfsup" hidden><div class="hfl">Qual supermercado?</div><div class="qchips fq">${hfSupers().map(x=>`<button type="button" class="qchip" data-hfsup="${esc(x)}">${esc(x)}</button>`).join("")}</div></div>
       <input name="w" placeholder="O quê (opcional)" autocapitalize="sentences">
       ${(()=>{const G=hfGifts();if(!G.length)return"";const pre=hfPreset&&hfPreset.gift||"";return`<div class="hfl">🎁 É presente para… <small>(opcional)</small></div><input type="hidden" name="g" value="${esc(pre)}"><div class="qchips fq">${G.map(x=>`<button type="button" class="qchip${x.id===pre?" on":""}" data-hfgift="${x.id}">${esc(x.l)}</button>`).join("")}</div>`})()}
       ${B.length?`<div class="hfl">Conta nos gastos de… <small>(opcional)</small></div><div class="qchips fq">${B.map(b=>`<button type="button" class="qchip" data-hfbud="${b.id}">${esc(b.name)}</button>`).join("")}</div>`:""}
@@ -5530,7 +5536,8 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
     const md=t.closest("[data-hfmode]");if(md){const f=md.closest("form"), m=md.dataset.hfmode;f.m.value=m;f.querySelectorAll("[data-hfmode]").forEach(b=>b.setAttribute("aria-pressed",b===md));f.querySelectorAll("[data-hfm]").forEach(x=>x.hidden=x.dataset.hfm!==m);return}
     const gf=t.closest("[data-hfgift]");if(gf){const f=gf.closest("form"), on=f.g.value!==gf.dataset.hfgift;f.g.value=on?gf.dataset.hfgift:"";f.querySelectorAll("[data-hfgift]").forEach(b=>b.classList.toggle("on",on&&b===gf));return}
     const bd=t.closest("[data-hfbud]");if(bd){const f=bd.closest("form"), on=f.b.value!==bd.dataset.hfbud;f.b.value=on?bd.dataset.hfbud:"";f.querySelectorAll("[data-hfbud]").forEach(b=>b.classList.toggle("on",on&&b===bd));return}
-    const pl=t.closest(".hfbuy [data-buyplace]");if(pl){const f=pl.closest("form"), q=noAcc(pl.dataset.buyplace), bb=bills.filter(isBud).find(b=>{const n=noAcc(b.name||"");return /supermerc/.test(q)&&/supermerc|mercearia|comida/.test(n)||/restaur/.test(q)&&/restaur/.test(n)||/combust/.test(q)&&/combust|gasol|carro/.test(n)||/farmac/.test(q)&&/farmac|saude/.test(n)});
+    const sp=t.closest("[data-hfsup]");if(sp){const f=sp.closest("form");f.n.value=sp.dataset.hfsup;f.querySelectorAll("[data-hfsup]").forEach(b=>b.classList.toggle("on",b===sp));return}
+    const pl=t.closest(".hfbuy [data-buyplace]");if(pl){const f=pl.closest("form"), q=noAcc(pl.dataset.buyplace);{const bx=f.querySelector(".hfsup");bx.hidden=!/supermerc/.test(q);bx.querySelectorAll(".on").forEach(b=>b.classList.remove("on"))}const bb=bills.filter(isBud).find(b=>{const n=noAcc(b.name||"");return /supermerc/.test(q)&&/supermerc|mercearia|comida/.test(n)||/restaur/.test(q)&&/restaur/.test(n)||/combust/.test(q)&&/combust|gasol|carro/.test(n)||/farmac/.test(q)&&/farmac|saude/.test(n)});
       if(bb&&!f.b.value){f.b.value=bb.id;f.querySelectorAll("[data-hfbud]").forEach(b=>b.classList.toggle("on",b.dataset.hfbud===bb.id))}}
     const g=t.closest("[data-hfgrp]");if(g){const grp=g.dataset.hfgrp;o.remove();show("casa");hmTab="compras";try{localStorage.setItem("casa-hmtab","compras")}catch(e){}editHm="new";renderHome();
       setTimeout(()=>{const f=document.querySelector('[data-hmform="new"]');if(!f)return;f.g.value=grp;f.querySelectorAll("[data-fset^='g|']").forEach(x=>x.classList.toggle("on",x.dataset.fset==="g|"+grp));f.scrollIntoView({block:"start",behavior:"smooth"});setTimeout(()=>f.n.focus({preventScroll:true}),350)},80)}});
@@ -8265,7 +8272,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v527";
+const APPV="casa-v528";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
