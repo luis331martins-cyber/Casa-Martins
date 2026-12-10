@@ -5228,9 +5228,12 @@ document.addEventListener("submit",e=>{const id=e.target.dataset.frsyncf;if(!id)
     const N=(l.replace(/^\s*\d+\s*\.?\s*[ºª°]/,"").match(/\d[\d.]*(,\d+)?|\d+/g)||[]).map(frNum).filter(v=>!isNaN(v));if(N.length<3)return;const r={d:N[N.length-3],p:N[N.length-2],l:Math.round(N[N.length-1])};
     if(rows[i])Object.assign(rows[i],r);else extra.push(r)});
   const bad=[...rows,...extra].find(r=>!(r.d>0&&r.p>0&&r.l>0));if(bad){toast("Falta um valor (dívida, prestação ou meses)");return}
-  const frs=(c.frs||[]).map(y=>{const r=rows.find(r=>r.x.id===y.id);if(!r)return y;const paid=r.x.st.paid, cnt=paid+r.l;
-    const o={...y,pay:Math.round(r.p*100)/100,cnt,fv:Math.round(r.d/r.l*cnt*100)/100};delete o.pt;
-    if(frState(cnt,o.first,o.pay,frDay(c)).left!==r.l){o.first=frNextFirst(c);o.cnt=r.l;o.fv=Math.round(r.d*100)/100}return o});
+  const frs=(c.frs||[]).map(y=>{const r=rows.find(r=>r.x.id===y.id);if(!r)return y;
+    /* mantém o nº total de prestações e acerta o mês da 1.ª para ficarem a faltar as que o banco diz */
+    const o={...y,pay:Math.round(r.p*100)/100};delete o.pt;let cnt=+y.cnt||0;
+    if(r.l<=cnt){const paid=frState(cnt,y.first,o.pay,frDay(c)).paid, sh=paid-(cnt-r.l), m=mIdx(y.first)+sh;o.first=`${Math.floor(m/12)}-${String(m%12+1).padStart(2,"0")}`}
+    if(r.l>cnt||frState(cnt,o.first,o.pay,frDay(c)).left!==r.l){cnt=r.l;o.first=frNextFirst(c)}
+    o.cnt=cnt;o.fv=Math.round(r.d/r.l*cnt*100)/100;return o});
   extra.forEach((r,i)=>frs.push({id:uid(),n:`Compra fracionada ${own.length+i+1}`,pay:Math.round(r.p*100)/100,cnt:r.l,first:frNextFirst(c),fv:Math.round(r.d*100)/100}));
   const before=cardUsed(c), nc={...c,frs};delete nc.frPaid;putBill(nc);cardFrSync="";renderCards();
   const tot=[...rows,...extra].reduce((t,r)=>t+r.d,0), mes=[...rows,...extra].reduce((t,r)=>t+r.p,0);
@@ -8323,7 +8326,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v532";
+const APPV="casa-v533";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
