@@ -5067,7 +5067,7 @@ function cardFace(c){const st=cardStyle(c), cr=isCredit(c), lim=cr&&+c.limit, u=
     ${lim?`<div class="cuse"><span>Usado</span><b>${e0(u)} <small>/ ${e0(+c.limit)}</small></b></div><div class="cbar"><i style="width:${pct}%${pct>=80?";background:#ff6b5e":""}"></i></div>`:cr?`<div class="cuse"><span>Usado</span><b>${e0(u)}</b></div>`:""}
     <div class="cbot"><span>${lim?`Livre ${e0(cardFree(c))}`:esc(c.who||"")}</span><span>${c.last4?"•••• "+esc(c.last4):""}</span></div></button>`}
 /* Compras no cartão: c.buys [{id,v,d,n}] (pagamentos com v negativo); o "usado" acompanha */
-let cardBuy="";
+let cardBuy="", cardXp="";
 /* Mês que os cartões mostram: o atual, mas nunca antes do mês em que a app começa a contar (START) */
 const cardK=()=>{const k=ymOf(new Date());return k<START?START:k};
 const kName=k=>{const [y,m]=k.split("-").map(Number);return new Date(y,m-1,1).toLocaleDateString("pt-PT",{month:"long"})};
@@ -5232,7 +5232,15 @@ document.addEventListener("submit",e=>{const f=e.target, id=f.dataset.cardfr;if(
    putBill(nc)}cardFrOpen="";cardFrEdit="";renderCards();
   const st=frState(cnt,first,pay,frDay(c),pt);toast((eid?"Guardada":"Juntada")+(st.done?" (já terminou)":`: faltam ${st.left} prestaç${st.left===1?"ão":"ões"} (${eur(st.leftAmt)})`))});
 function cardInfo(c){const L=[];const b=c.bill&&bills.find(x=>x.id===c.bill), k=cardK();
-  L.push(`<div class="qchips">${cardBuy===c.id?"":`<button type="button" class="qchip" data-cardbuyopen="${c.id}" style="background:var(--accent);color:#fff">＋ Compra</button>`}${isCredit(c)?`<button type="button" class="qchip" data-cardpay="${c.id}">✓ Paguei a fatura</button>${c.frOnly?"":`<button type="button" class="qchip" data-cardused="${c.id}">✏️ Usado</button>`}`:""}</div>`);
+  L.push(`<div class="qchips">${cardBuy===c.id?"":`<button type="button" class="qchip" data-cardbuyopen="${c.id}" style="background:var(--accent);color:#fff">＋ Compra</button>`}${isCredit(c)?`<button type="button" class="qchip" data-cardpay="${c.id}">✓ Paguei a fatura</button><button type="button" class="qchip${cardXp===c.id?" on":""}" data-cardxp="${c.id}">💶 Pagamento extra</button>${c.frOnly?"":`<button type="button" class="qchip" data-cardused="${c.id}">✏️ Usado</button>`}`:""}</div>`);
+  if(cardXp===c.id&&isCredit(c)){const A=accounts();let la="";try{la=localStorage.getItem("casa-xpacc")||""}catch(err){}const sel=(A.find(a=>a.id===la)||A.find(a=>/activo/i.test(a.name))||A[0]||{}).id||"";
+    L.push(`<form class="spend-add xpf" data-cardxpf="${c.id}" autocomplete="off" style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+      <div style="font-weight:600">💶 Pagamento extra do ${esc(c.name)}</div>
+      <input name="v" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor (€)">
+      <input type="hidden" name="a" value="${sel}">
+      ${A.length?`<div style="font-size:13px;color:var(--muted)">De que conta saiu?</div><div class="qchips">${A.map(a=>`<button type="button" class="qchip${a.id===sel?" on":""}" data-xpacc="${a.id}">🏦 ${esc(bankLabel(a.name))} · ${eur(+a.bal||0)}</button>`).join("")}<button type="button" class="qchip${sel?"":" on"}" data-xpacc="">Não tirar do banco</button></div>`:""}
+      <div style="display:flex;gap:8px"><button class="btn" style="flex:1">Guardar pagamento</button><button type="button" class="btn ghost" data-cardxp="${c.id}">Cancelar</button></div>
+    </form>`)}
   if(isCredit(c)&&c.limit){if(!c.frOnly&&!c.frNoUse&&frRem(c)>0)L.push(`<div class="row" style="font-size:13px;color:var(--muted)"><span>inclui ${eur(frRem(c))} das prestações que faltam (sem juros)</span></div>`)}
   if(b)L.push(`<div class="row"><span>A pagar em ${kName(k)}: <b>${eur(monthAmt(b,k))}</b>${b.day?` · dia ${b.day}`:""}</span><span>${isPaid(b,k)?'<span class="ok">Paga ✓</span>':'<span class="loanlink" data-gocontas="1" role="link">Contas ›</span>'}</span></div>`);
   if(c.exp){const d=daysTo(cardEnd(c));if(d<=60)L.push(`<div class="row"><span>Termina em ${fmtD(cardEnd(c))}</span>${dueTag(cardEnd(c),30)}</div>`)}
@@ -5313,6 +5321,8 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,[data-goc
   else if(t.dataset.cardall){cardAll=t.dataset.cardall;renderCards()}
   else if(t.dataset.buyplace){const f=t.closest("form");if(f){f.n.value=t.dataset.buyplace.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,"");f.querySelectorAll("[data-buyplace]").forEach(b=>b.classList.toggle("on",b===t))}}
   else if(t.dataset.buyv){const f=t.closest("form");if(f){f.v.value=t.dataset.buyv;f.querySelectorAll("[data-buyv]").forEach(b=>b.style.opacity=b===t?"1":".55")}}
+  else if(t.dataset.cardxp){cardXp=cardXp===t.dataset.cardxp?"":t.dataset.cardxp;cardBuy="";renderCards();const i=document.querySelector(`[data-cardxpf="${cardXp}"] [name=v]`);if(i)i.focus()}
+  else if(t.dataset.xpacc!==undefined&&t.closest("[data-cardxpf]")){const f=t.closest("form");f.a.value=t.dataset.xpacc;f.querySelectorAll("[data-xpacc]").forEach(b=>b.classList.toggle("on",b===t))}
   else if(t.dataset.cardpay){const c=cards().find(x=>x.id===t.dataset.cardpay);if(!c)return;const b=c.bill&&bills.find(x=>x.id===c.bill);
     const v=prompt(`Quanto pagaste do ${c.name}? (€)`,b?String(Math.round(monthAmt(b,cardK())*100)/100).replace(".",","):"");if(v===null)return;
     const n=parseFloat(String(v).replace(/\s/g,"").replace(",","."));if(!n||n<=0)return;cardMove(c,-n,ymd(new Date()),"Pagamento da fatura")}
@@ -5354,6 +5364,11 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
   const box=f.querySelector(".styles");let sw=box.querySelector('[data-cstyle="foto"]');
   if(!sw){sw=document.createElement("button");sw.type="button";sw.dataset.cstyle="foto";sw.textContent=ps[1];box.prepend(sw)}
   sw.style.setProperty("--cbg",ps[2]);sw.style.setProperty("--cfg",ps[3]);box.querySelectorAll("[data-cstyle]").forEach(b=>b.setAttribute("aria-pressed",b===sw));toast("Cores copiadas do cartão")});
+document.addEventListener("submit",e=>{const id=e.target.dataset.cardxpf;if(!id)return;e.preventDefault();const f=e.target,c=cards().find(x=>x.id===id);if(!c)return;
+  const v=parseFloat(String(f.v.value).replace(",","."));if(!v||v<=0){toast("Escreve o valor");return}const d=ymd(new Date());
+  cardMove(c,-v,d,"Pagamento extra");const a=accounts().find(x=>x.id===f.a.value);try{localStorage.setItem("casa-xpacc",f.a.value)}catch(err){}
+  if(a){const na={...a,bal:Math.round(((+a.bal||0)-v)*100)/100,at:Date.now(),mv:[...(a.mv||[]),{v:-v,d,n:"Pagamento extra "+c.name}].slice(-60)};putBill(na);toast(`💶 ${c.name}: −${eur(v)} no usado · ${bankLabel(a.name)} saldo ${eur(na.bal)}`)}
+  cardXp="";renderCards()});
 document.addEventListener("submit",e=>{const id=e.target.dataset.cardform;if(!id)return;e.preventDefault();const f=e.target;
   const num=x=>{x=String(x).trim();return x===""?null:parseFloat(x.replace(",","."))};
   const l4=f.l4.value.replace(/\D/g,"");if(l4&&l4.length!==4){toast("Só os últimos 4 dígitos");return}
@@ -8277,7 +8292,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v529";
+const APPV="casa-v530";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
