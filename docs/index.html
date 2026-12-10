@@ -1339,6 +1339,10 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
 #meals>.meal:last-child{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
 #meals>.meal:not(:last-child)::after{content:"";position:absolute;left:16px;right:0;bottom:0;height:1px;transform:scaleY(.5);transform-origin:bottom;background:var(--line)}
 
+.frsync{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:12px;border-radius:14px;background:var(--card2,rgba(120,120,128,.08))}
+.frsync small{color:var(--muted);font-size:13px}
+.fsr{display:grid;grid-template-columns:1fr 1fr .6fr;gap:6px}.fsr>span{grid-column:1/-1;font-weight:600;font-size:14px}
+.fsr label{display:flex;flex-direction:column;font-size:11px;color:var(--muted);gap:2px}.fsr input{min-width:0}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -5173,21 +5177,21 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-cardspadd]
   show("cartoes");cardBuy=id;renderCards();setTimeout(()=>{const f=document.querySelector(`[data-cardbuy="${id}"]`);if(f){f.scrollIntoView({block:"center",behavior:"smooth"});const i=f.querySelector("[name=v]");if(i)i.focus()}},80)},true);
 /* Pedido (03/11): compras fracionadas no cartão — {id,n,pay,cnt,first "AAAA-MM",fv (valor da compra, p/ os juros)} em c.frs;
    as da Casa pagas com este cartão entram sozinhas. Não mexe no "usado" (o banco já as conta); só mostra o que se paga por mês e o que falta. */
-let cardFrOpen="", cardFrEdit="";
+let cardFrOpen="", cardFrEdit="", cardFrSync="";
 /* dia do mês em que a prestação conta como paga: o do débito da fatura (c.ddb) se houver, senão o do fecho (c.cd) */
 const frDay=c=>c?(+c.ddb||+c.cd||0):0;
 function frState(cnt,first,pay,cd,pt){const t=new Date(), cur=Math.max(mIdx(ymOf(t))-mIdx(first)+(cd&&t.getDate()<cdDay(cd,t.getFullYear(),t.getMonth()+1)?0:1),pt?mIdx(pt)-mIdx(first)+1:0), paid=Math.max(0,Math.min(cnt,cur)), left=cnt-paid, lm=mIdx(first)+cnt-1;
   return{n:cnt,pay,paid,left,leftAmt:Math.round(left*pay*100)/100,done:!left,last:`${Math.floor(lm/12)}-${String(lm%12+1).padStart(2,"0")}`}}
-function cardFrs(c){return[...(c.frs||[]).map(x=>({...x,own:1,st:frState(+x.cnt,x.first,+x.pay,frDay(c),x.pt),jur:x.fv?Math.round((x.cnt*x.pay-x.fv)*100)/100:null})),
+function cardFrs(c){return[...(c.frs||[]).map(x=>({...x,own:1,cap:x.fv?(+x.fv)/(+x.cnt):+x.pay,st:frState(+x.cnt,x.first,+x.pay,frDay(c),x.pt),jur:x.fv?Math.round((x.cnt*x.pay-x.fv)*100)/100:null})),
   ...homes().filter(h=>h.pay===c.id&&hmFr(h)).map(h=>{const st=hmFr(h);return{id:h.id,n:"🏠 "+h.name,st,cap:hmVal(h)/st.n,jur:+h.frp?Math.round((st.n*st.pay-hmVal(h))*100)/100:null}})]}
-function cardFrBox(c){const F=cardFrs(c), A=F.filter(x=>!x.st.done), mes=A.reduce((t,x)=>t+x.st.pay,0), falta=Math.max(0,A.reduce((t,x)=>t+x.st.leftAmt,0)-Math.min(+c.frPaid||0,frRaw(c)));
+function cardFrBox(c){const F=cardFrs(c), A=F.filter(x=>!x.st.done), mes=A.reduce((t,x)=>t+x.st.pay,0), falta=Math.max(0,A.reduce((t,x)=>t+x.st.left*(x.cap||x.st.pay),0)-Math.min(+c.frPaid||0,frRaw(c)));
   const open=cardFrOpen===c.id||frIsOpen(c.id), tot=A.reduce((t,x)=>t+x.st.n*x.st.pay,0), pct=tot?Math.round((tot-falta)/tot*100):0, end=A.map(x=>x.st.last).sort().pop();
   const head=`<button type="button" class="cfrh" data-frtog="${c.id}" aria-expanded="${open}"><span class="cfrt"><b>💳 Prestações</b>${A.length?`<span class="mcount">${A.length}</span>`:""}</span><span class="cfrv">${A.length?`${eur(mes)}<small>/mês</small>`:`<small>nenhuma</small>`}</span><i>${open?"⌃":"⌄"}</i>
     ${A.length?`<span class="cfrs">faltam ${eur(falta)} · até ${mLong(end)}</span><span class="cfrbar"><i style="width:${pct}%"></i></span>`:""}</button>`;
   if(!open)return`<div class="cfrbox shut">${head}</div>`;
   const rows=F.map(x=>{const p=Math.round(x.st.paid/x.st.n*100);return`<div class="cfri${x.st.done?" done":""}"><div class="cfrr"><span class="cfrn">${esc(x.n)}</span><b>${eur(x.st.pay)}</b>${x.own?`<button type="button" class="cfrx" data-cardfreditb="${c.id}|${x.id}" aria-label="Editar">✏️</button><button type="button" class="cfrx" data-cardfrdel="${c.id}|${x.id}" aria-label="Apagar">✕</button>`:""}</div>
     <div class="cfrr"><span class="cfrbar sm"><i style="width:${p}%"></i></span><small>${x.st.paid}/${x.st.n}</small></div>
-    <small class="cfrd">${x.st.done?`terminada ✓`:`faltam ${eur(x.st.leftAmt)} · até ${mLong(x.st.last).replace(" de "," ")}`}${x.jur>0.005?` · juros ${eur(x.jur)}`:""}</small></div>`}).join("");
+    <small class="cfrd">${x.st.done?`terminada ✓`:`em dívida ${eur(x.st.left*(x.cap||x.st.pay))} · faltam ${x.st.left} · até ${mLong(x.st.last).replace(" de "," ")}`}${x.jur>0.005&&!x.st.done?` · juros ${eur(Math.max(0,x.st.left*x.st.pay-x.st.left*(x.cap||x.st.pay)))}`:""}</small></div>`}).join("");
   const E=cardFrOpen===c.id&&cardFrEdit?(c.frs||[]).find(y=>y.id===cardFrEdit):null, ev=y=>y==null?"":esc(String(y));
   const form=cardFrOpen===c.id?`<form data-cardfr="${c.id}" data-cardfredit="${E?E.id:""}" autocomplete="off" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
       <input name="n" required placeholder="O quê (ex.: Telemóvel Worten)" style="grid-column:1/-1" autocapitalize="sentences" value="${E?ev(E.n):""}">
@@ -5200,7 +5204,14 @@ function cardFrBox(c){const F=cardFrs(c), A=F.filter(x=>!x.st.done), mes=A.reduc
       <label class="f" style="grid-column:1/-1">Ou: quantas faltam pagar (como diz o banco)<input name="lf" type="number" min="0" max="120" inputmode="numeric" placeholder="ex.: 1 — acerta a 1.ª prestação sozinha"></label>
       <button class="btn" type="submit">${E?"Guardar":"Juntar"}</button><button class="btn ghost" type="button" data-cardfropen="">Cancelar</button></form>`
     :`<button type="button" class="back" data-cardfropen="${c.id}" style="align-self:flex-start">+ Prestação</button>`;
-  return`<div class="cfrbox">${head}${rows}${form}
+  const own=F.filter(x=>x.own&&!x.st.done);
+  const sync=cardFrSync===c.id?`<form data-frsyncf="${c.id}" autocomplete="off" class="frsync">
+      <b>🏦 Acertar com o banco</b><small>Copia do homebanking, para cada compra: valor em dívida, prestação e quantas faltam.</small>
+      ${own.map((x,i)=>`<div class="fsr" data-fid="${x.id}"><span>${i+1}. ${esc(x.n)}</span><label>Em dívida<input name="d${i}" inputmode="decimal" value="${String((x.st.left*(x.cap||x.st.pay)).toFixed(2)).replace(".",",")}"></label><label>Prestação<input name="p${i}" inputmode="decimal" value="${String((+x.st.pay).toFixed(2)).replace(".",",")}"></label><label>Faltam<input name="l${i}" inputmode="numeric" value="${x.st.left}"></label></div>`).join("")}
+      <label class="f">Ou cola aqui o texto do banco (uma linha por compra, pela mesma ordem; linhas a mais criam compras novas)<textarea name="paste" rows="3" placeholder="1.º valor em dívida: 320,53€, prestação: 55,71€, falta 6 meses"></textarea></label>
+      <div style="display:flex;gap:8px"><button class="btn" style="flex:1">Guardar</button><button type="button" class="btn ghost" data-frsync="">Cancelar</button></div></form>`
+    :`<button type="button" class="back" data-frsync="${c.id}" style="align-self:flex-start">🏦 Acertar com o banco</button>`;
+  return`<div class="cfrbox">${head}${rows}${form}${cardFrOpen===c.id?"":sync}
     <label class="tick" style="font-size:13px;margin-top:4px"><input type="checkbox" class="switch" data-cardfruse="${c.id}"${c.frNoUse?"":" checked"}> No banco, as prestações que faltam contam no usado do cartão (ex.: ActivoBank sim, CGD não)</label>
     ${c.frNoUse?"":`<label class="tick" style="font-size:13px;margin-top:4px"><input type="checkbox" class="switch" data-cardfronly="${c.id}"${c.frOnly?" checked":""}> Só uso este cartão para prestações (o usado desce sozinho)</label>`}</div>`}
 /* Pedido (14/11): em alguns bancos (CGD) as compras fracionadas não ocupam o usado do cartão; aí as da Casa não somam ao usado */
@@ -5208,6 +5219,22 @@ document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||!t.datase
   /* mudar a opção não mexe no usado que se vê (só muda como é calculado) */
   const before=cardUsed(c), n={...c};if(t.checked)delete n.frNoUse;else{n.frNoUse=true;delete n.frOnly}n.used=Math.round((before-(n.frNoUse?0:frRem(n)))*100)/100;putBill(n);
   setTimeout(()=>{homes().filter(h=>h.pay===c.id&&+h.frn).forEach(h=>hmCardSync(h));renderCards();toast(t.checked?`${c.name}: as prestações contam no usado`:`${c.name}: as prestações já não contam no usado`)},50)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-frsync]");if(!b)return;cardFrSync=b.dataset.frsync;cardFrOpen="";renderCards()});
+const frNum=x=>parseFloat(String(x).replace(/[^\d,.-]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",","."));
+function frNextFirst(c){const t=ymOf(new Date());return frState(1,t,1,frDay(c)).paid>0?ymOf(new Date(new Date().getFullYear(),new Date().getMonth()+1,1)):t}
+document.addEventListener("submit",e=>{const id=e.target.dataset.frsyncf;if(!id)return;e.preventDefault();const f=e.target,c=cards().find(x=>x.id===id);if(!c)return;
+  const own=cardFrs(c).filter(x=>x.own&&!x.st.done), rows=own.map((x,i)=>({x,d:frNum(f["d"+i].value),p:frNum(f["p"+i].value),l:Math.round(frNum(f["l"+i].value))}));
+  const extra=[];String(f.paste.value||"").split(/\n+/).map(l=>l.trim()).filter(Boolean).forEach((l,i)=>{
+    const N=(l.replace(/^\s*\d+\s*\.?\s*[ºª°]/,"").match(/\d[\d.]*(,\d+)?|\d+/g)||[]).map(frNum).filter(v=>!isNaN(v));if(N.length<3)return;const r={d:N[N.length-3],p:N[N.length-2],l:Math.round(N[N.length-1])};
+    if(rows[i])Object.assign(rows[i],r);else extra.push(r)});
+  const bad=[...rows,...extra].find(r=>!(r.d>0&&r.p>0&&r.l>0));if(bad){toast("Falta um valor (dívida, prestação ou meses)");return}
+  const frs=(c.frs||[]).map(y=>{const r=rows.find(r=>r.x.id===y.id);if(!r)return y;const paid=r.x.st.paid, cnt=paid+r.l;
+    const o={...y,pay:Math.round(r.p*100)/100,cnt,fv:Math.round(r.d/r.l*cnt*100)/100};delete o.pt;
+    if(frState(cnt,o.first,o.pay,frDay(c)).left!==r.l){o.first=frNextFirst(c);o.cnt=r.l;o.fv=Math.round(r.d*100)/100}return o});
+  extra.forEach((r,i)=>frs.push({id:uid(),n:`Compra fracionada ${own.length+i+1}`,pay:Math.round(r.p*100)/100,cnt:r.l,first:frNextFirst(c),fv:Math.round(r.d*100)/100}));
+  const before=cardUsed(c), nc={...c,frs};delete nc.frPaid;putBill(nc);cardFrSync="";renderCards();
+  const tot=[...rows,...extra].reduce((t,r)=>t+r.d,0), mes=[...rows,...extra].reduce((t,r)=>t+r.p,0);
+  toast(`${c.name}: ${rows.length+extra.length} prestações · em dívida ${eur(tot)} · ${eur(mes)}/mês`)});
 const frIsOpen=id=>{try{return localStorage.getItem("casa-fro-"+id)==="1"}catch(e){return false}};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-frtog]");if(!b)return;const id=b.dataset.frtog, o=frIsOpen(id);try{localStorage.setItem("casa-fro-"+id,o?"0":"1")}catch(err){}if(o&&cardFrOpen===id)cardFrOpen="";renderCards()});
 document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||!t.dataset.cardfronly)return;const c=cards().find(x=>x.id===t.dataset.cardfronly);if(!c)return;
@@ -8296,7 +8323,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v531";
+const APPV="casa-v532";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
