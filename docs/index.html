@@ -2995,7 +2995,7 @@ document.getElementById("tvSave").addEventListener("click",()=>{const i=document
 document.getElementById("tvDel").addEventListener("click",()=>{if(!confirm("Tirar a chave do Tavily deste telemóvel?"))return;try{localStorage.removeItem("casa-tavily")}catch(e){}tvRender();toast("Chave tirada")});
 document.addEventListener("click",e=>{if(e.target.closest('[data-sp="geral"]'))setTimeout(tvRender,30)});setTimeout(()=>{try{tvRender()}catch(e){}},500);
 /* Pedido (13/12): temperatura no canto esquerdo do Início, pela localização do telemóvel (Open-Meteo, sem chave).
-   A localização fica só neste telemóvel (localStorage), arredondada a ~1 km; não vai para a base de dados. */
+   A localização fica só neste telemóvel (localStorage), arredondada a ~100 m; não vai para a base de dados. */
 const WXI=c=>c===0?"☀️":c<=2?"🌤️":c===3?"☁️":c<=48?"🌫️":c<=57?"🌦️":c<=67?"🌧️":c<=77?"🌨️":c<=82?"🌧️":c<=86?"🌨️":"⛈️";
 const WXN=c=>c===0?"Céu limpo":c<=2?"Pouco nublado":c===3?"Nublado":c<=48?"Nevoeiro":c<=57?"Chuviscos":c<=67?"Chuva":c<=77?"Neve":c<=82?"Aguaceiros":c<=86?"Neve":"Trovoada";
 let wxData=null;
@@ -3006,21 +3006,24 @@ function wxShow(){const d=wxData, i=document.getElementById("wxI"), t=document.g
   if(!d){i.textContent="📍";t.textContent="Tempo";return}i.textContent=WXI(d.current.weather_code);t.textContent=Math.round(d.current.temperature_2m)+"°"}
 /* nome do sítio (freguesia/cidade) pela localização — BigDataCloud, feito para usar no telemóvel, sem chave */
 async function wxName(loc){try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${loc.lat}&longitude=${loc.lon}&localityLanguage=pt`);if(!r.ok)return;
-  const j=await r.json(), n=j.city||j.locality||j.principalSubdivision||"";if(n){wxSet("casa-wx-loc",{...loc,name:n});wxShow()}}catch(e){}}
-async function wxLoad(force){const loc=wxGet("casa-wx-loc");if(!loc)return wxShow();if(!loc.name)wxName(loc);const c=wxGet("casa-wx");
+  const j=await r.json(), n=j.locality||j.city||j.principalSubdivision||"", cur=wxGet("casa-wx-loc")||loc;if(n&&!cur.own){wxSet("casa-wx-loc",{...cur,name:n,v2:1});wxShow()}}catch(e){}}
+async function wxLoad(force){const loc=wxGet("casa-wx-loc");if(!loc)return wxShow();if(!loc.name||(!loc.own&&!loc.v2))wxName(loc);const c=wxGet("casa-wx");
   if(c&&!force&&Date.now()-c.at<20*6e4&&c.lat===loc.lat&&c.lon===loc.lon){wxData=c.d;return wxShow()}
   try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`);
     if(!r.ok)throw 0;wxData=await r.json();wxSet("casa-wx",{at:Date.now(),lat:loc.lat,lon:loc.lon,d:wxData})}catch(e){if(c)wxData=c.d}
   wxShow()}
 function wxLocate(){if(!navigator.geolocation){toast("Este telemóvel não dá a localização");return}toast("A ver onde estás…");
-  navigator.geolocation.getCurrentPosition(p=>{wxSet("casa-wx-loc",{lat:Math.round(p.coords.latitude*100)/100,lon:Math.round(p.coords.longitude*100)/100});wxLoad(true)},
+  navigator.geolocation.getCurrentPosition(p=>{wxSet("casa-wx-loc",{lat:Math.round(p.coords.latitude*1000)/1000,lon:Math.round(p.coords.longitude*1000)/1000});wxLoad(true)},
     e=>toast(e&&e.code===1?"Sem autorização para a localização. Ativa em Definições → Privacidade → Localização.":"Não foi possível saber a localização"),{enableHighAccuracy:false,timeout:15000,maximumAge:30*6e4})}
 document.getElementById("wx").addEventListener("click",()=>{if(!wxGet("casa-wx-loc")||!wxData)return wxLocate();const d=wxData, D=d.daily, N=["Hoje","Amanhã","Depois"];
   const o=document.createElement("div");o.className="rdovl";
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">${WXI(d.current.weather_code)} ${Math.round(d.current.temperature_2m)}° · ${WXN(d.current.weather_code)}</div><div class="rdm">${(()=>{const l=wxGet("casa-wx-loc");return l&&l.name?"📍 "+esc(l.name)+" · ":""})()}Sensação de ${Math.round(d.current.apparent_temperature)}°</div>
     <div class="wxd">${D.time.map((t,i)=>`<span>${WXI(D.weather_code[i])}</span><span>${i<2?N[i]:(w=>w[0].toUpperCase()+w.slice(1))(new Date(t+"T12:00").toLocaleDateString("pt-PT",{weekday:"long"}))}${D.precipitation_probability_max[i]!=null?` <small>· chuva ${D.precipitation_probability_max[i]}%</small>`:""}</span><b>${Math.round(D.temperature_2m_max[i])}° <small>${Math.round(D.temperature_2m_min[i])}°</small></b>`).join("")}</div>
-    <button type="button" class="btn ghost" data-wxloc="1">📍 Atualizar a localização</button><button type="button" class="btn ghost" data-rdx="1">Fechar</button></div>`;
-  o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-rdx]"))return o.remove();if(e.target.closest("[data-wxloc]")){o.remove();wxLocate()}});document.body.appendChild(o)});
+    <button type="button" class="btn ghost" data-wxloc="1">📍 Atualizar a localização</button>
+    <button type="button" class="btn ghost" data-wxname="1">✏️ Mudar o nome do sítio</button>
+    <a class="btn ghost" href="weather://" style="text-align:center;text-decoration:none">🌦️ Abrir a app Tempo do iPhone</a><button type="button" class="btn ghost" data-rdx="1">Fechar</button></div>`;
+  o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-rdx]"))return o.remove();if(e.target.closest("[data-wxloc]")){o.remove();wxLocate()}
+    if(e.target.closest("[data-wxname]")){const l=wxGet("casa-wx-loc")||{}, n=prompt("Nome do sítio (ex.: Sobralinho)",l.name||"");if(n!=null){const v=n.trim();wxSet("casa-wx-loc",v?{...l,name:v,own:1}:(()=>{const x={...l};delete x.name;delete x.own;return x})());if(!v)wxName(wxGet("casa-wx-loc"));wxShow();o.remove()}}});document.body.appendChild(o)});
 wxShow();setTimeout(()=>wxLoad(),800);setInterval(()=>{if(!document.hidden)wxLoad()},20*6e4);document.addEventListener("visibilitychange",()=>{if(!document.hidden)wxLoad()});
 function aiAsk(pre){const o=document.createElement("div");o.className="rdovl";const hasK=!!tvKey();
   o.innerHTML=`<div class="rdsheet" role="dialog" style="max-height:92vh;overflow:auto"><div class="rdh">✨ Perguntar à IA</div><div class="rdm">${hasK?"Responde aqui mesmo (pesquisa na internet, com as fontes).":"Liga o Tavily nas Definições para a resposta aparecer aqui. Sem isso, abre o Gemini."} Não ponhas nomes nem dados pessoais.</div>
@@ -8568,7 +8571,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v564";
+const APPV="casa-v565";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
