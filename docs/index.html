@@ -5091,7 +5091,8 @@ function cardPending(c){const t=new Date(), mk=ymOf(t), last=new Date(t.getFullY
 const pendRow=x=>`<div class="row" style="padding:4px 0;color:var(--muted);border-top:1px dashed var(--sep,rgba(0,0,0,.12));font-size:14px"><span>${dShort(x.d)} · 🔁 ${esc(x.n)} <small>(previsto${x.next?" · extrato seguinte":""})</small></span><span>${eur(x.v)}</span></div>`;
 let cardPrev="";
 /* Pedido (13/12): ver o extrato que já fechou, com as prestações desse mês (≈ o que o banco debita) */
-const frMonth=(c,sk)=>(c.frs||[]).reduce((t,x)=>{const i=mIdx(sk)-mIdx(x.first);return t+(i>=0&&i<+x.cnt?+x.pay:0)},0);
+/* a 1.ª prestação de uma compra fracionada no período já vem nesse extrato (o banco cobra-a no débito seguinte) */
+const frMonth=(c,sk)=>(c.frs||[]).reduce((t,x)=>{const i=mIdx(sk)-mIdx(x.first);return t+(i>=-1&&i<+x.cnt-1?+x.pay:0)},0);
 function cardBuys(c){const prev=c.cd&&cardPrev===c.id, mk=c.cd?(prev?skPrev(stmtK(c)):stmtK(c)):cardK(), L=c.cd?(c.buys||[]).filter(x=>stmtK(c,x.d)===mk).sort((a,b)=>b.d.localeCompare(a.d)||(b.id>a.id?1:-1)):buysOf(c,mk), tot=L.filter(x=>x.v>0&&!x.adj&&!x.frid).reduce((t,x)=>t+x.v,0);
   const places=[...new Set(buysOf(c).filter(x=>x.v>0&&x.n&&!x.auto&&!/^🏠/.test(x.n)).map(x=>x.n))].slice(0,8);
   const form=cardBuy===c.id?`<form class="spend-add" data-cardbuy="${c.id}" autocomplete="off" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -8336,7 +8337,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v535";
+const APPV="casa-v536";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
