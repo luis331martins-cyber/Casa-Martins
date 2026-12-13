@@ -3005,9 +3005,13 @@ function wxShow(){const d=wxData, i=document.getElementById("wxI"), t=document.g
   const l=document.getElementById("wxL"), loc=wxGet("casa-wx-loc");if(l)l.textContent=loc&&loc.name||"";
   if(!d){i.textContent="📍";t.textContent="Tempo";return}i.textContent=WXI(d.current.weather_code);t.textContent=Math.round(d.current.temperature_2m)+"°"}
 /* nome do sítio (freguesia/cidade) pela localização — BigDataCloud, feito para usar no telemóvel, sem chave */
-async function wxName(loc){try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${loc.lat}&longitude=${loc.lon}&localityLanguage=pt`);if(!r.ok)return;
-  const j=await r.json(), n=j.locality||j.city||j.principalSubdivision||"", cur=wxGet("casa-wx-loc")||loc;if(n&&!cur.own){wxSet("casa-wx-loc",{...cur,name:n,v2:1});wxShow()}}catch(e){}}
-async function wxLoad(force){const loc=wxGet("casa-wx-loc");if(!loc)return wxShow();if(!loc.name||(!loc.own&&!loc.v2))wxName(loc);const c=wxGet("casa-wx");
+/* Pedido (13/12): primeiro o OpenStreetMap (aldeia/lugar, ex.: Sobralinho); se falhar, o BigDataCloud */
+async function wxName(loc){let n="";
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${loc.lat}&lon=${loc.lon}&zoom=16&accept-language=pt`);if(r.ok){const a=(await r.json()).address||{};
+    n=a.village||a.hamlet||a.suburb||a.neighbourhood||a.quarter||a.town||a.city||""}}catch(e){}
+  if(!n)try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${loc.lat}&longitude=${loc.lon}&localityLanguage=pt`);if(r.ok){const j=await r.json();n=j.locality||j.city||""}}catch(e){}
+  const cur=wxGet("casa-wx-loc")||loc;if(n&&!cur.own){wxSet("casa-wx-loc",{...cur,name:n,v3:1});wxShow()}}
+async function wxLoad(force){const loc=wxGet("casa-wx-loc");if(!loc)return wxShow();if(!loc.name||(!loc.own&&!loc.v3))wxName(loc);const c=wxGet("casa-wx");
   if(c&&!force&&Date.now()-c.at<20*6e4&&c.lat===loc.lat&&c.lon===loc.lon){wxData=c.d;return wxShow()}
   try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`);
     if(!r.ok)throw 0;wxData=await r.json();wxSet("casa-wx",{at:Date.now(),lat:loc.lat,lon:loc.lon,d:wxData})}catch(e){if(c)wxData=c.d}
@@ -8571,7 +8575,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v565";
+const APPV="casa-v566";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
