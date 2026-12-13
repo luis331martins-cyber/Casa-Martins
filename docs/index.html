@@ -5142,7 +5142,7 @@ let cardAll="";
 const frNeg=(x,frId)=>({id:uid(),v:-Math.round(x.v*100)/100,d:x.d||ymd(new Date()),n:"Fracionada: "+(x.w||x.n||"Compra"),frx:frId});
 function cardSetUsed(c,v,label){const isL=/^\s*l/i.test(v);v=String(v).replace(/^\s*l(ivre)?\s*/i,"");
   let n=parseFloat(String(v).replace(/\s/g,"").replace(/\.(?=\d{3}\b)/g,"").replace(",","."));if(isNaN(n))return false;if(isL){if(!c.limit){toast("Escreve primeiro o plafond do cartão (Editar)");return false}n=Math.round((+c.limit-n)*100)/100}
-  const rem=!c.frOnly&&!c.frNoUse?frRem(c):0, dif=c.used!=null?Math.round((n-cardUsed(c))*100)/100:0, buys=Math.abs(dif)>.004?[...(c.buys||[]),{id:uid(),v:dif,d:ymd(new Date()),n:label||(dif>0?"Acerto com o banco (juros / saldo anterior)":"Acerto com o banco"),adj:1}].sort((a,b)=>a.d.localeCompare(b.d)).slice(-80):c.buys;
+  const rem=!c.frOnly&&!c.frNoUse?frRem(c):0, dif=c.used!=null?Math.round((n-cardUsed(c))*100)/100:0, buys=Math.abs(dif)>.004?[...(c.buys||[]),{id:uid(),v:dif,d:ymd(new Date()),n:label||(dif>0?"Juros e impostos (acerto com o banco)":"Acerto com o banco"),adj:1}].sort((a,b)=>a.d.localeCompare(b.d)).slice(-80):c.buys;
   putBill({...c,used:Math.round((n-rem)*100)/100,usedAt:Date.now(),...(buys?{buys}:{})});if(typeof renderCards==="function")renderCards();
   setTimeout(()=>toast((Math.abs(dif)>.004?`${dif>0?"+":"−"}${eur(Math.abs(dif))} de acerto · `:"")+(c.limit?`Livre: ${eur(Math.max(0,(+c.limit||0)-n))}`:`Usado: ${eur(n)}`)),900);return true}
 /* Pedido (14/11): quando fecha o extrato de um cartão de crédito ligado a uma linha das Contas, a app propõe o valor da fatura
@@ -8389,7 +8389,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v547";
+const APPV="casa-v548";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
