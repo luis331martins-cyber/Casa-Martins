@@ -3637,13 +3637,13 @@ let frBillDone=false;
 function frBill(snap){if(frBillDone||!bills.length||(snap&&snap.metadata&&snap.metadata.fromCache))return;frBillDone=true;const td=ymd(new Date());
   /* no fecho, a prestação de cada fracionado passa para o saldo do cartão (CGD: "Pagamentos Fracionados" no extrato) */
   cards().filter(c=>isCredit(c)&&c.cd&&!c.frOnly).forEach(c=>{const s0=stmtK(c), skc=stmtDates(c,s0).close<=td?s0:skPrev(s0);
-    if(!c.frbFrom){putBill({...c,frbFrom:stmtK(c)});return}/* começa no próximo fecho (o passado já está no usado) */
-    const B=c.buys||[], add=[];
-    /* entra quando a prestação passa a paga (no fecho, ou no dia do débito do banco), no extrato a que pertence */
-    [skc,s0].filter((k,i,A)=>A.indexOf(k)===i&&k>=c.frbFrom).forEach(sk=>{const z=stmtDates(c,sk).close<td?stmtDates(c,sk).close:td;
-      frInSt(c,sk,td).forEach(({x,n,k})=>{const id=`frb-${x.id}-${sk}`;if(B.some(y=>y.id===id)||add.some(y=>y.id===id))return;
+    /* só o que acontece a partir de agora: nunca se mexe em extratos que já fecharam antes de a app ver (frbSeen = último dia visto) */
+    if(!c.frbSeen){putBill({...c,frbSeen:td,frbFrom:c.frbFrom||stmtK(c)});return}
+    if(c.frbSeen>=td)return;const B=c.buys||[], add=[], seen=c.frbSeen;
+    [skc,s0].filter((k,i,A)=>A.indexOf(k)===i).forEach(sk=>{const a0=stmtDates(c,skPrev(sk)).close, z0=stmtDates(c,sk).close, a=seen>a0?seen:a0, z=z0<td?z0:td;if(z<=a)return;
+      frList(c).forEach(x=>{const n=frPaidAt(c,x,z), k=n-frPaidAt(c,x,a);if(k<=0)return;const id=`frb-${x.id}-${sk}`;if(B.some(y=>y.id===id)||add.some(y=>y.id===id))return;
         add.push({id,v:Math.round(x.pay*k*100)/100,d:z,n:`Prestação ${x.n} (${n}/${x.cnt})`,frb:1})})});
-    if(add.length){const tot=add.reduce((t,y)=>t+y.v,0);putBill({...c,buys:[...B,...add].sort((a,b)=>a.d.localeCompare(b.d)).slice(-80),used:Math.round(((+c.used||0)+tot)*100)/100,usedAt:Date.now()})}})}
+    const nc={...c,frbSeen:td};if(add.length){const tot=add.reduce((t,y)=>t+y.v,0);nc.buys=[...B,...add].sort((a,b)=>a.d.localeCompare(b.d)).slice(-80);nc.used=Math.round(((+c.used||0)+tot)*100)/100;nc.usedAt=Date.now()}putBill(nc)})}
 /* a mudança (plafond = capital; juros só no fecho) não mexe no usado que se vê (uma vez) */
 let cap3Done=false;
 function cap3Fix(snap){if(cap3Done||!bills.length||(snap&&snap.metadata&&snap.metadata.fromCache))return;cap3Done=true;if(bills.some(b=>b.id==="flag-frcap-3"))return;
@@ -5103,7 +5103,7 @@ const stBuy=(c,sk)=>stL(c,sk).filter(x=>x.v>0&&!x.adj&&!x.frid&&!x.frb).reduce((
 const stPay=(c,sk)=>stL(c,sk).filter(x=>x.v<0&&!x.frid&&!x.frx).reduce((t,x)=>t-x.v,0);
 function stDue(c,sk,d=3){const a=c.stA&&c.stA[sk];if(a!=null)return +a;return Math.max(0,Math.round((stCarry(c,sk,d)+stBuy(c,sk)+(isCredit(c)?frMonth(c,sk):0))*100)/100)}
 function stCarry(c,sk,d=3){if(d<=0)return 0;const pk=skPrev(sk);if(!(c.stA&&c.stA[pk]!=null)&&!(c.buys||[]).some(x=>stmtK(c,x.d)<=pk))return 0;const r=Math.round((stDue(c,pk,d-1)-stPay(c,sk))*100)/100;return c.stA&&c.stA[pk]!=null?r:Math.max(0,r)}
-const frMonth=(c,sk)=>{const F=stL(c,sk).filter(x=>x.frb);if(F.length)return Math.round(F.reduce((t,x)=>t+x.v,0)*100)/100;return frMonth0(c,sk)};
+const frMonth=(c,sk)=>frMonth0(c,sk);
 /* prestações que entram no extrato sk: as que passam a pagas entre o fecho anterior e o fecho deste (mesma regra do "faltam") */
 const frPaidAt=(c,x,ds)=>frState(+x.cnt,x.first,+x.pay,frDay(c),x.pt,new Date(ds+"T12:00")).paid;
 const frInSt=(c,sk,upTo)=>{const a=stmtDates(c,skPrev(sk)).close, z0=stmtDates(c,sk).close, z=upTo&&upTo<z0?upTo:z0;return frList(c).map(x=>({x,n:frPaidAt(c,x,z),k:frPaidAt(c,x,z)-frPaidAt(c,x,a)})).filter(o=>o.k>0)};
@@ -8382,7 +8382,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v545";
+const APPV="casa-v546";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
