@@ -1,6 +1,6 @@
 /* Service worker: guarda a app para funcionar sem rede e mostra as notificações push.
    Ao mudar ficheiros da app, sobe a versão para os telemóveis irem buscar a nova. */
-const VERSION="casa-v566";
+const VERSION="casa-v567";
 const SHELL=["./","index.html","casa-firebase.js","firebase-config.js","manifest.json",
   "icons/casam.svg","icons/casam-180.png","icons/casam-192.png","icons/casam-512.png",
   ...["despensa","carne","lista","comer","plano","despesas","creditos","cartoes","poupancas","docs","meds","saude","carro","videos","jogos","gear","anos","escola","viagens","casa","eventos"].map(n=>`icons/3d/${n}.webp`)];
@@ -64,6 +64,8 @@ self.addEventListener("push",e=>{
   e.waitUntil(self.registration.showNotification(title,{
     body:d.body||n.body||"",
     tag:d.tag||undefined,
+    /* com som e vibração, mesmo quando substitui uma notificação com o mesmo tag (ex.: "Já deste?") */
+    renotify:!!d.tag,silent:false,
     icon:"icons/casam-192.png",
     badge:"icons/casam-192.png",
     data:{link:d.link||(p.fcmOptions&&p.fcmOptions.link)||"./",k:d.k||""},
