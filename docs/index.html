@@ -5235,7 +5235,7 @@ function cardFrBox(c){const F=cardFrs(c), A=F.filter(x=>!x.st.done), mes=A.reduc
     :`<button type="button" class="back" data-cardfropen="${c.id}" style="align-self:flex-start">+ Prestação</button>`;
   const own=F.filter(x=>x.own&&!x.st.done);
   const sync=cardFrSync===c.id?`<form data-frsyncf="${c.id}" autocomplete="off" class="frsync">
-      <b>🏦 Acertar com o banco</b><small>Copia do homebanking, para cada compra: valor em dívida, prestação e quantas faltam.</small>
+      <b>🏦 Acertar com o banco</b><small>Usa os valores do <b>último extrato</b> (já com a prestação desse mês): valor em dívida, prestação e quantas faltam. Podes colar a tabela “Pagamentos Fracionados – Resumo” do extrato.</small>
       ${own.map((x,i)=>`<div class="fsr" data-fid="${x.id}"><span>${i+1}. ${esc(x.n)}</span><label>Em dívida<input name="d${i}" inputmode="decimal" value="${String((x.st.left*(x.cap||x.st.pay)).toFixed(2)).replace(".",",")}"></label><label>Prestação<input name="p${i}" inputmode="decimal" value="${String((+x.st.pay).toFixed(2)).replace(".",",")}"></label><label>Faltam<input name="l${i}" inputmode="numeric" value="${x.st.left}"></label></div>`).join("")}
       <label class="f">Ou cola aqui o texto do banco (uma linha por compra, pela mesma ordem; linhas a mais criam compras novas)<textarea name="paste" rows="3" placeholder="1.º valor em dívida: 320,53€, prestação: 55,71€, falta 6 meses"></textarea></label>
       <div style="display:flex;gap:8px"><button class="btn" style="flex:1">Guardar</button><button type="button" class="btn ghost" data-frsync="">Cancelar</button></div></form>`
@@ -5254,9 +5254,14 @@ const frNum=x=>parseFloat(String(x).replace(/[^\d,.-]/g,"").replace(/\.(?=\d{3}(
 function frNextFirst(c){const t=ymOf(new Date());return frState(1,t,1,frDay(c)).paid>0?ymOf(new Date(new Date().getFullYear(),new Date().getMonth()+1,1)):t}
 document.addEventListener("submit",e=>{const id=e.target.dataset.frsyncf;if(!id)return;e.preventDefault();const f=e.target,c=cards().find(x=>x.id===id);if(!c)return;
   const own=cardFrs(c).filter(x=>x.own&&!x.st.done), rows=own.map((x,i)=>({x,d:frNum(f["d"+i].value),p:frNum(f["p"+i].value),l:Math.round(frNum(f["l"+i].value))}));
-  const extra=[];String(f.paste.value||"").split(/\n+/).map(l=>l.trim()).filter(Boolean).forEach((l,i)=>{
-    const N=(l.replace(/^\s*\d+\s*\.?\s*[ºª°]/,"").match(/\d[\d.]*(,\d+)?|\d+/g)||[]).map(frNum).filter(v=>!isNaN(v));if(N.length<3)return;const r={d:N[N.length-3],p:N[N.length-2],l:Math.round(N[N.length-1])};
-    if(rows[i])Object.assign(rows[i],r);else extra.push(r)});
+  /* cada linha colada vai para a compra com a prestação mais parecida (a ordem do banco pode ser outra); se não houver, pela ordem.
+     Aceita também a tabela do extrato CGD (… Tx. Juro% · Pagamento no mês · Valor em dívida · Prestações em dívida) */
+  const extra=[], P=[];String(f.paste.value||"").split(/\n+/).map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    const N=(l.replace(/^\s*\d+\s*\.?\s*[ºª°]/,"").match(/\d[\d.]*(,\d+)?|\d+/g)||[]).map(frNum).filter(v=>!isNaN(v));if(N.length<3)return;
+    P.push(/%/.test(l)?{p:N[N.length-3],d:N[N.length-2],l:Math.round(N[N.length-1])}:{d:N[N.length-3],p:N[N.length-2],l:Math.round(N[N.length-1])})});
+  const used=new Set(), left=[];P.forEach(r=>{let bi=-1,bd=1e9;rows.forEach((w,i)=>{if(used.has(i))return;const dd=Math.abs((+w.x.st.pay)-r.p);if(dd<bd){bd=dd;bi=i}});
+    if(bi>=0&&bd<=Math.max(0.6,r.p*0.04)){used.add(bi);Object.assign(rows[bi],r)}else left.push(r)});
+  left.forEach(r=>{const i=rows.findIndex((w,k)=>!used.has(k));if(i>=0){used.add(i);Object.assign(rows[i],r)}else extra.push(r)});
   const bad=[...rows,...extra].find(r=>!(r.d>0&&r.p>0&&r.l>0));if(bad){toast("Falta um valor (dívida, prestação ou meses)");return}
   const frs=(c.frs||[]).map(y=>{const r=rows.find(r=>r.x.id===y.id);if(!r)return y;
     /* mantém o nº total de prestações e acerta o mês da 1.ª para ficarem a faltar as que o banco diz */
@@ -8372,7 +8377,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v542";
+const APPV="casa-v543";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
