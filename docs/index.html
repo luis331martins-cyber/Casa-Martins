@@ -4706,6 +4706,7 @@ function renderSosPlan(){const box=document.getElementById("sosPlan");if(!box)re
     return`<div class="sospl"><div class="spt"><b>📋 ${esc(p.who)}</b><button type="button" class="bump" data-sosplanend="${p.id}">Terminar</button></div>
       ${dup?`<div style="background:rgba(255,59,48,.12);color:var(--bad);border-radius:10px;padding:8px 10px;font-weight:600;font-size:14px">⚠️ ${esc(dup[1].join(" e "))} são o mesmo medicamento (${dup[0]}). Não se dão os dois. Toca em Terminar e cria outro plano só com um deles.</div>`:""}
       ${big}${af?(()=>{const m=M(af.m);return`<div class="meta" style="font-size:14px">Depois: ${sosWhen(new Date(af.t))} · ${esc(m?m.name:"?")}</div>`})():""}
+      <button type="button" class="btn ghost" data-sosplanics="${p.id}" style="font-size:15px">⏰ Pôr alarmes no Calendário do iPhone</button>
       <button type="button" class="lnk" data-sosplanall="${p.id}" style="align-self:flex-start;font-size:14px">${all?"Esconder as horas ⌃":"Ver todas as horas ⌄"}</button>
       ${all?Object.entries(by).map(([k,L])=>`<div class="spd">${new Date(k+"T00:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"short"})}</div>`+L.map(d=>{const m=M(d.m), t=new Date(d.t), ok=(p.done||{})[d.t+"|"+d.m], late=!ok&&t<now2;
         return`<label class="spr${ok?" ok":""}"><input type="checkbox" data-sosplando="${p.id}|${d.t}|${d.m}" ${ok?"checked":""}><b>${hm(t)}</b><span style="color:${late?"var(--bad)":"inherit"}">${esc(m?m.name:"(apagado)")} · ${esc(m?m.dose:"")}${late?" · por dar":""}</span></label>`}).join("")).join(""):""}</div>`}).join("");
@@ -4731,6 +4732,18 @@ document.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-sosp
 let medWhoPlan="";
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
   if(t.dataset.sosplannew){sosPlanNew=true;renderSosPlan()}
+  else if(t.dataset.sosplanics){const p=sosPlans().find(x=>x.id===t.dataset.sosplanics);if(!p)return;
+    /* Pedido (13/12): alarme no iPhone — um ficheiro de calendário com cada toma por dar e um alarme à hora certa */
+    const ie=v=>String(v).replace(/[\\;,]/g,c=>"\\"+c), z=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,""), E=[];
+    p.doses.filter(d=>!(p.done||{})[d.t+"|"+d.m]&&+new Date(d.t)>Date.now()-6e4).forEach(d=>{const m=sosMeds().find(x=>x.id===d.m)||{};
+      E.push(["BEGIN:VEVENT",`UID:${p.id}-${z(d.t)}-${d.m}@casa`,`DTSTAMP:${z(Date.now())}`,`DTSTART:${z(d.t)}`,`DTEND:${z(+new Date(d.t)+10*6e4)}`,
+        `SUMMARY:💊 ${ie(p.who)}: ${ie(m.name||"Medicamento")} ${ie(m.dose||"")}`.trim(),"BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${ie(p.who)}: ${ie(m.name||"")} ${ie(m.dose||"")}`,"TRIGGER:PT0M","END:VALARM","END:VEVENT"].join("\r\n"))});
+    if(!E.length){toast("Não há tomas por dar");return}
+    const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Casa//Plano de toma//PT","CALSCALE:GREGORIAN",...E,"END:VCALENDAR"].join("\r\n");
+    const f=new File([ics],"plano-de-toma.ics",{type:"text/calendar"});
+    (async()=>{try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Plano de toma"});return}}catch(e){if(e&&e.name==="AbortError")return}
+      const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download="plano-de-toma.ics";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)})();
+    toast(`${E.length} tomas com alarme · escolhe Calendário e "Adicionar todos"`)}
   else if(t.dataset.sosplanall){sosPlanAll=sosPlanAll===t.dataset.sosplanall?"":t.dataset.sosplanall;renderSosPlan()}
   else if(t.dataset.sosplangive){const [pid,ts,mid]=t.dataset.sosplangive.split("|"), p=sosPlans().find(x=>x.id===pid), m=sosMeds().find(x=>x.id===mid);if(!p)return;const at=new Date().toISOString();
     if(m)putBill({...m,log:[...(m.log||[]),at].slice(-40)});putBill(sosPlanMark(p,{t:ts,m:mid},at));renderSos();toast(`✓ ${m?m.name:""} às ${hm(new Date(at))}`)}
@@ -8535,7 +8548,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v560";
+const APPV="casa-v561";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */

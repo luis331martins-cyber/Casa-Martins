@@ -452,6 +452,30 @@ async function house(code, now) {
     }
   }
 
+  /* Plano de toma (medicamentos de SOS): à hora de cada toma do plano que ainda não foi dada; 2.º aviso cerca de 1 hora depois */
+  const planSnap = await db.collection(`households/${code}/bills`).where("kind", "==", "sosplan").get();
+  const sosSnap = planSnap.empty ? null : await db.collection(`households/${code}/bills`).where("kind", "==", "sos").get();
+  const sosM = new Map(sosSnap ? sosSnap.docs.map((x) => [x.id, x.data()]) : []);
+  for (const d of planSnap.docs) {
+    const p = d.data();
+    for (const x of p.doses || []) {
+      if ((p.done || {})[x.t + "|" + x.m]) continue;
+      const late = Math.round((Date.now() - Date.parse(x.t)) / 60000);
+      if (!(late >= 0 && late <= 120)) continue;
+      const m = sosM.get(x.m) || {}, hm = new Date(x.t).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon"});
+      const key = `${d.id}|${now.date}|${x.t}|${x.m}`;
+      if (late <= 45 && !medsSent.has(key)) {
+        medsSent.add(key);
+        jobs.push(() => send(code, {title: `💊 ${p.who ? p.who + ": " : ""}${m.name || "Medicamento"}`,
+          body: `Toma das ${hm}${m.dose ? " · " + m.dose : ""}. Toca em ✓ Dei na app quando deres.`, go: "medicamentos", tag: "sos-" + key, k: key}));
+      } else if (late >= 60 && !medsSent.has(key + "|2")) {
+        medsSent.add(key + "|2");
+        jobs.push(() => send(code, {title: `💊 Já deste? ${p.who ? p.who + ": " : ""}${m.name || "Medicamento"}`,
+          body: `A toma das ${hm} ainda não está marcada. Abre a app e toca em ✓ Dei.`, go: "medicamentos", tag: "sos-" + key, k: key}));
+      }
+    }
+  }
+
   /* Coisas novas juntadas por alguém da casa: uma notificação por pessoa, para os outros telemóveis.
      Contas, medicamentos, consultas, documentos, carro, créditos, pratos, plano e vídeos novos; e produtos que entram nas compras. */
   const [itemsT, billsT] = await Promise.all(["items", "bills"].map((n) => db.collection(`households/${code}/${n}`).get().then((q) => q.docs.map((x) => ({...x.data(), id: x.id})))));
