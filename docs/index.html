@@ -1347,6 +1347,12 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
 .stsum>div{display:flex;justify-content:space-between}.stsum .tot{font-weight:700;border-top:1px solid var(--sep,rgba(0,0,0,.1));padding-top:4px;margin-top:2px}.stsum small{color:var(--muted);font-size:12px}
 .stask{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:color-mix(in srgb,#ff9500 14%,transparent);margin-top:6px}.stask small{color:var(--muted);font-size:13px}
 .lnk{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;padding:0;cursor:pointer;text-decoration:underline}
+.sospl{background:var(--surface);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.sospl .spt{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sospl .spd{margin-top:6px;font-size:13px;font-weight:600;color:var(--muted)}.sospl .spd::first-letter{text-transform:uppercase}
+.sospl .spr{display:flex;gap:10px;align-items:center;padding:4px 0;font-size:16px}
+.sospl .spr b{min-width:48px}.sospl .spr.ok{color:var(--muted)}.sospl .spr.ok span{text-decoration:line-through}
+.sospl input[type=checkbox]{width:22px;height:22px;accent-color:var(--good);flex:none}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -1889,6 +1895,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
     </div>
     <div class="group" style="gap:8px">
       <h2>🤒 Se necessário (febre e dor)</h2>
+      <div id="sosPlan" class="group" style="gap:8px"></div>
       <div id="sosList" class="group" style="gap:8px"></div>
       <button class="btn ghost" type="button" data-sosnew="1">+ Juntar medicamento de SOS</button>
       <div id="sosNew"></div>
@@ -4648,6 +4655,7 @@ function renderSos(){const box=document.getElementById("sosList");if(!box)return
       <button type="button" class="bump" data-sosgive="${m.id}" style="margin-left:auto;white-space:nowrap">💊 Dei agora</button>
       ${last?`<button type="button" class="bump" data-sosundo="${m.id}" style="white-space:nowrap">↩ Desfazer</button>`:""}</div>`}).join(""):`<div class="empty">Sem medicamentos de SOS${medWho?" ("+esc(medWho)+")":""}. Junta o Ben-u-ron e o Brufen com a dose de cada um.</div>`;
   document.getElementById("sosNew").innerHTML=sosEdit==="new"?sosForm(null):"";
+  safe("Plano de toma",renderSosPlan);
   const b=document.querySelector("[data-sosnew]");if(b)b.hidden=sosEdit==="new"}
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
   if(t.dataset.sosnew){sosEdit="new";renderSos();const f=document.querySelector("[data-sosform=new] [name=n]");if(f)f.focus()}
@@ -4658,9 +4666,62 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
   else if(t.dataset.sosgive){const m=sosMeds().find(x=>x.id===t.dataset.sosgive);if(!m)return;const now2=new Date(), lg=(m.log||[]).map(x=>new Date(x)).sort((a,b)=>b-a), last=lg[0], nToday=lg.filter(d=>ymd(d)===ymd(now2)).length;
     if(last&&m.every&&+last+m.every*36e5>+now2&&!confirm(`${m.name}: a última foi ${sosWhen(last)}. Ainda não passaram ${String(m.every).replace(".",",")} horas. Registar mesmo assim?`))return;
     if(m.max&&nToday>=m.max&&!confirm(`${m.name}: já deste ${nToday} hoje (máximo ${m.max}). Registar mesmo assim?`))return;
-    putBill({...m,log:[...(m.log||[]),now2.toISOString()].slice(-40)});renderSos();toast(`💊 ${m.who} · ${m.name} às ${hm(now2)}${m.every?` · próxima a partir das ${hm(new Date(+now2+m.every*36e5))}`:""}`)}
+    putBill({...m,log:[...(m.log||[]),now2.toISOString()].slice(-40)});
+    sosPlans().filter(p=>p.who===m.who).forEach(p=>{const d=p.doses.find(d=>d.m===m.id&&!(p.done||{})[d.t+"|"+d.m]&&Math.abs(+new Date(d.t)-now2)<2.5*36e5);if(d)putBill(sosPlanMark(p,d,now2.toISOString()))});
+    renderSos();toast(`💊 ${m.who} · ${m.name} às ${hm(now2)}${m.every?` · próxima a partir das ${hm(new Date(+now2+m.every*36e5))}`:""}`)}
   else if(t.dataset.sosundo){const m=sosMeds().find(x=>x.id===t.dataset.sosundo);if(!m||!(m.log||[]).length)return;const L=[...m.log].sort();const x=L.pop();if(!confirm(`Apagar a toma de ${sosWhen(new Date(x))}?`))return;putBill({...m,log:L});renderSos()}
 });
+/* Pedido (13/12): plano de toma — a partir de uma hora, durante X horas, cada medicamento de SOS escolhido no seu intervalo
+   (e no máximo por dia); com dois, pode alternar com um desfasamento. kind:"sosplan" {who,from,to,doses:[{m,t}],done:{t|m:true}} */
+let sosPlanNew=false;
+const sosPlans=()=>bills.filter(b=>b.kind==="sosplan");
+/* dada mais tarde do que o previsto: as tomas seguintes desse medicamento passam para depois do intervalo */
+function sosPlanMark(p,d,at){const k=d.t+"|"+d.m, m=sosMeds().find(x=>x.id===d.m), late=+new Date(at)-+new Date(d.t), ev=((m&&+m.every)||0)*36e5;
+  let doses=p.doses;if(late>60e3&&ev){let prev=+new Date(at);doses=p.doses.map(x=>{if(x.m!==d.m||x.t<=d.t||(p.done||{})[x.t+"|"+x.m])return x;const nt=Math.max(+new Date(x.t),prev+ev);prev=nt;return{...x,t:new Date(nt).toISOString()}}).sort((a,b)=>a.t.localeCompare(b.t))}
+  return{...p,doses,done:{...(p.done||{}),[k]:at}}}
+function sosPlanBuild(M,from,hours,alt,gap){const end=+from+hours*36e5, D=[];
+  M.forEach((m,i)=>{const ev=(+m.every||6)*36e5;let t=+from+(alt&&i>0?gap*36e5:0);const per={};
+    (m.log||[]).forEach(x=>{const k=ymd(new Date(x));per[k]=(per[k]||0)+1});
+    const lastG=(m.log||[]).map(x=>+new Date(x)).sort((a,b)=>b-a)[0];if(lastG&&lastG+ev>t)t=lastG+ev;
+    for(;t<end;t+=ev){const k=ymd(new Date(t));if(m.max&&(per[k]||0)>=m.max){const nd=new Date(t);nd.setHours(24,0,0,0);t=+nd-ev;continue}per[k]=(per[k]||0)+1;D.push({m:m.id,t:new Date(t).toISOString()})}});
+  return D.sort((a,b)=>a.t.localeCompare(b.t))}
+function renderSosPlan(){const box=document.getElementById("sosPlan");if(!box)return;const now2=new Date();
+  const P=sosPlans().filter(p=>(!medWho||p.who===medWho)&&+new Date(p.to)>+now2-6*36e5);
+  const whos=[...new Set(sosMeds().map(m=>m.who))].filter(w=>!medWho||w===medWho);
+  let h=P.map(p=>{const by={};p.doses.forEach(d=>{const k=ymd(new Date(d.t));(by[k]=by[k]||[]).push(d)});const nx=p.doses.find(d=>!(p.done||{})[d.t+"|"+d.m]);
+    return`<div class="sospl"><div class="spt"><b>📋 Plano de toma · ${esc(p.who)}</b><button type="button" class="bump" data-sosplanend="${p.id}">Terminar</button></div>
+      ${nx?(()=>{const m=sosMeds().find(x=>x.id===nx.m), t=new Date(nx.t);return`<div class="meta" style="font-size:15px">Próxima: <b style="color:${t<now2?"var(--bad)":"var(--fg)"}">${sosWhen(t)} · ${esc(m?m.name:"?")} ${esc(m?m.dose:"")}</b></div>`})():`<div class="meta" style="color:var(--good);font-weight:600">✓ Plano cumprido</div>`}
+      ${Object.entries(by).map(([k,L])=>`<div class="spd">${new Date(k+"T00:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"short"})}</div>`+L.map(d=>{const m=sosMeds().find(x=>x.id===d.m), t=new Date(d.t), ok=(p.done||{})[d.t+"|"+d.m], late=!ok&&t<now2;
+        return`<label class="spr${ok?" ok":""}"><input type="checkbox" data-sosplando="${p.id}|${d.t}|${d.m}" ${ok?"checked":""}><b>${hm(t)}</b><span style="color:${late?"var(--bad)":"inherit"}">${esc(m?m.name:"(apagado)")} · ${esc(m?m.dose:"")}${late?" · por dar":""}</span></label>`}).join("")).join("")}</div>`}).join("");
+  if(sosPlanNew){const w0=medWho||whos[0]||"", M=sosMeds().filter(m=>m.who===w0), dt=new Date(now2-now2.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+    h+=`<form class="bill-edit" data-sosplanf="1" autocomplete="off"><b class="wide">📋 Novo plano de toma</b>
+      <label class="f wide">Para quem<select name="w">${whos.map(w=>`<option${w===w0?" selected":""}>${esc(w)}</option>`).join("")}</select></label>
+      <div class="f wide">Medicamentos<div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;text-transform:none;letter-spacing:0;font-weight:500">${M.map(m=>`<label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--fg)"><input type="checkbox" name="m" value="${m.id}" checked> ${esc(m.name)} · ${esc(m.dose)}${m.every?` · ${String(m.every).replace(".",",")} em ${String(m.every).replace(".",",")} h`:""}</label>`).join("")}</div></div>
+      <label class="f">Começar<input type="datetime-local" name="s" value="${dt}"></label>
+      <label class="f">Durante<select name="h">${[[12,"12 horas"],[24,"1 dia"],[48,"2 dias"],[72,"3 dias"],[120,"5 dias"]].map(([v,l])=>`<option value="${v}"${v===48?" selected":""}>${l}</option>`).join("")}</select></label>
+      ${M.length>1?`<label class="tick wide"><input type="checkbox" class="switch" name="alt"> Alternar os dois (só se o pediatra indicou)</label>
+      <label class="f wide">O 2.º começa quantas horas depois do 1.º<input name="g" type="number" min="0.5" max="12" step="0.5" inputmode="decimal" value="3"></label>`:""}
+      <p class="note wide" style="margin:0">Cada medicamento segue o seu intervalo e o máximo por dia que escreveste. Se já deste algum, a 1.ª toma desse só aparece quando passar o intervalo.</p>
+      <button class="btn" type="submit">Criar plano</button><button class="btn ghost" type="button" data-sosplanx="1">Cancelar</button></form>`}
+  else if(whos.length)h+=`<button class="btn ghost" type="button" data-sosplannew="1">📋 Criar plano de toma</button>`;
+  box.innerHTML=h}
+document.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-sosplanf] [name=w]")){medWhoPlan=t.value;const f=t.closest("form"), M=sosMeds().filter(m=>m.who===t.value);
+    const box=f.querySelector(".f.wide div");if(box)box.innerHTML=M.map(m=>`<label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--fg)"><input type="checkbox" name="m" value="${m.id}" checked> ${esc(m.name)} · ${esc(m.dose)}</label>`).join("")}
+  else if(t.matches("[data-sosplando]")){const [pid,ts,mid]=t.dataset.sosplando.split("|"), p=sosPlans().find(x=>x.id===pid), m=sosMeds().find(x=>x.id===mid);if(!p)return;const k=ts+"|"+mid, done={...(p.done||{})};
+    if(t.checked){const at=new Date().toISOString();if(m)putBill({...m,log:[...(m.log||[]),at].slice(-40)});putBill(sosPlanMark(p,{t:ts,m:mid},at))}
+    else{const at=done[k];delete done[k];if(m&&typeof at==="string")putBill({...m,log:(m.log||[]).filter(x=>x!==at)});putBill({...p,done})}
+    renderSos()}});
+let medWhoPlan="";
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.sosplannew){sosPlanNew=true;renderSosPlan()}
+  else if(t.dataset.sosplanx){sosPlanNew=false;renderSosPlan()}
+  else if(t.dataset.sosplanend){const p=sosPlans().find(x=>x.id===t.dataset.sosplanend);if(p&&confirm(`Terminar o plano de toma (${p.who})?`)){delBill(p.id);renderSosPlan();toast("Plano terminado")}}});
+document.addEventListener("submit",e=>{const f=e.target.closest("[data-sosplanf]");if(!f)return;e.preventDefault();
+  const ids=[...f.querySelectorAll("[name=m]:checked")].map(x=>x.value), M=ids.map(id=>sosMeds().find(m=>m.id===id)).filter(Boolean);if(!M.length){toast("Escolhe pelo menos um medicamento");return}
+  const from=f.s.value?new Date(f.s.value):new Date(), hrs=+f.h.value||48, alt=!!(f.alt&&f.alt.checked), gap=f.g?parseFloat(String(f.g.value).replace(",","."))||3:3;
+  const doses=sosPlanBuild(M,from,hrs,alt,gap);if(!doses.length){toast("Nenhuma toma nesse período");return}
+  sosPlans().filter(p=>p.who===f.w.value).forEach(p=>delBill(p.id));
+  putBill({id:uid(),kind:"sosplan",who:f.w.value,from:from.toISOString(),to:new Date(+from+hrs*36e5).toISOString(),doses,done:{}});sosPlanNew=false;renderSos();toast(`Plano criado: ${doses.length} tomas`)});
 document.addEventListener("submit",e=>{const f=e.target.closest("[data-sosform]");if(!f)return;e.preventDefault();const id=f.dataset.sosform, old=sosMeds().find(x=>x.id===id), num=v=>{const n=parseFloat(String(v).replace(",","."));return n>0?n:0};
   const m={...(old||{id:uid(),kind:"sos",log:[]}),who:f.w.value.trim(),name:f.n.value.trim(),dose:f.d.value.trim(),every:num(f.h.value),max:Math.round(num(f.x.value)),kg:num(f.kg.value),notes:f.o.value.trim()};
   if(!m.who||!m.name)return;putBill(m);sosEdit="";renderSos();toast(`${m.name} (${m.who}) guardado`)});
@@ -8450,7 +8511,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v555";
+const APPV="casa-v556";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
