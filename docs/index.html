@@ -3638,9 +3638,11 @@ function frBill(snap){if(frBillDone||!bills.length||(snap&&snap.metadata&&snap.m
   /* no fecho, a prestação de cada fracionado passa para o saldo do cartão (CGD: "Pagamentos Fracionados" no extrato) */
   cards().filter(c=>isCredit(c)&&c.cd&&!c.frOnly).forEach(c=>{const s0=stmtK(c), skc=stmtDates(c,s0).close<=td?s0:skPrev(s0);
     if(!c.frbFrom){putBill({...c,frbFrom:stmtK(c)});return}/* começa no próximo fecho (o passado já está no usado) */
-    if(skc<c.frbFrom)return;const B=c.buys||[], add=[];
-    frList(c).forEach(x=>{const i=mIdx(skc)-mIdx(x.first);if(i<0||i>=x.cnt)return;const id=`frb-${x.id}-${skc}`;if(B.some(y=>y.id===id))return;
-      add.push({id,v:Math.round(x.pay*100)/100,d:stmtDates(c,skc).close,n:`Prestação ${x.n} (${i+1}/${x.cnt})`,frb:1})});
+    const B=c.buys||[], add=[];
+    /* entra quando a prestação passa a paga (no fecho, ou no dia do débito do banco), no extrato a que pertence */
+    [skc,s0].filter((k,i,A)=>A.indexOf(k)===i&&k>=c.frbFrom).forEach(sk=>{const z=stmtDates(c,sk).close<td?stmtDates(c,sk).close:td;
+      frInSt(c,sk,td).forEach(({x,n,k})=>{const id=`frb-${x.id}-${sk}`;if(B.some(y=>y.id===id)||add.some(y=>y.id===id))return;
+        add.push({id,v:Math.round(x.pay*k*100)/100,d:z,n:`Prestação ${x.n} (${n}/${x.cnt})`,frb:1})})});
     if(add.length){const tot=add.reduce((t,y)=>t+y.v,0);putBill({...c,buys:[...B,...add].sort((a,b)=>a.d.localeCompare(b.d)).slice(-80),used:Math.round(((+c.used||0)+tot)*100)/100,usedAt:Date.now()})}})}
 /* a mudança (plafond = capital; juros só no fecho) não mexe no usado que se vê (uma vez) */
 let cap3Done=false;
@@ -5065,7 +5067,7 @@ const frCapOld=x=>x.cap!=null?x.cap:(x.fv?x.fv/x.st.n:x.st.pay);
    quando o extrato fecha, a prestação desse mês (capital + juros) passa a ser um movimento do extrato ("Prestação …"), que sai com o pagamento da fatura */
 function frList(c){return[...(c.frs||[]).map(x=>({id:x.id,n:x.n,cnt:+x.cnt,first:x.first,pay:+x.pay,cap:x.fv?(+x.fv)/(+x.cnt):+x.pay,pt:x.pt})),
   ...homes().filter(h=>h.pay===c.id&&+h.frn&&h.frf).map(h=>{const F=hmFr(h);return F?{id:h.id,n:"🏠 "+h.name,cnt:+h.frn,first:h.frf,pay:F.pay,cap:hmVal(h)/(+h.frn)}:null}).filter(Boolean)]}
-const frRaw=c=>Math.round(frList(c).reduce((t,x)=>{const st=frState(x.cnt,x.first,x.pay,c.cd||frDay(c),x.pt);return t+(st.done?0:st.left*x.cap)},0)*100)/100;
+const frRaw=c=>Math.round(frList(c).reduce((t,x)=>{const st=frState(x.cnt,x.first,x.pay,frDay(c),x.pt);return t+(st.done?0:st.left*x.cap)},0)*100)/100;
 /* pagamento extra que passa do usado normal abate às prestações (c.frPaid) */
 const frRem=c=>Math.max(0,Math.round((frRaw(c)-(+c.frPaid||0))*100)/100);
 const cardUsed=c=>c.frOnly?frRem(c):c.frNoUse?(+c.used||0):Math.round(((+c.used||0)+frRem(c))*100)/100;
@@ -5102,7 +5104,10 @@ const stPay=(c,sk)=>stL(c,sk).filter(x=>x.v<0&&!x.frid&&!x.frx).reduce((t,x)=>t-
 function stDue(c,sk,d=3){const a=c.stA&&c.stA[sk];if(a!=null)return +a;return Math.max(0,Math.round((stCarry(c,sk,d)+stBuy(c,sk)+(isCredit(c)?frMonth(c,sk):0))*100)/100)}
 function stCarry(c,sk,d=3){if(d<=0)return 0;const pk=skPrev(sk);if(!(c.stA&&c.stA[pk]!=null)&&!(c.buys||[]).some(x=>stmtK(c,x.d)<=pk))return 0;const r=Math.round((stDue(c,pk,d-1)-stPay(c,sk))*100)/100;return c.stA&&c.stA[pk]!=null?r:Math.max(0,r)}
 const frMonth=(c,sk)=>{const F=stL(c,sk).filter(x=>x.frb);if(F.length)return Math.round(F.reduce((t,x)=>t+x.v,0)*100)/100;return frMonth0(c,sk)};
-const frMonth0=(c,sk)=>(c.frs||[]).reduce((t,x)=>{const i=mIdx(sk)-mIdx(x.first);return t+(i>=0&&i<+x.cnt?+x.pay:0)},0);
+/* prestações que entram no extrato sk: as que passam a pagas entre o fecho anterior e o fecho deste (mesma regra do "faltam") */
+const frPaidAt=(c,x,ds)=>frState(+x.cnt,x.first,+x.pay,frDay(c),x.pt,new Date(ds+"T12:00")).paid;
+const frInSt=(c,sk,upTo)=>{const a=stmtDates(c,skPrev(sk)).close, z0=stmtDates(c,sk).close, z=upTo&&upTo<z0?upTo:z0;return frList(c).map(x=>({x,n:frPaidAt(c,x,z),k:frPaidAt(c,x,z)-frPaidAt(c,x,a)})).filter(o=>o.k>0)};
+const frMonth0=(c,sk)=>Math.round(frInSt(c,sk).reduce((t,o)=>t+o.k*o.x.pay,0)*100)/100;
 function cardBuys(c){const prev=c.cd&&cardPrev===c.id, mk=c.cd?(prev?skPrev(stmtK(c)):stmtK(c)):cardK(), L=c.cd?(c.buys||[]).filter(x=>stmtK(c,x.d)===mk).sort((a,b)=>b.d.localeCompare(a.d)||(b.id>a.id?1:-1)):buysOf(c,mk), tot=L.filter(x=>x.v>0&&!x.adj&&!x.frid&&!x.frb).reduce((t,x)=>t+x.v,0);
   const places=[...new Set(buysOf(c).filter(x=>x.v>0&&x.n&&!x.auto&&!/^🏠/.test(x.n)).map(x=>x.n))].slice(0,8);
   const form=cardBuy===c.id?`<form class="spend-add" data-cardbuy="${c.id}" autocomplete="off" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -5204,7 +5209,7 @@ let cardFrOpen="", cardFrEdit="", cardFrSync="";
 /* dia do mês em que a prestação conta como paga: o do débito da fatura (c.ddb) se houver, senão o do fecho (c.cd) */
 /* CGD (prestações à parte): a prestação conta no fecho do extrato */
 const frDay=c=>c?(c.frNoUse&&+c.cd?+c.cd:(+c.ddb||+c.cd||0)):0;
-function frState(cnt,first,pay,cd,pt){const t=new Date(), cur=Math.max(mIdx(ymOf(t))-mIdx(first)+(cd&&t.getDate()<cdDay(cd,t.getFullYear(),t.getMonth()+1)?0:1),pt?mIdx(pt)-mIdx(first)+1:0), paid=Math.max(0,Math.min(cnt,cur)), left=cnt-paid, lm=mIdx(first)+cnt-1;
+function frState(cnt,first,pay,cd,pt,at){const t=at||new Date(), cur=Math.max(mIdx(ymOf(t))-mIdx(first)+(cd&&t.getDate()<cdDay(cd,t.getFullYear(),t.getMonth()+1)?0:1),pt?mIdx(pt)-mIdx(first)+1:0), paid=Math.max(0,Math.min(cnt,cur)), left=cnt-paid, lm=mIdx(first)+cnt-1;
   return{n:cnt,pay,paid,left,leftAmt:Math.round(left*pay*100)/100,done:!left,last:`${Math.floor(lm/12)}-${String(lm%12+1).padStart(2,"0")}`}}
 function cardFrs(c){return[...(c.frs||[]).map(x=>({...x,own:1,cap:x.fv?(+x.fv)/(+x.cnt):+x.pay,st:frState(+x.cnt,x.first,+x.pay,frDay(c),x.pt),jur:x.fv?Math.round((x.cnt*x.pay-x.fv)*100)/100:null})),
   ...homes().filter(h=>h.pay===c.id&&hmFr(h)).map(h=>{const st=hmFr(h);return{id:h.id,n:"🏠 "+h.name,st,cap:hmVal(h)/st.n,jur:+h.frp?Math.round((st.n*st.pay-hmVal(h))*100)/100:null}})]}
@@ -8377,7 +8382,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v543";
+const APPV="casa-v544";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
