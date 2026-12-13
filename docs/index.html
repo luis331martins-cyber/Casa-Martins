@@ -1888,6 +1888,12 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
       <div id="medToday" class="group"></div>
     </div>
     <div class="group" style="gap:8px">
+      <h2>🤒 Se necessário (febre e dor)</h2>
+      <div id="sosList" class="group" style="gap:8px"></div>
+      <button class="btn ghost" type="button" data-sosnew="1">+ Juntar medicamento de SOS</button>
+      <div id="sosNew"></div>
+    </div>
+    <div class="group" style="gap:8px">
       <h2 id="medHistTitle">Últimos 7 dias</h2>
       <div id="medHist" class="group" style="gap:8px"></div>
     </div>
@@ -4610,6 +4616,54 @@ document.getElementById("leaveHouse").addEventListener("click",async()=>{
    Na coleção "bills" com kind:"med": {name, who, dose, times:["08:00"], start, end, stock, notes, taken:{"AAAA-MM-DD":["08:00"]}} */
 var PEOPLE=["Luís","Bianca","Maria"], medWho="", editMed="";
 function meds(){return bills.filter(b=>b.kind==="med")}
+/* Pedido (13/12): medicamentos de SOS (ex.: Ben-u-ron, Brufen) por pessoa, com a dose indicada pelo pediatra/folheto,
+   o intervalo mínimo entre tomas e o máximo por dia. "Dei agora" regista a hora e mostra quando pode dar outra.
+   kind:"sos" {who,name,dose,every(h),max,kg,notes,log:[ISO]}. A app não calcula doses. */
+let sosEdit="";
+const sosMeds=()=>bills.filter(b=>b.kind==="sos");
+const hm=d=>d.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"});
+function sosWhen(d){const t=new Date(), y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1);return(ymd(d)===ymd(t)?"hoje":ymd(d)===ymd(y)?"ontem":d.toLocaleDateString("pt-PT",{day:"numeric",month:"short"}))+" às "+hm(d)}
+function sosForm(m){const id=m?m.id:"new";return`<form class="bill-edit" data-sosform="${id}" autocomplete="off">
+  <label class="f wide">Para quem<input name="w" required value="${esc(m?m.who:(medWho||""))}" placeholder="ex.: Maria" autocapitalize="words"></label>
+  <div class="chips wide">${PEOPLE.map(p=>`<button type="button" class="chip" data-medwho="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+  <label class="f wide">Medicamento<input name="n" required value="${m?esc(m.name):""}" placeholder="ex.: Ben-u-ron xarope" autocapitalize="sentences"></label>
+  <div class="chips wide">${["Ben-u-ron","Brufen"].map(p=>`<button type="button" class="chip" data-sosname="${p}">${p}</button>`).join("")}</div>
+  <label class="f wide">Dose<input name="d" required value="${m?esc(m.dose||""):""}" placeholder="ex.: 7,5 ml — a que o pediatra indicou"></label>
+  <label class="f">De quantas em quantas horas<input name="h" type="number" min="1" max="48" step="0.5" inputmode="decimal" value="${m&&m.every?m.every:""}" placeholder="ex.: 6"></label>
+  <label class="f">Máximo por dia<input name="x" type="number" min="1" max="12" step="1" inputmode="numeric" value="${m&&m.max?m.max:""}" placeholder="ex.: 4"></label>
+  <label class="f">Peso (kg)<input name="kg" type="number" min="1" max="200" step="0.1" inputmode="decimal" value="${m&&m.kg?m.kg:""}" placeholder="opcional"></label>
+  <label class="f wide">Notas<input name="o" value="${m?esc(m.notes||""):""}" placeholder="ex.: só com febre acima de 38°"></label>
+  <p class="note wide" style="margin:0">Escreve a dose que o pediatra indicou (ou a do folheto para o peso). A app não calcula doses: só guarda e lembra.</p>
+  <button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-soscancel="1">Cancelar</button>
+  ${m?`<button class="btn danger wide" type="button" data-sosdel="${m.id}">Apagar ${esc(m.name)}</button>`:""}</form>`}
+function renderSos(){const box=document.getElementById("sosList");if(!box)return;const now2=new Date(), td=ymd(now2);
+  const L=sosMeds().filter(m=>!medWho||m.who===medWho).sort((a,b)=>String(a.who).localeCompare(String(b.who),"pt")||a.name.localeCompare(b.name,"pt"));
+  box.innerHTML=L.length?L.map(m=>{if(sosEdit===m.id)return sosForm(m);const lg=(m.log||[]).map(x=>new Date(x)).sort((a,b)=>b-a), last=lg[0], nToday=lg.filter(d=>ymd(d)===td).length,
+    next=last&&m.every?new Date(+last+m.every*36e5):null, wait=next&&next>now2, full=m.max&&nToday>=m.max;
+    const st=!last?`<span style="color:var(--muted)">Ainda não deste</span>`:wait?`<span style="color:#ff9500;font-weight:600">⏳ Próxima a partir das ${hm(next)}${ymd(next)!==td?" ("+next.toLocaleDateString("pt-PT",{day:"numeric",month:"short"})+")":""}</span>`:`<span style="color:var(--good);font-weight:600">✓ Pode dar</span>`;
+    return`<div class="item" style="flex-wrap:wrap;gap:6px"><button type="button" class="bname" data-sosedit="${m.id}" aria-label="Editar ${esc(m.name)}"><div class="name">💊 ${esc(m.name)} <span class="tag">${esc(m.who)}</span></div>
+      <div class="meta" style="font-size:15px"><b style="color:var(--fg)">${esc(m.dose||"")}</b>${m.every?` · de ${String(m.every).replace(".",",")} em ${String(m.every).replace(".",",")} h`:""}${m.max?` · máx. ${m.max}/dia`:""}${m.kg?` · ${String(m.kg).replace(".",",")} kg`:""}</div>
+      ${m.notes?`<div class="meta">${esc(m.notes)}</div>`:""}
+      <div class="meta" style="font-size:15px">${last?`Última: ${sosWhen(last)} · `:""}${st}${m.max?` · hoje ${nToday}/${m.max}${full?" <b style=\"color:var(--bad)\">(máximo)</b>":""}`:""}</div></button>
+      <button type="button" class="bump" data-sosgive="${m.id}" style="margin-left:auto;white-space:nowrap">💊 Dei agora</button>
+      ${last?`<button type="button" class="bump" data-sosundo="${m.id}" style="white-space:nowrap">↩ Desfazer</button>`:""}</div>`}).join(""):`<div class="empty">Sem medicamentos de SOS${medWho?" ("+esc(medWho)+")":""}. Junta o Ben-u-ron e o Brufen com a dose de cada um.</div>`;
+  document.getElementById("sosNew").innerHTML=sosEdit==="new"?sosForm(null):"";
+  const b=document.querySelector("[data-sosnew]");if(b)b.hidden=sosEdit==="new"}
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.sosnew){sosEdit="new";renderSos();const f=document.querySelector("[data-sosform=new] [name=n]");if(f)f.focus()}
+  else if(t.dataset.sosedit){sosEdit=t.dataset.sosedit;renderSos()}
+  else if(t.dataset.soscancel){sosEdit="";renderSos()}
+  else if(t.dataset.sosname){const f=t.closest("form");if(f)f.n.value=t.dataset.sosname}
+  else if(t.dataset.sosdel){const m=sosMeds().find(x=>x.id===t.dataset.sosdel);if(m&&confirm(`Apagar "${m.name}" (${m.who})?`)){sosEdit="";delBill(m.id);renderSos();toast(m.name+" apagado")}}
+  else if(t.dataset.sosgive){const m=sosMeds().find(x=>x.id===t.dataset.sosgive);if(!m)return;const now2=new Date(), lg=(m.log||[]).map(x=>new Date(x)).sort((a,b)=>b-a), last=lg[0], nToday=lg.filter(d=>ymd(d)===ymd(now2)).length;
+    if(last&&m.every&&+last+m.every*36e5>+now2&&!confirm(`${m.name}: a última foi ${sosWhen(last)}. Ainda não passaram ${String(m.every).replace(".",",")} horas. Registar mesmo assim?`))return;
+    if(m.max&&nToday>=m.max&&!confirm(`${m.name}: já deste ${nToday} hoje (máximo ${m.max}). Registar mesmo assim?`))return;
+    putBill({...m,log:[...(m.log||[]),now2.toISOString()].slice(-40)});renderSos();toast(`💊 ${m.who} · ${m.name} às ${hm(now2)}${m.every?` · próxima a partir das ${hm(new Date(+now2+m.every*36e5))}`:""}`)}
+  else if(t.dataset.sosundo){const m=sosMeds().find(x=>x.id===t.dataset.sosundo);if(!m||!(m.log||[]).length)return;const L=[...m.log].sort();const x=L.pop();if(!confirm(`Apagar a toma de ${sosWhen(new Date(x))}?`))return;putBill({...m,log:L});renderSos()}
+});
+document.addEventListener("submit",e=>{const f=e.target.closest("[data-sosform]");if(!f)return;e.preventDefault();const id=f.dataset.sosform, old=sosMeds().find(x=>x.id===id), num=v=>{const n=parseFloat(String(v).replace(",","."));return n>0?n:0};
+  const m={...(old||{id:uid(),kind:"sos",log:[]}),who:f.w.value.trim(),name:f.n.value.trim(),dose:f.d.value.trim(),every:num(f.h.value),max:Math.round(num(f.x.value)),kg:num(f.kg.value),notes:f.o.value.trim()};
+  if(!m.who||!m.name)return;putBill(m);sosEdit="";renderSos();toast(`${m.name} (${m.who}) guardado`)});
 /* Plano de um dia: horários e quantidade por toma. Com fases ({days,per,times}), a fase é a do dia;
    uma última fase com 0 dias continua sempre. Sem plano nesse dia (fases acabadas) devolve null. */
 function medPlan(m,ds){if(!Array.isArray(m.phases)||!m.phases.length)return{times:m.times||[],per:+m.per||1};
@@ -4693,7 +4747,7 @@ function renderMeds(){
       <div class="meta">${(()=>{const P=medPlan(m,ymd(now));return m.phases&&m.phases.length?esc([m.dose,P?`Fase ${P.idx+1} de ${P.n}: ${String(P.per).replace(".",",")} às ${P.times.join(", ")}${P.until?" até "+fmtD(P.until):""}`:"fases terminadas"].filter(Boolean).join(" · ")):[m.dose,(m.times||[]).join(", "),st].filter(Boolean).map(esc).join(" · ")})()}${m.stock!=null?` · <span style="${low?"color:var(--bad);font-weight:600":""}">restam ${String(m.stock).replace(".",",")}${dl!=null?` (dá para ${dl} dia${dl===1?"":"s"})`:""}</span>`:""}${low?" · nas Compras":""}${m.notes?"<br>"+esc(m.notes):""}</div>${dl!=null&&medActive(m,d)?`<span class="mstk"><i class="${low?"bad":dl<=14?"warn":"ok"}" style="width:${Math.min(100,Math.round(dl/30*100))}%"></i></span>`:""}</button>
       ${m.box&&medActive(m,d)?`<button type="button" class="bump" data-medbuy="${m.id}" style="margin-left:auto;white-space:nowrap">+ Comprei 1 caixa (${m.box})</button>`:""}
       ${medActive(m,d)||m.start>d?`<button type="button" class="bump" data-medend="${m.id}" style="${m.box?"":"margin-left:auto;"}white-space:nowrap">✓ Já acabei</button>`:m.doneAt?`<button type="button" class="bump" data-medagain="${m.id}" style="margin-left:auto;white-space:nowrap">↩︎ Voltar a tomar</button>`:""}</div>`}).join(""):`<div class="empty">Ainda não há medicamentos${medWho?" para "+esc(medWho):""}.</div>`;
-  safe("Últimos 7 dias",renderMedHist);
+  safe("Últimos 7 dias",renderMedHist);safe("SOS",renderSos);
   document.getElementById("medNew").innerHTML=editMed==="new"?medForm(null):"";
   document.getElementById("addMed").hidden=editMed==="new";
 }
@@ -8396,7 +8450,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v554";
+const APPV="casa-v555";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
