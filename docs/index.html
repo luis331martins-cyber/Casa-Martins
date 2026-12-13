@@ -1353,6 +1353,10 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
 .sospl .spr{display:flex;gap:10px;align-items:center;padding:4px 0;font-size:16px}
 .sospl .spr b{min-width:48px}.sospl .spr.ok{color:var(--muted)}.sospl .spr.ok span{text-decoration:line-through}
 .sospl input[type=checkbox]{width:22px;height:22px;accent-color:var(--good);flex:none}
+.spnext{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(52,199,89,.12);border-radius:12px;padding:10px 12px}
+.spnext.late{background:rgba(255,59,48,.14)}.spnext>div{display:flex;flex-direction:column;min-width:0}
+.spnext small{font-size:13px;font-weight:600;color:var(--muted)}.spnext.late small{color:var(--bad)}.spnext b{font-size:20px}.spnext span{font-size:17px;font-weight:600}
+.spnext .btn{flex:none;padding:10px 16px}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -4675,7 +4679,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
 });
 /* Pedido (13/12): plano de toma — a partir de uma hora, durante X horas, cada medicamento de SOS escolhido no seu intervalo
    (e no máximo por dia); com dois, pode alternar com um desfasamento. kind:"sosplan" {who,from,to,doses:[{m,t}],done:{t|m:true}} */
-let sosPlanNew=false;
+let sosPlanNew=false, sosPlanAll="";
 /* a mesma substância (ex.: Brufen 20 mg e Brufen 40 mg = ibuprofeno) nunca entra duas vezes no plano nem se dá dentro do intervalo */
 const sosSub=m=>{const n=String(m&&m.name||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   return/brufen|ibuprof|nurofen|trifene|norvectan|spidifen|ib-u-ron/.test(n)?"ibuprofeno":/ben-?u-?ron|paracetamol|panadol|tylenol|dafalgan|supofen/.test(n)?"paracetamol":n.split(/\s|\d/)[0]};
@@ -4693,13 +4697,16 @@ function sosPlanBuild(M,from,hours,alt,gap){const end=+from+hours*36e5, D=[];
 function renderSosPlan(){const box=document.getElementById("sosPlan");if(!box)return;const now2=new Date();
   const P=sosPlans().filter(p=>(!medWho||p.who===medWho)&&+new Date(p.to)>+now2-6*36e5);
   const whos=[...new Set(sosMeds().map(m=>m.who))].filter(w=>!medWho||w===medWho);
-  let h=P.map(p=>{const by={};p.doses.forEach(d=>{const k=ymd(new Date(d.t));(by[k]=by[k]||[]).push(d)});const nx=p.doses.find(d=>!(p.done||{})[d.t+"|"+d.m]);
-    return`<div class="sospl"><div class="spt"><b>📋 Plano de toma · ${esc(p.who)}</b><button type="button" class="bump" data-sosplanend="${p.id}">Terminar</button></div>
-      ${(()=>{const M=[...new Set(p.doses.map(d=>d.m))].map(id=>sosMeds().find(x=>x.id===id)).filter(Boolean), g={};M.forEach(m=>(g[sosSub(m)]=g[sosSub(m)]||[]).push(m.name));const dup=Object.entries(g).find(([k,v])=>v.length>1);
-        return dup?`<div style="background:rgba(255,59,48,.12);color:var(--bad);border-radius:10px;padding:8px 10px;font-weight:600;font-size:14px">⚠️ ${esc(dup[1].join(" e "))} são o mesmo medicamento (${dup[0]}). Não se dão os dois. Toca em Terminar e cria outro plano só com um deles.</div>`:""})()}
-      ${nx?(()=>{const m=sosMeds().find(x=>x.id===nx.m), t=new Date(nx.t);return`<div class="meta" style="font-size:15px">Próxima: <b style="color:${t<now2?"var(--bad)":"var(--fg)"}">${sosWhen(t)} · ${esc(m?m.name:"?")} ${esc(m?m.dose:"")}</b></div>`})():`<div class="meta" style="color:var(--good);font-weight:600">✓ Plano cumprido</div>`}
-      ${Object.entries(by).map(([k,L])=>`<div class="spd">${new Date(k+"T00:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"short"})}</div>`+L.map(d=>{const m=sosMeds().find(x=>x.id===d.m), t=new Date(d.t), ok=(p.done||{})[d.t+"|"+d.m], late=!ok&&t<now2;
-        return`<label class="spr${ok?" ok":""}"><input type="checkbox" data-sosplando="${p.id}|${d.t}|${d.m}" ${ok?"checked":""}><b>${hm(t)}</b><span style="color:${late?"var(--bad)":"inherit"}">${esc(m?m.name:"(apagado)")} · ${esc(m?m.dose:"")}${late?" · por dar":""}</span></label>`}).join("")).join("")}</div>`}).join("");
+  let h=P.map(p=>{const by={}, D=p.doses.filter(d=>!(p.done||{})[d.t+"|"+d.m]), nx=D[0], af=D[1], all=sosPlanAll===p.id, M=id=>sosMeds().find(x=>x.id===id);
+    p.doses.forEach(d=>{const k=ymd(new Date(d.t));(by[k]=by[k]||[]).push(d)});
+    const dup=(()=>{const g={};[...new Set(p.doses.map(d=>d.m))].map(M).filter(Boolean).forEach(m=>(g[sosSub(m)]=g[sosSub(m)]||[]).push(m.name));return Object.entries(g).find(([k,v])=>v.length>1)})();
+    const big=nx?(()=>{const m=M(nx.m), t=new Date(nx.t), late=t<now2;return`<div class="spnext${late?" late":""}"><div><small>${late?"⚠️ Por dar desde as "+hm(t):"Próxima · "+sosWhen(t)}</small><b>${esc(m?m.name:"?")}</b><span>${esc(m?m.dose:"")}</span></div><button type="button" class="btn" data-sosplangive="${p.id}|${nx.t}|${nx.m}">✓ Dei</button></div>`})():`<div class="spnext ok"><div><small>Plano</small><b>✓ Cumprido</b></div></div>`;
+    return`<div class="sospl"><div class="spt"><b>📋 ${esc(p.who)}</b><button type="button" class="bump" data-sosplanend="${p.id}">Terminar</button></div>
+      ${dup?`<div style="background:rgba(255,59,48,.12);color:var(--bad);border-radius:10px;padding:8px 10px;font-weight:600;font-size:14px">⚠️ ${esc(dup[1].join(" e "))} são o mesmo medicamento (${dup[0]}). Não se dão os dois. Toca em Terminar e cria outro plano só com um deles.</div>`:""}
+      ${big}${af?(()=>{const m=M(af.m);return`<div class="meta" style="font-size:14px">Depois: ${sosWhen(new Date(af.t))} · ${esc(m?m.name:"?")}</div>`})():""}
+      <button type="button" class="lnk" data-sosplanall="${p.id}" style="align-self:flex-start;font-size:14px">${all?"Esconder as horas ⌃":"Ver todas as horas ⌄"}</button>
+      ${all?Object.entries(by).map(([k,L])=>`<div class="spd">${new Date(k+"T00:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"short"})}</div>`+L.map(d=>{const m=M(d.m), t=new Date(d.t), ok=(p.done||{})[d.t+"|"+d.m], late=!ok&&t<now2;
+        return`<label class="spr${ok?" ok":""}"><input type="checkbox" data-sosplando="${p.id}|${d.t}|${d.m}" ${ok?"checked":""}><b>${hm(t)}</b><span style="color:${late?"var(--bad)":"inherit"}">${esc(m?m.name:"(apagado)")} · ${esc(m?m.dose:"")}${late?" · por dar":""}</span></label>`}).join("")).join(""):""}</div>`}).join("");
   if(sosPlanNew){const w0=medWho||whos[0]||"", M=sosMeds().filter(m=>m.who===w0), dt=new Date(now2-now2.getTimezoneOffset()*6e4).toISOString().slice(0,16);
     h+=`<form class="bill-edit" data-sosplanf="1" autocomplete="off"><b class="wide">📋 Novo plano de toma</b>
       <label class="f wide">Para quem<select name="w">${whos.map(w=>`<option${w===w0?" selected":""}>${esc(w)}</option>`).join("")}</select></label>
@@ -4710,7 +4717,7 @@ function renderSosPlan(){const box=document.getElementById("sosPlan");if(!box)re
       <label class="f wide">O 2.º começa quantas horas depois do 1.º<input name="g" type="number" min="0.5" max="12" step="0.5" inputmode="decimal" value="3"></label>`:""}
       <p class="note wide" style="margin:0">Cada medicamento segue o seu intervalo e o máximo por dia que escreveste. Se já deste algum, a 1.ª toma desse só aparece quando passar o intervalo.</p>
       <button class="btn" type="submit">Criar plano</button><button class="btn ghost" type="button" data-sosplanx="1">Cancelar</button></form>`}
-  else if(whos.length)h+=`<button class="btn ghost" type="button" data-sosplannew="1">📋 Criar plano de toma</button>`;
+  else if(whos.length&&whos.some(w=>!P.some(p=>p.who===w)))h+=`<button class="btn ghost" type="button" data-sosplannew="1">📋 Criar plano de toma</button>`;
   box.innerHTML=h}
 document.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-sosplanf] [name=w]")){medWhoPlan=t.value;const f=t.closest("form"), M=sosMeds().filter(m=>m.who===t.value);
     const box=f.querySelector(".f.wide div");if(box)box.innerHTML=M.map(m=>`<label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--fg)"><input type="checkbox" name="m" value="${m.id}"> ${esc(m.name)} · ${esc(m.dose)}</label>`).join("")}
@@ -4721,6 +4728,9 @@ document.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-sosp
 let medWhoPlan="";
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
   if(t.dataset.sosplannew){sosPlanNew=true;renderSosPlan()}
+  else if(t.dataset.sosplanall){sosPlanAll=sosPlanAll===t.dataset.sosplanall?"":t.dataset.sosplanall;renderSosPlan()}
+  else if(t.dataset.sosplangive){const [pid,ts,mid]=t.dataset.sosplangive.split("|"), p=sosPlans().find(x=>x.id===pid), m=sosMeds().find(x=>x.id===mid);if(!p)return;const at=new Date().toISOString();
+    if(m)putBill({...m,log:[...(m.log||[]),at].slice(-40)});putBill(sosPlanMark(p,{t:ts,m:mid},at));renderSos();toast(`✓ ${m?m.name:""} às ${hm(new Date(at))}`)}
   else if(t.dataset.sosplanx){sosPlanNew=false;renderSosPlan()}
   else if(t.dataset.sosplanend){const p=sosPlans().find(x=>x.id===t.dataset.sosplanend);if(p&&confirm(`Terminar o plano de toma (${p.who})?`)){delBill(p.id);renderSosPlan();toast("Plano terminado")}}});
 document.addEventListener("submit",e=>{const f=e.target.closest("[data-sosplanf]");if(!f)return;e.preventDefault();
@@ -8519,7 +8529,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v557";
+const APPV="casa-v558";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
