@@ -992,7 +992,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .hfab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:6;width:60px;height:60px;border-radius:50%;border:0;background:linear-gradient(160deg,#34c759,#0a84ff);color:#fff;font-size:34px;font-weight:300;line-height:1;box-shadow:0 6px 18px rgba(10,132,255,.35);display:grid;place-items:center;padding:0 0 3px}
 #tab-inicio[hidden] .hfab,body:has(#tab-inicio[hidden]) .hfab{display:none}
 .hfsheet .grabbar{width:38px;height:5px;border-radius:3px;background:var(--fill);align-self:center;margin:-6px 0 2px}
-.hfgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hfa{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;border-radius:16px;padding:12px;background:color-mix(in srgb,var(--c) 13%,var(--surface));color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.hfgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hfgrid>[data-qk="comprei"]{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.hfgrid>[data-qk="comprei"]>i{grid-row:1/3}.hfa{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;border-radius:16px;padding:12px;background:color-mix(in srgb,var(--c) 13%,var(--surface));color:var(--fg);font:inherit;text-align:left;cursor:pointer}
 .hfa i{font-style:normal;font-size:24px;width:40px;height:40px;border-radius:12px;background:var(--c);display:grid;place-items:center;margin-bottom:4px}.hfa b{font-size:15px}.hfa small{font-size:12.5px;color:var(--muted)}
 .hfgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.hfgrid.three .hfa{align-items:center;text-align:center;padding:12px 6px}.hfgrid.three .hfa i{margin:0 0 4px}.hfgrid.three .hfa b{font-size:13.5px}
 .hfbuy{display:flex;flex-direction:column;gap:8px}.hfbuy input:not([type=hidden]){font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:0;background:var(--fill);color:var(--fg);min-width:0}.hfbuy .hfv{font-size:24px;font-weight:700}
@@ -5555,7 +5555,7 @@ function hfGiftSave(g,v,what){if(!g)return"";const [t,id]=[g.slice(0,1),g.slice(
 function hfPrendas(){let g=bills.find(x=>isBud(x)&&/prenda|presente/i.test(x.name||""));if(!g){g={id:"bud-prendas",name:"Prendas",amount:0,day:0,kind:"budget",spent:{}};putBill(g)}return g}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bdbuy]");if(!b)return;hfPreset={step:"card",gift:"b:"+b.dataset.bdbuy};document.getElementById("hFab").click()});
 document.getElementById("hFab").addEventListener("click",()=>{const o=document.createElement("div");o.className="rdovl";
-  const act=[["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"]];
+  const act=[["comprei","🧺","Comprei para casa","Iogurtes, leite, fruta… soma em casa","#30b0c7"],["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"]];
   const step=[["card","💳","Compra no cartão","Débito ou crédito","#5856d6"],["casa","🛍️","Compras","Para a casa, com garantia","#a2845e"]];
   const home=()=>`<div class="rdh" style="margin:0">O que queres fazer?</div>
     <div class="hfgrid">${act.map(([k,e,t,d,c])=>`<button type="button" class="hfa" data-qk="${k}" style="--c:${c}"><i>${e}</i><b>${t}</b><small>${d}</small></button>`).join("")}${step.map(([k,e,t,d,c])=>`<button type="button" class="hfa" data-hfstep="${k}" style="--c:${c}"><i>${e}</i><b>${t}</b><small>${d}</small></button>`).join("")}</div>
@@ -5608,7 +5608,8 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
     else{const na={...a,bal:Math.round(((+a.bal||0)-v)*100)/100,at:Date.now(),mv:[...(a.mv||[]),{v:-v,d,...(nm?{n:nm}:{})}].slice(-60)};putBill(na);toast(`🏦 ${bankLabel(a.name)}: −${eur(v)}${nm?" · "+nm:""} · saldo ${eur(na.bal)}`)}});
   document.body.appendChild(o);draw(hfPreset&&hfPreset.step||"");hfPreset=null});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-qk]");if(!t)return;const k=t.dataset.qk;
-  if(k==="baixa"){show("despensa");setTimeout(()=>{const b=document.getElementById("useBox");if(b&&b.hidden)document.getElementById("useOpen").click()},80)}
+  if(k==="comprei"){show("lista");setTimeout(()=>{pickReg=true;regAdd=true;const b=document.getElementById("pickBox");b.hidden=false;pickSel={};pickQ="";pickCat="";pickRender();b.scrollIntoView({block:"start",behavior:"smooth"})},80)}
+  else if(k==="baixa"){show("despensa");setTimeout(()=>{const b=document.getElementById("useBox");if(b&&b.hidden)document.getElementById("useOpen").click()},80)}
   else if(k==="lista"){show("lista");setTimeout(()=>{if(document.getElementById("sJoin").hidden)document.getElementById("sJoinBtn").click()},80)}
   else if(k==="cartao"){show("cartoes");const C=cards();if(C.length===1){cardBuy=C[0].id;renderCards();setTimeout(()=>{const i=document.querySelector(`[data-cardbuy="${cardBuy}"]`);if(i){i.scrollIntoView({block:"center",behavior:"smooth"});i.v.focus()}},80)}}
   else if(k==="contas")show("despesas");
@@ -8326,7 +8327,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v533";
+const APPV="casa-v534";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
