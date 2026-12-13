@@ -1358,7 +1358,8 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
 .spnext small{font-size:13px;font-weight:600;color:var(--muted)}.spnext.late small{color:var(--bad)}.spnext b{font-size:20px}.spnext span{font-size:17px;font-weight:600}
 .spnext .btn{flex:none;padding:10px 16px}
 header.hdr .wxchip{grid-column:1;grid-row:1;justify-self:start;z-index:1;display:flex;align-items:center;gap:4px;height:40px;padding:0 12px;border:0;border-radius:12px;background:var(--surface);color:var(--fg);font:inherit;font-size:17px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-header.hdr .wxchip b{font-weight:700}header.hdr .wxchip span{font-size:20px}
+header.hdr .wxchip b{font-weight:700;line-height:1.1}header.hdr #wxI{font-size:20px}header.hdr .wxchip{max-width:150px;text-align:left}
+header.hdr .wxtx{display:flex;flex-direction:column;min-width:0}header.hdr .wxtx small{font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}header.hdr .wxtx small:empty{display:none}
 .wxd{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;font-size:16px}.wxd small{color:var(--muted)}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
@@ -1413,7 +1414,7 @@ header.hdr .wxchip b{font-weight:700}header.hdr .wxchip span{font-size:20px}
   <section id="tab-inicio" class="group" style="gap:22px">
     <header class="top hdr">
       <p id="today"></p>
-      <button type="button" class="wxchip" id="wx" aria-label="Tempo"><span id="wxI">📍</span><b id="wxT">Tempo</b></button>
+      <button type="button" class="wxchip" id="wx" aria-label="Tempo"><span id="wxI">📍</span><span class="wxtx"><b id="wxT">Tempo</b><small id="wxL"></small></span></button>
       <div class="hicons"><button class="calfab" type="button" data-go="calendario" aria-label="Calendário"><span class="cal-wd" id="icoWd"></span><span class="cal-d" id="icoD"></span><span class="nbadge" id="calBadge" hidden></span></button>
 <button class="chatfab" type="button" id="chatFab" data-go="chat" aria-label="Mensagens" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6c5 0 9 3.3 9 7.5s-4 7.5-9 7.5c-1 0-2-.1-2.9-.4-1.3 1-3 1.7-4.9 1.9.8-.8 1.4-1.8 1.6-2.9C3.9 15.8 3 13.6 3 11.1c0-4.2 4-7.5 9-7.5z"/></svg><b id="chatBadge" hidden></b></button><button class="aifab aib" type="button" aria-label="Perguntar à IA">✨</button><button class="aifab srfab" type="button" aria-label="Procurar na app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button class="gear iosgear" type="button" id="gear" data-go="definicoes" aria-label="Definições" hidden><img src="icons/3d/gear.webp" alt="" draggable="false"><svg class="sfg" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12.00 4.60 L13.50 2.52 L14.97 2.87 L15.36 5.41 L16.35 6.01 L18.79 5.21 L19.77 6.36 L18.59 8.64 L19.04 9.71 L21.48 10.50 L21.60 12.00 L19.31 13.16 L19.04 14.29 L20.55 16.36 L19.77 17.64 L17.23 17.23 L16.35 17.99 L16.36 20.55 L14.97 21.13 L13.16 19.31 L12.00 19.40 L10.50 21.48 L9.03 21.13 L8.64 18.59 L7.65 17.99 L5.21 18.79 L4.23 17.64 L5.41 15.36 L4.96 14.29 L2.52 13.50 L2.40 12.00 L4.69 10.84 L4.96 9.71 L3.45 7.64 L4.23 6.36 L6.77 6.77 L7.65 6.01 L7.64 3.45 L9.03 2.87 L10.84 4.69Z M12 8.2a3.8 3.8 0 1 0 0 7.6a3.8 3.8 0 1 0 0-7.6Z"/></svg></button></div>
       <h1 id="hello">A nossa casa</h1>
@@ -3001,8 +3002,12 @@ let wxData=null;
 function wxGet(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
 function wxSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function wxShow(){const d=wxData, i=document.getElementById("wxI"), t=document.getElementById("wxT");if(!i||!t)return;
+  const l=document.getElementById("wxL"), loc=wxGet("casa-wx-loc");if(l)l.textContent=loc&&loc.name||"";
   if(!d){i.textContent="📍";t.textContent="Tempo";return}i.textContent=WXI(d.current.weather_code);t.textContent=Math.round(d.current.temperature_2m)+"°"}
-async function wxLoad(force){const loc=wxGet("casa-wx-loc");if(!loc)return wxShow();const c=wxGet("casa-wx");
+/* nome do sítio (freguesia/cidade) pela localização — BigDataCloud, feito para usar no telemóvel, sem chave */
+async function wxName(loc){try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${loc.lat}&longitude=${loc.lon}&localityLanguage=pt`);if(!r.ok)return;
+  const j=await r.json(), n=j.city||j.locality||j.principalSubdivision||"";if(n){wxSet("casa-wx-loc",{...loc,name:n});wxShow()}}catch(e){}}
+async function wxLoad(force){const loc=wxGet("casa-wx-loc");if(!loc)return wxShow();if(!loc.name)wxName(loc);const c=wxGet("casa-wx");
   if(c&&!force&&Date.now()-c.at<20*6e4&&c.lat===loc.lat&&c.lon===loc.lon){wxData=c.d;return wxShow()}
   try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`);
     if(!r.ok)throw 0;wxData=await r.json();wxSet("casa-wx",{at:Date.now(),lat:loc.lat,lon:loc.lon,d:wxData})}catch(e){if(c)wxData=c.d}
@@ -3012,7 +3017,7 @@ function wxLocate(){if(!navigator.geolocation){toast("Este telemóvel não dá a
     e=>toast(e&&e.code===1?"Sem autorização para a localização. Ativa em Definições → Privacidade → Localização.":"Não foi possível saber a localização"),{enableHighAccuracy:false,timeout:15000,maximumAge:30*6e4})}
 document.getElementById("wx").addEventListener("click",()=>{if(!wxGet("casa-wx-loc")||!wxData)return wxLocate();const d=wxData, D=d.daily, N=["Hoje","Amanhã","Depois"];
   const o=document.createElement("div");o.className="rdovl";
-  o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">${WXI(d.current.weather_code)} ${Math.round(d.current.temperature_2m)}° · ${WXN(d.current.weather_code)}</div><div class="rdm">Sensação de ${Math.round(d.current.apparent_temperature)}°</div>
+  o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">${WXI(d.current.weather_code)} ${Math.round(d.current.temperature_2m)}° · ${WXN(d.current.weather_code)}</div><div class="rdm">${(()=>{const l=wxGet("casa-wx-loc");return l&&l.name?"📍 "+esc(l.name)+" · ":""})()}Sensação de ${Math.round(d.current.apparent_temperature)}°</div>
     <div class="wxd">${D.time.map((t,i)=>`<span>${WXI(D.weather_code[i])}</span><span>${i<2?N[i]:(w=>w[0].toUpperCase()+w.slice(1))(new Date(t+"T12:00").toLocaleDateString("pt-PT",{weekday:"long"}))}${D.precipitation_probability_max[i]!=null?` <small>· chuva ${D.precipitation_probability_max[i]}%</small>`:""}</span><b>${Math.round(D.temperature_2m_max[i])}° <small>${Math.round(D.temperature_2m_min[i])}°</small></b>`).join("")}</div>
     <button type="button" class="btn ghost" data-wxloc="1">📍 Atualizar a localização</button><button type="button" class="btn ghost" data-rdx="1">Fechar</button></div>`;
   o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-rdx]"))return o.remove();if(e.target.closest("[data-wxloc]")){o.remove();wxLocate()}});document.body.appendChild(o)});
@@ -8563,7 +8568,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v563";
+const APPV="casa-v564";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
