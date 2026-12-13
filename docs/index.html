@@ -5207,8 +5207,8 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-cardspadd]
    as da Casa pagas com este cartão entram sozinhas. Não mexe no "usado" (o banco já as conta); só mostra o que se paga por mês e o que falta. */
 let cardFrOpen="", cardFrEdit="", cardFrSync="";
 /* dia do mês em que a prestação conta como paga: o do débito da fatura (c.ddb) se houver, senão o do fecho (c.cd) */
-/* CGD (prestações à parte): a prestação conta no fecho do extrato */
-const frDay=c=>c?(c.frNoUse&&+c.cd?+c.cd:(+c.ddb||+c.cd||0)):0;
+/* a prestação conta no fecho do extrato (CGD e ActivoBank); só sem dia de fecho é que vale o dia do débito */
+const frDay=c=>c?(+c.cd||+c.ddb||0):0;
 function frState(cnt,first,pay,cd,pt,at){const t=at||new Date(), cur=Math.max(mIdx(ymOf(t))-mIdx(first)+(cd&&t.getDate()<cdDay(cd,t.getFullYear(),t.getMonth()+1)?0:1),pt?mIdx(pt)-mIdx(first)+1:0), paid=Math.max(0,Math.min(cnt,cur)), left=cnt-paid, lm=mIdx(first)+cnt-1;
   return{n:cnt,pay,paid,left,leftAmt:Math.round(left*pay*100)/100,done:!left,last:`${Math.floor(lm/12)}-${String(lm%12+1).padStart(2,"0")}`}}
 function cardFrs(c){return[...(c.frs||[]).map(x=>({...x,own:1,cap:x.fv?(+x.fv)/(+x.cnt):+x.pay,st:frState(+x.cnt,x.first,+x.pay,frDay(c),x.pt),jur:x.fv?Math.round((x.cnt*x.pay-x.fv)*100)/100:null})),
@@ -8382,7 +8382,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v544";
+const APPV="casa-v545";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
