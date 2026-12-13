@@ -5092,6 +5092,13 @@ function cardPending(c){const t=new Date(), mk=ymOf(t), last=new Date(t.getFullY
 const pendRow=x=>`<div class="row" style="padding:4px 0;color:var(--muted);border-top:1px dashed var(--sep,rgba(0,0,0,.12));font-size:14px"><span>${dShort(x.d)} · 🔁 ${esc(x.n)} <small>(previsto${x.next?" · extrato seguinte":""})</small></span><span>${eur(x.v)}</span></div>`;
 let cardPrev="";
 /* Pedido (13/12): ver o extrato que já fechou, com as prestações desse mês (≈ o que o banco debita) */
+/* Pedido (13/12): o que fica por pagar de um extrato passa para o seguinte (como no banco).
+   stA[sk] = valor que o banco pediu nesse extrato (escrito à mão); sem ele, calcula-se */
+const stL=(c,sk)=>(c.buys||[]).filter(x=>stmtK(c,x.d)===sk);
+const stBuy=(c,sk)=>stL(c,sk).filter(x=>x.v>0&&!x.adj&&!x.frid&&!x.frb).reduce((t,x)=>t+x.v,0);
+const stPay=(c,sk)=>stL(c,sk).filter(x=>x.v<0&&!x.frid&&!x.frx).reduce((t,x)=>t-x.v,0);
+function stDue(c,sk,d=3){const a=c.stA&&c.stA[sk];if(a!=null)return +a;return Math.max(0,Math.round((stCarry(c,sk,d)+stBuy(c,sk)+(isCredit(c)?frMonth(c,sk):0))*100)/100)}
+function stCarry(c,sk,d=3){if(d<=0)return 0;const pk=skPrev(sk);if(!(c.stA&&c.stA[pk]!=null)&&!(c.buys||[]).some(x=>stmtK(c,x.d)<=pk))return-stPay(c,sk);return Math.round((stDue(c,pk,d-1)-stPay(c,sk))*100)/100}
 const frMonth=(c,sk)=>(c.frs||[]).reduce((t,x)=>{const i=mIdx(sk)-mIdx(x.first);return t+(i>=0&&i<+x.cnt?+x.pay:0)},0);
 function cardBuys(c){const prev=c.cd&&cardPrev===c.id, mk=c.cd?(prev?skPrev(stmtK(c)):stmtK(c)):cardK(), L=c.cd?(c.buys||[]).filter(x=>stmtK(c,x.d)===mk).sort((a,b)=>b.d.localeCompare(a.d)||(b.id>a.id?1:-1)):buysOf(c,mk), tot=L.filter(x=>x.v>0&&!x.adj&&!x.frid&&!x.frb).reduce((t,x)=>t+x.v,0);
   const places=[...new Set(buysOf(c).filter(x=>x.v>0&&x.n&&!x.auto&&!/^🏠/.test(x.n)).map(x=>x.n))].slice(0,8);
@@ -5114,7 +5121,8 @@ function cardBuys(c){const prev=c.cd&&cardPrev===c.id, mk=c.cd?(prev?skPrev(stmt
   const rows=L.slice(0,cardAll===c.id?99:4).map(x=>`<button type="button" class="row" data-delbuy="${c.id}|${x.id}" style="background:transparent;padding:4px 0;color:var(--fg);font:inherit;text-align:left;border-top:1px solid var(--sep,rgba(0,0,0,.08))"><span>${fmtD(x.d).replace(/ \d{4}$/,"")} · ${x.auto?"🔁 ":""}${esc(x.n||(x.v<0?"Pagamento":"Compra"))}${x.w?` <span style="color:var(--muted)">· ${esc(x.w)}</span>`:""}</span><span style="font-weight:600;${x.v<0?"color:var(--good)":""}">${x.v<0?"−":""}${eur(Math.abs(x.v))}</span></button>`).join("");
   const nav=c.cd?`<div class="qchips" style="margin-top:6px"><button type="button" class="qchip${prev?"":" on"}" data-cardprev="">Extrato atual</button><button type="button" class="qchip${prev?" on":""}" data-cardprev="${c.id}">‹ Extrato que fechou a ${stmtLabel(c,skPrev(stmtK(c)))}</button></div>`:"";
   const pays=L.filter(x=>x.v<0&&!x.frid&&!x.frx).reduce((t,x)=>t-x.v,0), frm=isCredit(c)?frMonth(c,mk):0;
-  const sum=c.cd?`<div class="stsum"><div><span>Compras</span><b>${eur(tot)}</b></div>${frm?`<div><span>Prestações do mês</span><b>${eur(frm)}</b></div>`:""}${pays?`<div><span>Pagamentos</span><b style="color:var(--good)">−${eur(pays)}</b></div>`:""}<div class="tot"><span>${prev?"≈ A debitar":"≈ Vai debitar"}</span><b>${eur(tot+frm)}</b></div><small>Sem juros nem saldo anterior. Compara com o “valor a debitar” do extrato.</small></div>`:"";
+  const pk=skPrev(mk), pdue=c.cd?stDue(c,pk):0, calc=c.cd?Math.max(0,Math.round((pdue-pays+tot+frm)*100)/100):0, bank=c.stA&&c.stA[mk]!=null?+c.stA[mk]:null;
+  const sum=c.cd?`<div class="stsum"><div><span>Extrato anterior (${stmtLabel(c,pk)})${c.stA&&c.stA[pk]!=null?"":" ≈"}</span><b>${eur(pdue)}</b></div>${pays?`<div><span>Pagamentos</span><b style="color:var(--good)">−${eur(pays)}</b></div>`:""}${pdue-pays>0.004?`<div><span>Ficou por pagar</span><b>${eur(pdue-pays)}</b></div>`:""}<div><span>Compras</span><b>${eur(tot)}</b></div>${frm?`<div><span>Prestações do mês</span><b>${eur(frm)}</b></div>`:""}<div class="tot"><span>${prev?"≈ A pagar":"≈ Vai pagar"}</span><b>${eur(calc)}</b></div>${bank!=null?`<div class="tot"><span>🏦 O banco pediu</span><b>${eur(bank)}</b></div>${Math.abs(bank-calc)>0.004?`<small>Diferença ${bank>calc?"+":"−"}${eur(Math.abs(bank-calc))} (juros, impostos ou compras que faltam). O próximo extrato parte deste valor.</small>`:""}`:`<small>Sem juros nem impostos.</small>`}${prev?`<button type="button" class="back" data-sta="${c.id}|${mk}" style="align-self:flex-start;font-size:14px">🏦 ${bank!=null?"Mudar":"Escrever"} o valor que o banco pede</button>`:""}</div>`:"";
   return`${nav}<div class="row" style="font-weight:600;margin-top:4px"><span>${c.cd?`Extrato que ${prev?"fechou":"fecha"} a ${stmtLabel(c,mk)}`:`Compras em ${kName(mk)}`}</span><span>${eur(tot)}</span></div>${sum}${prev?"":cardPending(c).map(pendRow).join("")}${rows}
     ${L.length>4&&cardAll!==c.id?`<button type="button" class="back" data-cardall="${c.id}" style="align-self:flex-start">Ver as ${L.length} ›</button>`:""}${form}`}
 let cardAll="";
@@ -5367,6 +5375,10 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,[data-goc
   else if(t.dataset.gocontas){show("despesas")}
   else if(t.dataset.cardbuyopen){cardBuy=t.dataset.cardbuyopen;renderCards();const i=document.querySelector(`[data-cardbuy="${cardBuy}"] [name=v]`);if(i)i.focus()}
   else if(t.dataset.cardbuycancel){cardBuy="";renderCards()}
+  else if(t.dataset.sta){const [cid,sk]=t.dataset.sta.split("|"), c=cards().find(x=>x.id===cid);if(!c)return;const o=c.stA&&c.stA[sk];
+    const v=prompt(`Valor a pagar do extrato de ${stmtLabel(c,sk)} (o “Montante a pagar” do banco) — vazio para apagar`,o!=null?String(o).replace(".",","):"");if(v===null)return;
+    const n=parseFloat(String(v).replace(/[^\d,.-]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",","."));const A={...(c.stA||{})};if(n>=0&&!isNaN(n)&&String(v).trim())A[sk]=Math.round(n*100)/100;else delete A[sk];
+    putBill({...c,stA:A});renderCards();toast(A[sk]!=null?`Extrato de ${stmtLabel(c,sk)}: ${eur(A[sk])}`:"Apagado")}
   else if(t.dataset.cardprev!==undefined){cardPrev=t.dataset.cardprev;cardAll="";renderCards()}
   else if(t.dataset.cardall){cardAll=t.dataset.cardall;renderCards()}
   else if(t.dataset.buyplace){const f=t.closest("form");if(f){f.n.value=t.dataset.buyplace.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,"");f.querySelectorAll("[data-buyplace]").forEach(b=>b.classList.toggle("on",b===t))}}
@@ -8344,7 +8356,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v538";
+const APPV="casa-v539";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
