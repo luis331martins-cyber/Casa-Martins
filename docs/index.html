@@ -4686,7 +4686,9 @@ const sosSub=m=>{const n=String(m&&m.name||"").toLowerCase().normalize("NFD").re
 const sosPlans=()=>bills.filter(b=>b.kind==="sosplan");
 /* dada mais tarde do que o previsto: as tomas seguintes desse medicamento passam para depois do intervalo */
 function sosPlanMark(p,d,at){const k=d.t+"|"+d.m, m=sosMeds().find(x=>x.id===d.m), late=+new Date(at)-+new Date(d.t), ev=((m&&+m.every)||0)*36e5;
-  let doses=p.doses;if(late>60e3&&ev){let prev=+new Date(at);doses=p.doses.map(x=>{if(x.m!==d.m||x.t<=d.t||(p.done||{})[x.t+"|"+x.m])return x;const nt=Math.max(+new Date(x.t),prev+ev);prev=nt;return{...x,t:new Date(nt).toISOString()}}).sort((a,b)=>a.t.localeCompare(b.t))}
+  let doses=p.doses;
+  if(p.step&&late>60e3){let prev=+new Date(at);doses=p.doses.map(x=>{if(x.t<=d.t||(p.done||{})[x.t+"|"+x.m])return x;const nt=Math.max(+new Date(x.t),prev+p.step*36e5);prev=nt;return{...x,t:new Date(nt).toISOString()}}).sort((a,b)=>a.t.localeCompare(b.t))}
+  else if(late>60e3&&ev){let prev=+new Date(at);doses=p.doses.map(x=>{if(x.m!==d.m||x.t<=d.t||(p.done||{})[x.t+"|"+x.m])return x;const nt=Math.max(+new Date(x.t),prev+ev);prev=nt;return{...x,t:new Date(nt).toISOString()}}).sort((a,b)=>a.t.localeCompare(b.t))}
   return{...p,doses,done:{...(p.done||{}),[k]:at}}}
 function sosPlanBuild(M,from,hours,alt,gap){const end=+from+hours*36e5, D=[];
   M.forEach((m,i)=>{const ev=(+m.every||6)*36e5;let t=+from+(alt&&i>0?gap*36e5:0);const per={};
@@ -4713,9 +4715,10 @@ function renderSosPlan(){const box=document.getElementById("sosPlan");if(!box)re
       <div class="f wide">Medicamentos<div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;text-transform:none;letter-spacing:0;font-weight:500">${M.map(m=>`<label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--fg)"><input type="checkbox" name="m" value="${m.id}"> ${esc(m.name)} · ${esc(m.dose)}${m.every?` · ${String(m.every).replace(".",",")} em ${String(m.every).replace(".",",")} h`:""}</label>`).join("")}</div></div>
       <label class="f">Começar<input type="datetime-local" name="s" value="${dt}"></label>
       <label class="f">Durante<select name="h">${[[12,"12 horas"],[24,"1 dia"],[48,"2 dias"],[72,"3 dias"],[120,"5 dias"]].map(([v,l])=>`<option value="${v}"${v===48?" selected":""}>${l}</option>`).join("")}</select></label>
-      ${M.length>1?`<label class="tick wide"><input type="checkbox" class="switch" name="alt"> Alternar os dois (só se o pediatra indicou)</label>
-      <label class="f wide">O 2.º começa quantas horas depois do 1.º<input name="g" type="number" min="0.5" max="24" step="0.5" inputmode="decimal" value="${(Math.max(0,...M.map(m=>+m.every||0))/2)||3}"></label>`:""}
-      <p class="note wide" style="margin:0">Cada medicamento segue o seu intervalo e o máximo por dia que escreveste. Se já deste algum, a 1.ª toma desse só aparece quando passar o intervalo.</p>
+      ${M.length>1?`<label class="tick wide"><input type="checkbox" class="switch" name="alt" checked> Intercalar (um, depois o outro, sempre à vez)</label>
+      <label class="f alt">Uma toma a cada<select name="g">${[3,4,6,8,12].map(v=>`<option value="${v}"${v===6?" selected":""}>${v} horas</option>`).join("")}</select></label>
+      <label class="f alt">Começa com<select name="first">${M.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select></label>`:""}
+      <p class="note wide" style="margin:0">Intercalado com 6 horas: ${M.length>1?`${esc(M[0].name)} → 6 h depois ${esc(M[1].name)} → 6 h depois ${esc(M[0].name)}… (cada um fica de 12 em 12 h).`:"um, depois o outro, à vez."} Sem intercalar, cada medicamento segue o seu intervalo.</p>
       <button class="btn" type="submit">Criar plano</button><button class="btn ghost" type="button" data-sosplanx="1">Cancelar</button></form>`}
   else if(whos.length&&whos.some(w=>!P.some(p=>p.who===w)))h+=`<button class="btn ghost" type="button" data-sosplannew="1">📋 Criar plano de toma</button>`;
   box.innerHTML=h}
@@ -4737,9 +4740,12 @@ document.addEventListener("submit",e=>{const f=e.target.closest("[data-sosplanf]
   const ids=[...f.querySelectorAll("[name=m]:checked")].map(x=>x.value), M=ids.map(id=>sosMeds().find(m=>m.id===id)).filter(Boolean);if(!M.length){toast("Escolhe pelo menos um medicamento");return}
   {const seen={};for(const m of M){const k=sosSub(m);if(seen[k]){alert(`${seen[k].name} e ${m.name} são o mesmo medicamento (${k}). Escolhe só um deles para o plano.`);return}seen[k]=m}}
   const from=f.s.value?new Date(f.s.value):new Date(), hrs=+f.h.value||48, alt=!!(f.alt&&f.alt.checked), gap=f.g?parseFloat(String(f.g.value).replace(",","."))||3:3;
-  const doses=sosPlanBuild(M,from,hrs,alt,gap);if(!doses.length){toast("Nenhuma toma nesse período");return}
+  let doses;if(alt&&M.length===2){const a=M.find(m=>m.id===(f.first&&f.first.value))||M[0], b=M.find(m=>m!==a), st=gap*36e5;doses=[];
+    for(let t=+from,i=0;t<+from+hrs*36e5;t+=st,i++)doses.push({m:(i%2?b:a).id,t:new Date(t).toISOString()})}
+  else if(alt&&M.length>2){toast("Para intercalar, escolhe só dois");return}
+  else doses=sosPlanBuild(M,from,hrs,false,0);if(!doses.length){toast("Nenhuma toma nesse período");return}
   sosPlans().filter(p=>p.who===f.w.value).forEach(p=>delBill(p.id));
-  putBill({id:uid(),kind:"sosplan",who:f.w.value,from:from.toISOString(),to:new Date(+from+hrs*36e5).toISOString(),doses,done:{}});sosPlanNew=false;renderSos();toast(`Plano criado: ${doses.length} tomas`)});
+  putBill({id:uid(),kind:"sosplan",who:f.w.value,from:from.toISOString(),to:new Date(+from+hrs*36e5).toISOString(),doses,done:{},...(alt&&M.length===2?{step:gap}:{})});sosPlanNew=false;renderSos();toast(`Plano criado: ${doses.length} tomas`)});
 document.addEventListener("submit",e=>{const f=e.target.closest("[data-sosform]");if(!f)return;e.preventDefault();const id=f.dataset.sosform, old=sosMeds().find(x=>x.id===id), num=v=>{const n=parseFloat(String(v).replace(",","."));return n>0?n:0};
   const m={...(old||{id:uid(),kind:"sos",log:[]}),who:f.w.value.trim(),name:f.n.value.trim(),dose:f.d.value.trim(),every:num(f.h.value),max:Math.round(num(f.x.value)),kg:num(f.kg.value),notes:f.o.value.trim()};
   if(!m.who||!m.name)return;putBill(m);sosEdit="";renderSos();toast(`${m.name} (${m.who}) guardado`)});
@@ -8529,7 +8535,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v559";
+const APPV="casa-v560";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
