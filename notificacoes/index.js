@@ -7,7 +7,7 @@
    - Mensagens do chat da casa (avisa os outros telemóveis, não quem escreveu).
    O que já foi enviado fica em households/{código}/sent/estado (só o servidor lá chega). */
 const {initializeApp, cert} = require("firebase-admin/app");
-const {getFirestore} = require("firebase-admin/firestore");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const {getMessaging} = require("firebase-admin/messaging");
 
 const TZ = "Europe/Lisbon";
@@ -58,6 +58,9 @@ const baseAmt = (b, k) => {
 const monthAmt = (b, k) => b.amounts && b.amounts[k] != null ? +b.amounts[k] :
   typeof (b.paid && b.paid[k]) === "number" ? b.paid[k] : baseAmt(b, k);
 const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+
+const lisDate = (iso) => new Date(iso).toLocaleDateString("sv-SE", {timeZone: TZ});
+const lisHM = (iso) => new Date(iso).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit", timeZone: TZ});
 
 /* ---------- envio ---------- */
 /* Envia para todos os telemóveis da casa (menos "except", se indicado) e apaga tokens que já não valem. */
@@ -426,7 +429,7 @@ async function house(code, now) {
   };
   /* Medicamentos: à hora de cada toma (até 45 min depois, por causa dos atrasos do GitHub), se ainda não foi marcada */
   const medSnap = await db.collection(`households/${code}/bills`).where("kind", "==", "med").get();
-  const medsSent = new Set((st.meds || []).filter((k) => k.split("|")[1] === now.date));
+  const medsSent = new Set((st.meds || []).filter((k) => k.split("|")[1] >= addDays(now.date, -1)));
   for (const d of medSnap.docs) {
     const m = d.data();
     if ((m.start && m.start > now.date) || (m.end && m.end < now.date)) continue;
@@ -442,7 +445,7 @@ async function house(code, now) {
       /* 1.º aviso à hora (até 45 min depois); 2.º "Já tomou?" cerca de 1 hora depois, se ainda não foi marcada */
       if (late >= 0 && late <= 45 && !medsSent.has(key)) {
         medsSent.add(key);
-        jobs.push(() => send(code, {title: `💊 ${m.who ? m.who + ": " : ""}${m.name}`,
+        jobs.push(async () => (await fresco(ref, key)) || send(code, {title: `💊 ${m.who ? m.who + ": " : ""}${m.name}`,
           body: `Toma das ${t}${qt}${m.notes ? " · " + m.notes : ""}`, go: "medicamentos", tag: "med-" + key, k: key}));
       } else if (late >= 60 && late <= 120 && !medsSent.has(key + "|2")) {
         medsSent.add(key + "|2");
@@ -463,10 +466,10 @@ async function house(code, now) {
       const late = Math.round((Date.now() - Date.parse(x.t)) / 60000);
       if (!(late >= 0 && late <= 120)) continue;
       const m = sosM.get(x.m) || {}, hm = new Date(x.t).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon"});
-      const key = `${d.id}|${now.date}|${x.t}|${x.m}`;
+      const key = `${d.id}|${lisDate(x.t)}|${x.t}|${x.m}`;
       if (late <= 45 && !medsSent.has(key)) {
         medsSent.add(key);
-        jobs.push(() => send(code, {title: `💊 ${p.who ? p.who + ": " : ""}${m.name || "Medicamento"}`,
+        jobs.push(async () => (await fresco(ref, key)) || send(code, {title: `💊 ${p.who ? p.who + ": " : ""}${m.name || "Medicamento"}`,
           body: `Toma das ${hm}${m.dose ? " · " + m.dose : ""}. Toca em ✓ Dei na app quando deres.`, go: "medicamentos", tag: "sos-" + key, k: key}));
       } else if (late >= 60 && !medsSent.has(key + "|2")) {
         medsSent.add(key + "|2");
@@ -578,12 +581,59 @@ async function house(code, now) {
     jobs.push(() => morning(code, now));
   }
 
+  ((await ref.get()).get("meds") || []).forEach((k) => { if (k.split("|")[1] >= addDays(now.date, -1)) medsSent.add(k); });
   await ref.set({resumo, vistos: [...vistos], lembrados: [...lembrados], meds: [...medsSent], conf: [...confSent], msgs: [...msgVistas], seenB: novosSeenB, buy: compraAgora, at: new Date()});
   for (const job of jobs) await job();
 }
 
+/* ---------- tomas à hora certa (node index.js --tomas) ----------
+   Pedido (13/12): os avisos das tomas não podem chegar atrasados. O agendamento do GitHub atrasa; por isso esta corrida
+   (workflow próprio, de 5 em 5 min) procura as tomas dos próximos 35 min, espera até à hora exata e envia nessa altura.
+   Antes de enviar volta a ler: se já foi dada, ou se outra corrida já avisou, não envia. Regista no mesmo "meds" de sent/estado. */
+/* já avisado por outra corrida (ex.: a das tomas à hora certa)? */
+async function fresco(ref, key) { const s = await ref.get(); return (s.exists ? s.get("meds") || [] : []).includes(key); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function tomas() {
+  const now = lisbonNow(), ate = Date.now() + 35 * 60e3, codes = (await db.collection("households").listDocuments()).map((r) => r.id), Q = [];
+  for (const code of codes) {
+    const bills = (await db.collection(`households/${code}/bills`).where("kind", "in", ["sosplan", "sos", "med"]).get()).docs.map((d) => ({...d.data(), id: d.id}));
+    const sos = new Map(bills.filter((b) => b.kind === "sos").map((b) => [b.id, b]));
+    for (const p of bills.filter((b) => b.kind === "sosplan")) for (const x of p.doses || []) {
+      const t = Date.parse(x.t);
+      if (t > Date.now() - 2 * 60e3 && t <= ate && !(p.done || {})[x.t + "|" + x.m]) {
+        const m = sos.get(x.m) || {};
+        Q.push({code, t, key: `${p.id}|${lisDate(x.t)}|${x.t}|${x.m}`, plan: p.id, dk: x.t + "|" + x.m,
+          msg: {title: `💊 ${p.who ? p.who + ": " : ""}${m.name || "Medicamento"}`, body: `Toma das ${lisHM(x.t)}${m.dose ? " · " + m.dose : ""}. Toca em ✓ Dei na app quando deres.`, go: "medicamentos"}});
+      }
+    }
+    /* medicamentos com horário (só os simples, sem fases): a hora de hoje em Lisboa */
+    for (const m of bills.filter((b) => b.kind === "med" && !(b.phases && b.phases.length))) {
+      if ((m.start && m.start > now.date) || (m.end && m.end < now.date)) continue;
+      for (const hm of m.times || []) {
+        if (!/^\d{2}:\d{2}$/.test(hm)) continue;
+        const [hh, mm] = hm.split(":").map(Number), diff = (hh * 60 + mm) - now.min, t = Date.now() + diff * 60e3 - new Date().getSeconds() * 1e3;
+        if (diff < 0 || t > ate || ((m.taken || {})[now.date] || []).includes(hm)) continue;
+        Q.push({code, t, key: `${m.id}|${now.date}|${hm}`, med: m.id, hm,
+          msg: {title: `💊 ${m.who ? m.who + ": " : ""}${m.name}`, body: `Toma das ${hm}${m.dose ? " · " + m.dose : ""}${m.notes ? " · " + m.notes : ""}`, go: "medicamentos"}});
+      }
+    }
+  }
+  Q.sort((a, b) => a.t - b.t);
+  console.log(`Tomas nos próximos 35 min: ${Q.length}`);
+  for (const q of Q) {
+    if (q.t > Date.now()) await sleep(q.t - Date.now());
+    const ref = db.doc(`households/${q.code}/sent/estado`), st = await ref.get();
+    if ((st.exists ? st.get("meds") || [] : []).includes(q.key)) continue;
+    if (q.plan) { const p = await db.doc(`households/${q.code}/bills/${q.plan}`).get(); if (!p.exists || (p.get("done") || {})[q.dk]) continue; }
+    if (q.med) { const m = await db.doc(`households/${q.code}/bills/${q.med}`).get(); if (!m.exists || (((m.get("taken") || {})[now.date]) || []).includes(q.hm)) continue; }
+    await ref.set({meds: FieldValue.arrayUnion(q.key)}, {merge: true});
+    await send(q.code, {...q.msg, tag: (q.plan ? "sos-" : "med-") + q.key, k: q.key});
+  }
+}
+
 (async () => {
   if (!APP_URL) throw new Error("Falta APP_URL");
+  if (process.argv.includes("--tomas")) { await tomas(); process.exit(0); }
   const now = lisbonNow();
   const codes = (await db.collection("households").listDocuments()).map((r) => r.id);
   console.log(`Lisboa ${now.date} ${String(Math.floor(now.min / 60)).padStart(2, "0")}:${String(now.min % 60).padStart(2, "0")} · ${codes.length} casa(s)`);

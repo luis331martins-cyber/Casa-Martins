@@ -1,0 +1,42 @@
+# Avisos das tomas de medicamentos à hora certa (pedido de 13/12).
+# O agendamento do GitHub atrasa; esta corrida procura as tomas dos próximos 35 minutos, espera até à hora exata e envia.
+# Precisa do segredo FIREBASE_SERVICE_ACCOUNT (o mesmo das notificações). Sem ele, não faz nada.
+name: Tomas à hora certa
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tomas
+  cancel-in-progress: false
+
+jobs:
+  tomas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: notificacoes/package-lock.json
+      - name: Instalar
+        working-directory: notificacoes
+        run: npm ci --no-audit --no-fund
+      - name: Avisar à hora
+        working-directory: notificacoes
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          APP_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "Ainda não há o segredo FIREBASE_SERVICE_ACCOUNT."
+            exit 0
+          fi
+          node index.js --tomas
