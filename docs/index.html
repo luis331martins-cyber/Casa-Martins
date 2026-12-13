@@ -4727,7 +4727,8 @@ const sosPlans=()=>bills.filter(b=>b.kind==="sosplan");
 /* dada mais tarde do que o previsto: as tomas seguintes desse medicamento passam para depois do intervalo */
 function sosPlanMark(p,d,at){const k=d.t+"|"+d.m, m=sosMeds().find(x=>x.id===d.m), late=+new Date(at)-+new Date(d.t), ev=((m&&+m.every)||0)*36e5;
   let doses=p.doses;
-  if(p.step&&late>60e3){let prev=+new Date(at);doses=p.doses.map(x=>{if(x.t<=d.t||(p.done||{})[x.t+"|"+x.m])return x;const nt=Math.max(+new Date(x.t),prev+p.step*36e5);prev=nt;return{...x,t:new Date(nt).toISOString()}}).sort((a,b)=>a.t.localeCompare(b.t))}
+  /* Pedido (13/12): no plano intercalado as horas ficam fixas (marcar mais tarde não mexe no resto) */
+  if(p.step){}
   else if(late>60e3&&ev){let prev=+new Date(at);doses=p.doses.map(x=>{if(x.m!==d.m||x.t<=d.t||(p.done||{})[x.t+"|"+x.m])return x;const nt=Math.max(+new Date(x.t),prev+ev);prev=nt;return{...x,t:new Date(nt).toISOString()}}).sort((a,b)=>a.t.localeCompare(b.t))}
   return{...p,doses,done:{...(p.done||{}),[k]:at}}}
 function sosPlanBuild(M,from,hours,alt,gap){const end=+from+hours*36e5, D=[];
@@ -4737,6 +4738,9 @@ function sosPlanBuild(M,from,hours,alt,gap){const end=+from+hours*36e5, D=[];
     for(;t<end;t+=ev){const k=ymd(new Date(t));if(m.max&&(per[k]||0)>=m.max){const nd=new Date(t);nd.setHours(24,0,0,0);t=+nd-ev;continue}per[k]=(per[k]||0)+1;D.push({m:m.id,t:new Date(t).toISOString()})}});
   return D.sort((a,b)=>a.t.localeCompare(b.t))}
 function renderSosPlan(){const box=document.getElementById("sosPlan");if(!box)return;const now2=new Date();
+  /* correção: planos intercalados que foram empurrados por uma toma marcada tarde voltam às horas certas (início + n × intervalo) */
+  sosPlans().filter(p=>p.step&&p.from).forEach(p=>{const D=[...p.doses].sort((a,b)=>a.t.localeCompare(b.t)), f=+new Date(p.from);let ch=false;
+    const N=D.map((x,i)=>{if((p.done||{})[x.t+"|"+x.m])return x;const t=new Date(f+i*p.step*36e5).toISOString();if(t!==x.t){ch=true;return{...x,t}}return x});if(ch)putBill({...p,doses:N})});
   const P=sosPlans().filter(p=>(!medWho||p.who===medWho)&&+new Date(p.to)>+now2-6*36e5);
   const whos=[...new Set(sosMeds().map(m=>m.who))].filter(w=>!medWho||w===medWho);
   let h=P.map(p=>{const by={}, D=p.doses.filter(d=>!(p.done||{})[d.t+"|"+d.m]), nx=D[0], af=D[1], all=sosPlanAll===p.id, M=id=>sosMeds().find(x=>x.id===id);
@@ -8575,7 +8579,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v567";
+const APPV="casa-v568";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
