@@ -1346,6 +1346,7 @@ form[data-medform] input[type=time],form[data-medform] input[type=date]{-webkit-
 .stsum{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:14px}
 .stsum>div{display:flex;justify-content:space-between}.stsum .tot{font-weight:700;border-top:1px solid var(--sep,rgba(0,0,0,.1));padding-top:4px;margin-top:2px}.stsum small{color:var(--muted);font-size:12px}
 .stask{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:color-mix(in srgb,#ff9500 14%,transparent);margin-top:6px}.stask small{color:var(--muted);font-size:13px}
+.lnk{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;padding:0;cursor:pointer;text-decoration:underline}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -5099,8 +5100,9 @@ const stL=(c,sk)=>(c.buys||[]).filter(x=>stmtK(c,x.d)===sk);
 const stBuy=(c,sk)=>stL(c,sk).filter(x=>x.v>0&&!x.adj&&!x.frid&&!x.frb).reduce((t,x)=>t+x.v,0);
 const stPay=(c,sk)=>stL(c,sk).filter(x=>x.v<0&&!x.frid&&!x.frx).reduce((t,x)=>t-x.v,0);
 function stDue(c,sk,d=3){const a=c.stA&&c.stA[sk];if(a!=null)return +a;return Math.max(0,Math.round((stCarry(c,sk,d)+stBuy(c,sk)+(isCredit(c)?frMonth(c,sk):0))*100)/100)}
-function stCarry(c,sk,d=3){if(d<=0)return 0;const pk=skPrev(sk);if(!(c.stA&&c.stA[pk]!=null)&&!(c.buys||[]).some(x=>stmtK(c,x.d)<=pk))return-stPay(c,sk);return Math.round((stDue(c,pk,d-1)-stPay(c,sk))*100)/100}
-const frMonth=(c,sk)=>(c.frs||[]).reduce((t,x)=>{const i=mIdx(sk)-mIdx(x.first);return t+(i>=0&&i<+x.cnt?+x.pay:0)},0);
+function stCarry(c,sk,d=3){if(d<=0)return 0;const pk=skPrev(sk);if(!(c.stA&&c.stA[pk]!=null)&&!(c.buys||[]).some(x=>stmtK(c,x.d)<=pk))return 0;const r=Math.round((stDue(c,pk,d-1)-stPay(c,sk))*100)/100;return c.stA&&c.stA[pk]!=null?r:Math.max(0,r)}
+const frMonth=(c,sk)=>{const F=stL(c,sk).filter(x=>x.frb);if(F.length)return Math.round(F.reduce((t,x)=>t+x.v,0)*100)/100;return frMonth0(c,sk)};
+const frMonth0=(c,sk)=>(c.frs||[]).reduce((t,x)=>{const i=mIdx(sk)-mIdx(x.first);return t+(i>=0&&i<+x.cnt?+x.pay:0)},0);
 function cardBuys(c){const prev=c.cd&&cardPrev===c.id, mk=c.cd?(prev?skPrev(stmtK(c)):stmtK(c)):cardK(), L=c.cd?(c.buys||[]).filter(x=>stmtK(c,x.d)===mk).sort((a,b)=>b.d.localeCompare(a.d)||(b.id>a.id?1:-1)):buysOf(c,mk), tot=L.filter(x=>x.v>0&&!x.adj&&!x.frid&&!x.frb).reduce((t,x)=>t+x.v,0);
   const places=[...new Set(buysOf(c).filter(x=>x.v>0&&x.n&&!x.auto&&!/^🏠/.test(x.n)).map(x=>x.n))].slice(0,8);
   const form=cardBuy===c.id?`<form class="spend-add" data-cardbuy="${c.id}" autocomplete="off" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -5122,8 +5124,8 @@ function cardBuys(c){const prev=c.cd&&cardPrev===c.id, mk=c.cd?(prev?skPrev(stmt
   const rows=L.slice(0,cardAll===c.id?99:4).map(x=>`<button type="button" class="row" data-delbuy="${c.id}|${x.id}" style="background:transparent;padding:4px 0;color:var(--fg);font:inherit;text-align:left;border-top:1px solid var(--sep,rgba(0,0,0,.08))"><span>${fmtD(x.d).replace(/ \d{4}$/,"")} · ${x.auto?"🔁 ":""}${esc(x.n||(x.v<0?"Pagamento":"Compra"))}${x.w?` <span style="color:var(--muted)">· ${esc(x.w)}</span>`:""}</span><span style="font-weight:600;${x.v<0?"color:var(--good)":""}">${x.v<0?"−":""}${eur(Math.abs(x.v))}</span></button>`).join("");
   const nav=c.cd?`<div class="qchips" style="margin-top:6px"><button type="button" class="qchip${prev?"":" on"}" data-cardprev="">Extrato atual</button><button type="button" class="qchip${prev?" on":""}" data-cardprev="${c.id}">‹ Extrato que fechou a ${stmtLabel(c,skPrev(stmtK(c)))}</button></div>`:"";
   const pays=L.filter(x=>x.v<0&&!x.frid&&!x.frx).reduce((t,x)=>t-x.v,0), frm=isCredit(c)?frMonth(c,mk):0;
-  const pk=skPrev(mk), pdue=c.cd?stDue(c,pk):0, calc=c.cd?Math.max(0,Math.round(((prev?pdue-pays:Math.min(0,pdue-pays))+tot+frm)*100)/100):0, bank=c.stA&&c.stA[mk]!=null?+c.stA[mk]:null;
-  const sum=c.cd?`<div class="stsum"><div><span>Extrato anterior (${stmtLabel(c,pk)})${c.stA&&c.stA[pk]!=null?"":" ≈"}</span><b>${eur(pdue)}</b></div>${pays?`<div><span>Pagamentos</span><b style="color:var(--good)">−${eur(pays)}</b></div>`:""}${pdue-pays>0.004?`<div><span>${prev?"Ficou por pagar":"Ainda por pagar (não entra aqui)"}</span><b>${eur(pdue-pays)}</b></div>`:""}<div><span>Compras</span><b>${eur(tot)}</b></div>${frm?`<div><span>Prestações do mês</span><b>${eur(frm)}</b></div>`:""}<div class="tot"><span>${prev?"≈ A pagar":"≈ Vai pagar"}</span><b>${eur(calc)}</b></div>${bank!=null?`<div class="tot"><span>🏦 O banco pediu</span><b>${eur(bank)}</b></div>${Math.abs(bank-calc)>0.004?`<small>Diferença ${bank>calc?"+":"−"}${eur(Math.abs(bank-calc))} (juros, impostos ou compras que faltam). O próximo extrato parte deste valor.</small>`:""}`:`<small>${prev?"Sem juros nem impostos.":"Só compras e prestações deste extrato. Se não pagares tudo o que está por pagar, o que faltar entra aqui quando o extrato fechar."}</small>`}${prev?`<button type="button" class="back" data-sta="${c.id}|${mk}" style="align-self:flex-start;font-size:14px">🏦 ${bank!=null?"Mudar":"Escrever"} o valor que o banco pede</button>`:""}</div>`:"";
+  const pk=skPrev(mk), pdue=c.cd?stDue(c,pk):0, pKn=!!(c.stA&&c.stA[pk]!=null), calc=c.cd?Math.max(0,Math.round(((prev?(pKn?pdue-pays:Math.max(0,pdue-pays)):Math.min(0,pKn?pdue-pays:0))+tot+frm)*100)/100):0, bank=c.stA&&c.stA[mk]!=null?+c.stA[mk]:null;
+  const sum=c.cd?`<div class="stsum"><div><span>Extrato anterior (${stmtLabel(c,pk)})${c.stA&&c.stA[pk]!=null?"":` ≈ <button type="button" class="lnk" data-sta="${c.id}|${pk}">escrever</button>`}</span><b>${eur(pdue)}</b></div>${pays?`<div><span>Pagamentos</span><b style="color:var(--good)">−${eur(pays)}</b></div>`:""}${pdue-pays>0.004?`<div><span>${prev?"Ficou por pagar":"Ainda por pagar (não entra aqui)"}</span><b>${eur(pdue-pays)}</b></div>`:""}<div><span>Compras</span><b>${eur(tot)}</b></div>${frm?`<div><span>Prestações do mês</span><b>${eur(frm)}</b></div>`:""}<div class="tot"><span>${prev?"≈ A pagar":"≈ Vai pagar"}</span><b>${eur(calc)}</b></div>${bank!=null?`<div class="tot"><span>🏦 O banco pediu</span><b>${eur(bank)}</b></div>${Math.abs(bank-calc)>0.004?`<small>Diferença ${bank>calc?"+":"−"}${eur(Math.abs(bank-calc))} (juros, impostos ou compras que faltam). O próximo extrato parte deste valor.</small>`:""}`:`<small>${prev?"Sem juros nem impostos.":"Só compras e prestações deste extrato. Se não pagares tudo o que está por pagar, o que faltar entra aqui quando o extrato fechar."}</small>`}${prev?`<button type="button" class="back" data-sta="${c.id}|${mk}" style="align-self:flex-start;font-size:14px">🏦 ${bank!=null?"Mudar":"Escrever"} o valor que o banco pede</button>`:""}</div>`:"";
   const ck=c.cd&&isCredit(c)?skPrev(stmtK(c)):"", ask=ck&&!(c.stA&&c.stA[ck]!=null)&&!(c.stNo&&c.stNo[ck])&&(c.buys||[]).some(x=>stmtK(c,x.d)<=ck);
   const askB=ask?`<div class="stask"><b>🏦 O extrato de ${stmtLabel(c,ck)} fechou</b><small>Quanto pede o banco (“Montante a pagar”)? A diferença para a conta da app fica como juros e impostos.</small><div class="qchips"><button type="button" class="qchip" style="background:var(--accent);color:#fff" data-sta="${c.id}|${ck}">Escrever o valor</button><button type="button" class="qchip" data-stno="${c.id}|${ck}">Agora não</button></div></div>`:"";
   const left=!prev&&c.cd?Math.round((pdue-pays)*100)/100:0;
@@ -5385,10 +5387,13 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,[data-goc
     /* a diferença para a conta da app fica como "Juros e impostos" nesse extrato (e no usado) */
     const jid="jur-"+sk, oldJ=(c.buys||[]).find(x=>x.id===jid), c0={...c,buys:(c.buys||[]).filter(x=>x.id!==jid),stA:{...(c.stA||{})}};delete c0.stA[sk];
     const L0=stL(c0,sk), calc=Math.max(0,Math.round((stDue(c0,skPrev(sk))-stPay(c0,sk)+stBuy(c0,sk)+frMonth(c0,sk))*100)/100), dif=A[sk]!=null?Math.round((A[sk]-calc)*100)/100:0;
-    let B=c0.buys, used=+c.used||0;if(oldJ)used-=oldJ.v;
-    if(A[sk]!=null&&dif>0.004){B=[...B,{id:jid,v:dif,d:stmtDates(c,sk).close,n:"Juros e impostos",adj:1}].sort((a,b)=>a.d.localeCompare(b.d)).slice(-80);used+=dif}
-    putBill({...c,stA:A,buys:B,...(c.used!=null?{used:Math.round(used*100)/100,usedAt:Date.now()}:{})});renderCards();
-    toast(A[sk]==null?"Apagado":dif>0.004?`Extrato de ${stmtLabel(c,sk)}: ${eur(A[sk])} · juros e impostos ${eur(dif)}${dif>Math.max(30,calc*.05)?" — é muito, confere se falta alguma compra":""}`:dif<-0.004?`Extrato de ${stmtLabel(c,sk)}: ${eur(A[sk])} · o banco pede menos ${eur(-dif)} — confere as compras`:`Extrato de ${stmtLabel(c,sk)}: ${eur(A[sk])} · certo ✓`)}
+    /* juros só se o extrato anterior for conhecido (senão a diferença não quer dizer nada) */
+    const pKnown=c.stA&&c.stA[skPrev(sk)]!=null;let B=c0.buys, used=+c.used||0;if(oldJ)used-=oldJ.v;
+    if(A[sk]!=null&&pKnown&&dif>0.004){B=[...B,{id:jid,v:dif,d:stmtDates(c,sk).close,n:"Juros e impostos",adj:1}].sort((a,b)=>a.d.localeCompare(b.d)).slice(-80);used+=dif}
+    /* extrato que acabou de fechar: o usado passa a ser o valor do banco + o que entrou depois do fecho (compras − pagamentos) */
+    if(A[sk]!=null&&sk===skPrev(stmtK(c))){const aft=B.filter(x=>stmtK(c,x.d)>sk&&!x.frid&&!x.frx).reduce((t,x)=>t+(+x.v||0),0);used=A[sk]+aft}
+    putBill({...c,stA:A,buys:B,...(c.used!=null||A[sk]!=null?{used:Math.round(Math.max(0,used)*100)/100,usedAt:Date.now()}:{})});renderCards();
+    toast(A[sk]==null?"Apagado":!pKnown?`Extrato de ${stmtLabel(c,sk)}: ${eur(A[sk])} · usado acertado`:dif>0.004?`Extrato de ${stmtLabel(c,sk)}: ${eur(A[sk])} · juros e impostos ${eur(dif)}${dif>Math.max(30,calc*.05)?" — é muito, confere se falta alguma compra":""}`:dif<-0.004?`Extrato de ${stmtLabel(c,sk)}: ${eur(A[sk])} · o banco pede menos ${eur(-dif)} — confere as compras`:`Extrato de ${stmtLabel(c,sk)}: ${eur(A[sk])} · certo ✓`)}
   else if(t.dataset.stno){const [cid,sk]=t.dataset.stno.split("|"), c=cards().find(x=>x.id===cid);if(!c)return;putBill({...c,stNo:{...(c.stNo||{}),[sk]:1}});renderCards()}
   else if(t.dataset.cardprev!==undefined){cardPrev=t.dataset.cardprev;cardAll="";renderCards()}
   else if(t.dataset.cardall){cardAll=t.dataset.cardall;renderCards()}
@@ -8367,7 +8372,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v541";
+const APPV="casa-v542";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
