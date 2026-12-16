@@ -3567,7 +3567,9 @@ const spentCash=(b,k)=>spends(b,k).reduce((s,x)=>s+(x.card?0:(+x.v||0)),0), spen
    Versões antigas guardavam o valor pago em paid[mês] como número: ainda conta. */
 const baseAmt=(b,k)=>{let v=+b.amount||0;if(b.from)for(const m of Object.keys(b.from).sort())if(m<=k)v=+b.from[m]||0;return v};
 /* Pedido (16/12): linha de um crédito só existe entre a 1.ª e a última prestação (b.mon={f,t} "AAAA-MM") */
-const inMon=(b,k)=>!b.mon||!k||(!b.mon.f||k>=b.mon.f)&&(!b.mon.t||k<=b.mon.t);
+/* sem b.mon guardado, vê o crédito ligado a esta linha (ou com o mesmo nome) e usa o mês da 1.ª prestação */
+const monOf=b=>{if(b.mon)return b.mon;if(b.kind||typeof loans!=="function")return null;const L=loans(), l=L.find(x=>x.bill===b.id)||L.find(x=>!x.bill&&sameName(x.name,b.name));return l&&l.first?{f:l.first}:null};
+const inMon=(b,k)=>{const m=k&&monOf(b);return!m||(!m.f||k>=m.f)&&(!m.t||k<=m.t)};
 const monthAmt=(b,k)=>!inMon(b,k)?0:b.amounts&&b.amounts[k]!=null?+b.amounts[k]:typeof(b.paid&&b.paid[k])==="number"?b.paid[k]:baseAmt(b,k);
 const ymOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
 /* Paga (ou recebida): paid[mês]=true/false; com débito direto (dd) fica paga sozinha quando passa o dia */
@@ -8624,7 +8626,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v576";
+const APPV="casa-v577";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */

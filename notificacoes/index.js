@@ -56,7 +56,11 @@ const baseAmt = (b, k) => {
   return v;
 };
 /* linha de um crédito: só entre a 1.ª e a última prestação (b.mon = {f, t} "AAAA-MM") */
-const inMon = (b, k) => !b.mon || !k || ((!b.mon.f || k >= b.mon.f) && (!b.mon.t || k <= b.mon.t));
+let LOANS = [];
+const nrm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/cr[eé]dito|prestac[aã]o|emprestimo/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const monOf = (b) => { if (b.mon) return b.mon; if (b.kind) return null;
+  const l = LOANS.find((x) => b.id && x.bill === b.id) || LOANS.find((x) => !x.bill && nrm(x.name) && nrm(x.name) === nrm(b.name)); return l && l.first ? {f: l.first} : null; };
+const inMon = (b, k) => { const m = k && monOf(b); return !m || ((!m.f || k >= m.f) && (!m.t || k <= m.t)); };
 const monthAmt = (b, k) => b.amounts && b.amounts[k] != null ? +b.amounts[k] :
   typeof (b.paid && b.paid[k]) === "number" ? b.paid[k] : baseAmt(b, k);
 const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
@@ -89,7 +93,7 @@ async function send(code, {title, body, go, tag, k}, except) {
 }
 
 async function load(code, name) {
-  return (await db.collection(`households/${code}/${name}`).get()).docs.map((d) => d.data());
+  return (await db.collection(`households/${code}/${name}`).get()).docs.map((d) => ({id: d.id, ...d.data()}));
 }
 
 /* ---------- 9h: contas, validades e resumo do dia ---------- */
@@ -115,6 +119,7 @@ async function morning(code, now) {
   /* Tudo o que sai às 9h vai numa só notificação "Bom dia" (contas, valores, validades, prazos e o resumo do dia) */
   const partes = [];
   const [items, bills, events] = await Promise.all(["items", "bills", "events"].map((n) => load(code, n)));
+  LOANS = bills.filter((b) => b.kind === "loan");
   const mk = now.date.slice(0, 7);
   const last = new Date(Date.UTC(now.y, now.m, 0)).getUTCDate();
 
@@ -543,6 +548,7 @@ async function house(code, now) {
     }
     const mkC = now.date.slice(0, 7), lastC = new Date(Date.UTC(now.y, now.m, 0)).getUTCDate();
     const bs = now.min >= 18 * 60 && now.min < 22 * 60 ? (await db.collection(`households/${code}/bills`).get()).docs.map((x) => ({...x.data(), id: x.id})) : [];
+    if (bs.length) LOANS = bs.filter((b) => b.kind === "loan");
     /* O que entrou: lembra outra vez às 19h se ainda faltar */
     if (now.min >= 19 * 60 && bs.length) {
       const {k: kI, faltam: fI} = entradasFaltam(bs, now), key = `in|${kI}|${now.date}`;
