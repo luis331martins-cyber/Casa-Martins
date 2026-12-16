@@ -166,7 +166,8 @@ async function morning(code, now) {
     if (mk >= START) for (const b of bills) {
       if ((b.kind && b.kind !== "income") || !b.dd || !b.day) continue;
       const p = b.paid && b.paid[mk];
-      if (p === false || (b.ok && b.ok[mk]) || ddDay(b, now.y, now.m) >= now.d) continue;
+      const w = b.wait && b.wait[mk]; /* "Ainda não": volta a perguntar no dia seguinte */
+      if (p === true || (p === false && !(w && w < now.date)) || (b.ok && b.ok[mk]) || ddDay(b, now.y, now.m) >= now.d) continue;
       conf.push(`${b.name} (${b.kind === "income" ? "entrou?" : "saiu?"})`);
     }
     const lim = addDays(now.date, -7);
@@ -562,14 +563,17 @@ async function house(code, now) {
     }
     if (mkC >= START && bs.length) {
       for (const b of bs) {
-        if ((b.kind && b.kind !== "income") || !b.dd || !b.day || b.acm === "all" || ddDay(b, now.y, now.m) !== now.d) continue;
-        if ((b.paid && b.paid[mkC] != null) || (b.ok && b.ok[mkC])) continue; // já respondido (saiu/não saiu ou marcado à mão)
+        if ((b.kind && b.kind !== "income") || !b.dd || !b.day || b.acm === "all") continue;
+        /* no dia do débito, ou nos dias seguintes depois de responder "Ainda não" (uma vez por dia) */
+        const espera = b.paid && b.paid[mkC] === false && b.wait && b.wait[mkC] && b.wait[mkC] < now.date;
+        if (ddDay(b, now.y, now.m) !== now.d && !espera) continue;
+        if (!espera && ((b.paid && b.paid[mkC] != null) || (b.ok && b.ok[mkC]))) continue; // já respondido (saiu ou marcado à mão)
         const key = `b|${b.id}|${now.date}`;
         if (confSent.has(key)) continue;
         confSent.add(key);
         const inc = b.kind === "income";
         jobs.push(() => send(code, {title: `${inc ? "💶" : "🏦"} ${b.name}: ${inc ? "entrou" : "saiu da conta"}?`,
-          body: `${eur(monthAmt(b, mkC))} ${inc ? "deviam ter entrado" : "em débito direto"} hoje. Toca para confirmar na app.`, go: "inicio", tag: "conf-" + b.id}));
+          body: `${eur(monthAmt(b, mkC))} ${inc ? "deviam ter entrado" : "em débito direto"} ${espera ? "(ainda não tinha " + (inc ? "entrado" : "saído") + ")" : "hoje"}. Toca para confirmar na app.`, go: "inicio", tag: "conf-" + b.id}));
       }
     }
   }
