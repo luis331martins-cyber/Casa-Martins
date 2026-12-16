@@ -3032,7 +3032,14 @@ document.getElementById("wx").addEventListener("click",()=>{if(!wxGet("casa-wx-l
     <a class="btn ghost" href="weather://" style="text-align:center;text-decoration:none">🌦️ Abrir a app Tempo do iPhone</a><button type="button" class="btn ghost" data-rdx="1">Fechar</button></div>`;
   o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-rdx]"))return o.remove();if(e.target.closest("[data-wxloc]")){o.remove();wxLocate()}
     if(e.target.closest("[data-wxname]")){const l=wxGet("casa-wx-loc")||{}, n=prompt("Nome do sítio (ex.: Sobralinho)",l.name||"");if(n!=null){const v=n.trim();wxSet("casa-wx-loc",v?{...l,name:v,own:1}:(()=>{const x={...l};delete x.name;delete x.own;return x})());if(!v)wxName(wxGet("casa-wx-loc"));wxShow();o.remove()}}});document.body.appendChild(o)});
-wxShow();setTimeout(()=>wxLoad(),800);setInterval(()=>{if(!document.hidden)wxLoad()},20*6e4);document.addEventListener("visibilitychange",()=>{if(!document.hidden)wxLoad()});
+/* Pedido (16/12): sempre que se entra na app, a localização atualiza sozinha (sem perguntar nem avisar), no máximo de 5 em 5 min.
+   Se mudou mais de ~300 m, volta a procurar o nome do sítio e o tempo desse sítio. */
+let wxAt=0;
+function wxAuto(){const loc=wxGet("casa-wx-loc");if(!loc||!navigator.geolocation||Date.now()-wxAt<5*6e4)return wxLoad();wxAt=Date.now();
+  navigator.geolocation.getCurrentPosition(p=>{const lat=Math.round(p.coords.latitude*1000)/1000, lon=Math.round(p.coords.longitude*1000)/1000, cur=wxGet("casa-wx-loc")||{};
+    const far=Math.hypot((lat-cur.lat)*111,(lon-cur.lon)*111*Math.cos(lat*Math.PI/180))>0.3;
+    if(far){wxSet("casa-wx-loc",{lat,lon});wxLoad(true)}else wxLoad()},()=>wxLoad(),{enableHighAccuracy:false,timeout:10000,maximumAge:2*6e4})}
+wxShow();setTimeout(wxAuto,800);setInterval(()=>{if(!document.hidden)wxLoad()},20*6e4);document.addEventListener("visibilitychange",()=>{if(!document.hidden)wxAuto()});
 function aiAsk(pre){const o=document.createElement("div");o.className="rdovl";const hasK=!!tvKey();
   o.innerHTML=`<div class="rdsheet" role="dialog" style="max-height:92vh;overflow:auto"><div class="rdh">✨ Perguntar à IA</div><div class="rdm">${hasK?"Responde aqui mesmo (pesquisa na internet, com as fontes).":"Liga o Tavily nas Definições para a resposta aparecer aqui. Sem isso, abre o Gemini."} Não ponhas nomes nem dados pessoais.</div>
     <textarea id="aiQ" rows="4" placeholder="ex.: Criança de 5 anos com dor de ouvido e 38 °C — quando devo ir ao médico?" style="width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:0;background:var(--fill);color:var(--fg);resize:vertical">${esc(pre||"")}</textarea>
@@ -8595,7 +8602,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v571";
+const APPV="casa-v572";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
