@@ -5081,6 +5081,9 @@ function loanForm(l){const v=x=>x==null?"":x;return`<form class="bill-edit" data
     <label class="f">1.ª prestação<input name="a" type="month" required value="${l?v(l.first):""}"></label>
     <label class="f">Última prestação<input name="b" type="month" required value="${l?v(l.last):""}"></label>
     <label class="f">Montante pedido (€)<input name="m" type="number" step="0.01" min="0" inputmode="decimal" value="${l?v(l.amount):""}" placeholder="opcional"></label>
+    ${l&&l.inAcc?`<p class="note wide" style="margin:0 2px">💶 O dinheiro entrou na conta ${esc(bankLabel((accounts().find(a=>a.id===l.inAcc)||{}).name||"—"))} a ${fmtD(l.inD||"")}.</p>`:`<label class="f wide">O dinheiro entrou na conta<select name="ia"><option value="">Não registar</option>${accounts().map(a=>`<option value="${a.id}">${esc(bankLabel(a.name))} · ${eur(+a.bal||0)}</option>`).join("")}</select></label>
+    <label class="f">Valor que entrou (€)<input name="iv" type="number" step="0.01" min="0" inputmode="decimal" placeholder="= montante"></label>
+    <label class="f">Entrou no dia<input name="idt" type="date" value="${ymd(new Date())}"></label>`}
     <label class="f">1.ª prestação só de juros (€)<input name="j1" type="number" step="0.01" min="0" inputmode="decimal" value="${l?v(l.p1):""}" placeholder="se foi diferente (ex.: 2,35)"></label>
     <label class="f">TAEG (%)<input name="t" type="number" step="0.01" min="0" inputmode="decimal" value="${l?v(l.taeg):""}" placeholder="opcional"></label>
     <label class="f">Já paguei até hoje (€)<input name="pv" type="number" step="0.01" min="0" inputmode="decimal" value="${l?v(l.pdv):""}" placeholder="se houve meses sem pagar"></label>
@@ -5217,6 +5220,11 @@ document.addEventListener("submit",e=>{const id=e.target.dataset.loanform;if(!id
   {const pv=num(f.pv.value);if(pv==null){delete l.pdv;delete l.pdAt}else if(!old||old.pdv!==pv||old.pdAt==null){l.pdv=pv;l.pdAt=ymOf(new Date())}
    /* Pedido (15/11): mudar a prestação do empréstimo dos pais — o que já se pagou fica (com a prestação antiga) e a nova conta a partir do mês que vem */
    else if(old&&+old.pay!==l.pay){const st=loanFam(old);l.pdv=st.paidAmt;l.pdAt=ymOf(new Date())}}
+  /* Entrada do dinheiro do crédito na conta escolhida (só uma vez) */
+  if(f.ia&&f.ia.value){const a=accounts().find(x=>x.id===f.ia.value), v=Math.round((num(f.iv.value)||l.amount||0)*100)/100, d=f.idt.value||ymd(new Date());
+    if(!a||!v){toast("Escreve o valor que entrou");return}
+    putBill({...a,bal:Math.round(((+a.bal||0)+v)*100)/100,at:Date.now(),mv:[...(a.mv||[]),{v,d,n:/^cr[eé]dito/i.test(l.name)?l.name:"Crédito "+l.name}].slice(-60)});l.inAcc=a.id;l.inD=d;l.inV=v;
+    setTimeout(()=>toast(`💶 ${bankLabel(a.name)}: +${eur(v)} · ${l.name}`),1800)}
   /* Ligação à linha da prestação nas Contas: a prestação e o dia ficam iguais nos dois sítios */
   const lk=f.l.value;
   if(lk==="new"){const b={id:uid(),name:l.name,amount:l.pay,day:l.day,dd:true,paid:{}};putBill(b);l.bill=b.id}
@@ -8602,7 +8610,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v572";
+const APPV="casa-v573";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
