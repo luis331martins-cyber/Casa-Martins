@@ -1361,9 +1361,10 @@ header.hdr .wxchip{grid-column:1;grid-row:1;justify-self:start;z-index:1;display
 header.hdr .wxchip b{font-weight:700;line-height:1.1}header.hdr #wxI{font-size:20px}header.hdr .wxchip{max-width:150px;text-align:left}
 header.hdr .wxtx{display:flex;flex-direction:column;min-width:0}header.hdr .wxtx small{font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}header.hdr .wxtx small:empty{display:none}
 .wxd{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;font-size:16px}.wxd small{color:var(--muted)}
-.cfrow:has(.cfdays){grid-template-columns:1fr}
-.cfdays{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 100%}.cfdays small{width:100%;color:var(--muted);font-size:13px;font-weight:600}
-.cfdays .qchip{background:var(--accent);color:#fff}
+.cfrow:has(.cfdays){grid-template-columns:minmax(0,1fr) auto}.cfrow:has(.cfdays.wide){grid-template-columns:1fr}.cfdays.wide{justify-content:flex-start}.cfdays.wide .cfdate{flex:1;min-width:0}
+.cfdays{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}.cfdays small{width:100%;color:var(--muted);font-size:13px;font-weight:600}
+.cfdays .qchip{background:var(--accent);color:#fff}.cfdays .qchip.ghost{background:var(--fill);color:var(--accent)}
+.cfdate{font:inherit;font-size:16px;padding:6px 10px;border-radius:10px;border:0;background:var(--fill);color:var(--fg)}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -6516,15 +6517,17 @@ function renderConf(){const sec=document.getElementById("confSec");if(sec){sec.h
   const quando=ds=>{const d=daysTo(ds);return d===0?"hoje":d===-1?"ontem":fmtD(ds).replace(/ \d{4}$/,"")};
   box.innerHTML=`<div class="ah">✅ Confirmar</div><div class="an">O que estava agendado já aconteceu? Confirma para ficar tudo certo.</div>`+L.slice(0,8).map(x=>x.type==="bill"
     ?`<div class="cfrow"><span style="min-width:0"><b>${x.inc?"💶":"🏦"} ${esc(x.b.name)} · ${eur(monthAmt(x.b,x.k))}</b><small>${x.inc?"Devia ter entrado":"Débito direto"} ${quando(x.ds)}${x.w?` · ainda não tinha ${x.inc?"entrado":"saído"} ${quando(x.w)}`:""}</small></span>
-        ${confPick===x.b.id+"|"+x.k?`<span class="cfdays"><small>${x.inc?"Entrou":"Saiu"} em que dia?</small>${(()=>{const D=[];for(let d=new Date(x.ds+"T12:00");ymd(d)<=ymd(new Date())&&D.length<10;d.setDate(d.getDate()+1))D.push(ymd(d));return D.slice(-7)})().map(d=>`<button type="button" class="qchip" data-confd="${x.b.id}|${x.k}|${d}">${quando(d)}</button>`).join("")}</span>`
+        ${confPick===x.b.id+"|"+x.k?`<span class="cfdays${confOther?" wide":""}"><button type="button" class="qchip" data-confd="${x.b.id}|${x.k}|${ymd(new Date())}">Hoje</button>${confOther?`<input type="date" class="cfdate" data-confdi="${x.b.id}|${x.k}" min="${x.ds}" max="${ymd(new Date())}" value="${x.ds}"><button type="button" class="qchip" data-confdok="${x.b.id}|${x.k}">OK</button>`:`<button type="button" class="qchip ghost" data-confother="1">Outro dia</button>`}</span>`
           :`<button type="button" class="btn" data-conf="b|${x.b.id}|${x.k}|1">✓ ${x.inc?"Entrou":"Saiu"}</button><button type="button" class="btn ghost" data-conf="b|${x.b.id}|${x.k}|0">⏳ Ainda não</button>`}</div>`
     :`<div class="cfrow"><span style="min-width:0"><b>📅 ${esc(x.e.title)}</b><small>${quando(x.ds)}${x.e.time?" às "+x.e.time:""}</small></span>
         <button type="button" class="btn" data-conf="e|${x.e.id}||1">✓ Feito</button><button type="button" class="btn ghost" data-conf="e|${x.e.id}||0">✗ Não</button></div>`).join("")
     +(L.length>8?`<div class="an" style="padding-top:8px">E mais ${L.length-8}…</div>`:"")}
 /* Pedido (16/12): "Saiu" pergunta em que dia (do dia marcado até hoje), quando não foi hoje */
-let confPick="";
+let confPick="", confOther=false;
+document.addEventListener("click",e=>{if(e.target.closest("[data-confother]")){confOther=true;safe("Confirmar",renderConf);setTimeout(()=>{const i=document.querySelector("[data-confdi]");if(i&&i.showPicker)try{i.showPicker()}catch(_){}},50)}
+  const ok=e.target.closest("[data-confdok]");if(ok){const i=document.querySelector(`[data-confdi="${ok.dataset.confdok}"]`);if(i&&i.value){const b=document.createElement("button");b.dataset.confd=ok.dataset.confdok+"|"+i.value;document.body.appendChild(b);b.click();b.remove()}}});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-confd]");if(!t)return;const [id,k,d]=t.dataset.confd.split("|"), b=bills.find(x=>x.id===id);if(!b)return;
-  const wt={...(b.wait||{})};delete wt[k];confPick="";putBill({...b,paid:{...(b.paid||{}),[k]:true},ok:{...(b.ok||{}),[k]:true},pd:{...(b.pd||{}),[k]:d},wait:wt});
+  const wt={...(b.wait||{})};delete wt[k];confPick="";confOther=false;putBill({...b,paid:{...(b.paid||{}),[k]:true},ok:{...(b.ok||{}),[k]:true},pd:{...(b.pd||{}),[k]:d},wait:wt});
   toast(`${b.name}: ${isInc(b)?"entrou":"saiu"} a ${fmtD(d).replace(/ \d{4}$/,"")} ✓`);safe("Confirmar",renderConf);safe("Alertas",renderAlerts);safe("Contas",renderBills)});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-conf]");if(!t)return;const [ty,id,k,yes]=t.dataset.conf.split("|"), ok=yes==="1";
   if(ty==="b"){const b=bills.find(x=>x.id===id);if(!b)return;
@@ -8592,7 +8595,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v570";
+const APPV="casa-v571";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
