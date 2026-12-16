@@ -3035,7 +3035,10 @@ document.getElementById("wx").addEventListener("click",()=>{if(!wxGet("casa-wx-l
 /* Pedido (16/12): sempre que se entra na app, a localização atualiza sozinha (sem perguntar nem avisar), no máximo de 5 em 5 min.
    Se mudou mais de ~300 m, volta a procurar o nome do sítio e o tempo desse sítio. */
 let wxAt=0;
-function wxAuto(){const loc=wxGet("casa-wx-loc");if(!loc||!navigator.geolocation||Date.now()-wxAt<5*6e4)return wxLoad();wxAt=Date.now();
+/* Só atualiza sozinho se o iPhone já deixou usar a localização sem perguntar; senão fica a última (atualiza-se no 📍) */
+async function wxAuto(){const loc=wxGet("casa-wx-loc");if(!loc||!navigator.geolocation||Date.now()-wxAt<5*6e4)return wxLoad();
+  let st="";try{st=(await navigator.permissions.query({name:"geolocation"})).state}catch(e){}
+  if(st!=="granted")return wxLoad();wxAt=Date.now();
   navigator.geolocation.getCurrentPosition(p=>{const lat=Math.round(p.coords.latitude*1000)/1000, lon=Math.round(p.coords.longitude*1000)/1000, cur=wxGet("casa-wx-loc")||{};
     const far=Math.hypot((lat-cur.lat)*111,(lon-cur.lon)*111*Math.cos(lat*Math.PI/180))>0.3;
     if(far){wxSet("casa-wx-loc",{lat,lon});wxLoad(true)}else wxLoad()},()=>wxLoad(),{enableHighAccuracy:false,timeout:10000,maximumAge:2*6e4})}
@@ -8610,7 +8613,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v573";
+const APPV="casa-v574";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
