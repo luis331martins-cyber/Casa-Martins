@@ -5120,7 +5120,7 @@ function renderLoans(){const el=document.getElementById("loanList");if(!el)retur
           ${loanDet===l.id?`<div class="row" style="font-size:15px;font-weight:500"><span>Capital em dívida</span><span>${eur(a.debt)}</span></div>
           <div class="row"><span>Juros que ainda vais pagar</span><span>${eur(a.intLeft)}</span></div>
           <div class="row" style="margin-top:2px;opacity:.8"><span>Pedido ${eur(+l.amount)} · juros no total ${eur(a.intTotal)}</span><span>custo ~${a.rate.toFixed(2).replace(".",",")}%/ano${l.taeg?` · TAEG ${String(l.taeg).replace(".",",")}%`:""}</span></div>`:""}`})()}
-    </button>${s.done?"":`<div class="qchips lq"><button class="qchip" type="button" data-loanam="${l.id}">💶 Amortizar${(l.am||[]).length?` (${l.am.length})`:""}</button><button class="qchip" type="button" data-loanplan="${l.id}" aria-expanded="${loanPlanOpen===l.id}">📄 Plano ${loanPlanOpen===l.id?"▴":"▾"}</button>${s.fam||!l.amount?"":`<button class="qchip" type="button" data-loandet="${l.id}">${loanDet===l.id?"Menos ▴":"Ver detalhes ›"}</button>`}</div>${loanPlanOpen===l.id?loanPlan(l,s):""}`}`}).join("")+(editLoan==="new"?loanForm(null):"")||`<div class="empty">Ainda não há créditos.<br>Toca em “＋ Juntar crédito”.</div>`;
+    </button>${s.done?"":`<div class="qchips lq"><button class="qchip" type="button" data-loanam="${l.id}">💶 Pagar / amortizar${(l.am||[]).length?` (${l.am.length})`:""}</button><button class="qchip" type="button" data-loanplan="${l.id}" aria-expanded="${loanPlanOpen===l.id}">📄 Plano ${loanPlanOpen===l.id?"▴":"▾"}</button>${s.fam||!l.amount?"":`<button class="qchip" type="button" data-loandet="${l.id}">${loanDet===l.id?"Menos ▴":"Ver detalhes ›"}</button>`}</div>${loanPlanOpen===l.id?loanPlan(l,s):""}`}`}).join("")+(editLoan==="new"?loanForm(null):"")||`<div class="empty">Ainda não há créditos.<br>Toca em “＋ Juntar crédito”.</div>`;
   if(!L.length&&editLoan==="new")el.innerHTML=loanForm(null);
   document.getElementById("addLoan").hidden=editLoan==="new";renderLoanSim()}
 document.getElementById("addLoan").addEventListener("click",()=>{editLoan="new";renderLoans()});
@@ -5133,24 +5133,30 @@ let loanPlanOpen="";
 document.addEventListener("click",e=>{const t=e.target.closest("[data-loanam]");if(!t)return;const l=loans().find(x=>x.id===t.dataset.loanam);if(!l)return;const s=loanState(l), fam=!!s.fam, cur=ymOf(new Date());
   if(!fam&&!loanSched(l)){toast("Escreve primeiro o montante pedido do crédito (✏️)");return}
   const A=l.am||[], o=document.createElement("div");o.className="rdovl";
-  o.innerHTML=`<div class="rdsheet" role="dialog" style="max-height:88vh;overflow:auto"><div class="rdh">💶 Amortizar ${esc(l.name)}</div><div class="rdm">${fam?`Já pagaste ${eur(s.paidAmt)} · ainda deves ${eur(s.leftAmt)}`:`Em dívida ${eur(loanAmort(l,s).debt)} · ${s.left} prestações de ${eur(s.am?s.pay:+l.pay)}`}</div>
+  o.innerHTML=`<div class="rdsheet" role="dialog" style="max-height:88vh;overflow:auto"><div class="rdh">💶 Pagar ${esc(l.name)}</div><div class="rdm">${fam?`Já pagaste ${eur(s.paidAmt)} · ainda deves ${eur(s.leftAmt)}`:`Em dívida ${eur(loanAmort(l,s).debt)} · ${s.left} prestações de ${eur(s.am?s.pay:+l.pay)}`}</div>
+    <button type="button" class="qchip" data-la="all" style="align-self:flex-start">✅ Pagar tudo (${eur(fam?s.leftAmt:loanAmort(l,s).debt)})</button>
     <label class="f">Quanto entregaste (€)<input id="laV" type="text" inputmode="decimal" placeholder="ex.: 500"></label>
+    <label class="f">Saiu da conta<select id="laA"><option value="">Não registar</option>${accounts().map(a=>`<option value="${a.id}"${l.inAcc===a.id?" selected":""}>${esc(bankLabel(a.name))} · ${eur(+a.bal||0)}</option>`).join("")}</select></label>
     ${fam?"":`<label class="f">Mês<input id="laK" type="month" value="${cur}"></label>
     <label class="f">O banco ficou com<select id="laM"><option value="prazo">A mesma prestação (acaba mais cedo)</option><option value="prest">Prestação mais baixa (mesmo fim)</option></select></label>`}
     <div id="laP" class="note" style="margin:0"></div>
-    <button type="button" class="btn" data-la="ok">✓ Amortizar</button>
+    <button type="button" class="btn" data-la="ok">✓ Registar pagamento</button>
     ${A.length?`<div style="font-weight:600;margin-top:6px">Amortizações feitas</div>${A.map((a,i)=>`<div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${mLong(a.k)} · ${eur(+a.v)} · ${a.mode==="prest"?"prestação mais baixa":"acaba mais cedo"}</span><button type="button" class="back" data-la="del${i}" style="color:var(--bad)">Apagar</button></div>`).join("")}`:""}
     <button type="button" class="btn ghost" data-la="x">Cancelar</button></div>`;
   const val=()=>numIn(o.querySelector("#laV").value), tent=()=>{const v=val();if(!(v>0)||fam)return null;return{...l,am:[...A,{k:o.querySelector("#laK").value||cur,v,mode:o.querySelector("#laM").value}]}};
   const prev=()=>{const P=o.querySelector("#laP"), v=val();if(!(v>0)){P.textContent="";return}
     if(fam){const n={...l,pdv:(+l.pdv||0)+v}, a=loanFam(n);P.innerHTML=`Fica a dever <b>${eur(a.leftAmt)}</b> · termina em <b>${mLong(a.last)}</b>`;return}
-    const n=tent(), a=loanState(n), b=loanAmort(n,a), b0=loanAmort(l,s);P.innerHTML=`Termina em <b>${mLong(a.last)}</b>${a.last<(s.last||l.last)?` (antes ${mLong(s.last||l.last)})`:""} · prestação <b>${eur(a.pay)}</b><br>Poupas ~<b>${eur(Math.max(0,b0.intLeft-b.intLeft))}</b> em juros (o banco pode cobrar comissão de ~0,5%)`};
+    const n=tent(), a=loanState(n), b=loanAmort(n,a), b0=loanAmort(l,s);P.innerHTML=a.done?`<b style="color:var(--good)">Fica pago ✓</b> · poupas ~<b>${eur(Math.max(0,b0.intLeft-b.intLeft))}</b> em juros<br>Confirma o valor exato com o banco (pode haver comissão de ~0,5%).`:`Termina em <b>${mLong(a.last)}</b>${a.last<(s.last||l.last)?` (antes ${mLong(s.last||l.last)})`:""} · prestação <b>${eur(a.pay)}</b><br>Poupas ~<b>${eur(Math.max(0,b0.intLeft-b.intLeft))}</b> em juros (o banco pode cobrar comissão de ~0,5%)`};
   o.addEventListener("input",prev);
   o.addEventListener("click",ev=>{const q=ev.target.closest("[data-la]");if(ev.target!==o&&!q)return;const a=q?q.dataset.la:"x";if(a==="x"){o.remove();return}
+    if(a==="all"){const i=o.querySelector("#laV");i.value=String(Math.round((fam?s.leftAmt:loanAmort(l,s).debt)*100)/100).replace(".",",");const m=o.querySelector("#laM");if(m)m.value="prazo";prev();return}
     if(a.startsWith("del")){const i=+a.slice(3);if(!confirm("Apagar esta amortização?"))return;o.remove();const n={...l,am:A.filter((_,j)=>j!==i)};if(!n.am.length)delete n.am;putBill(n);loanBillSync(n);renderLoans();toast("Amortização apagada");return}
     const v=val();if(!(v>0)){toast("Escreve o valor");return}o.remove();
-    if(fam){putBill({...l,pdv:Math.round(((+l.pdv||0)+v)*100)/100});renderLoans();toast(`${eur(v)} entregues ✓`);return}
-    const n=tent();putBill(n);loanBillSync(n);renderLoans();const st=loanState(n);toast(`Amortizado ${eur(v)} · termina em ${mLong(st.last)} · ${eur(st.pay)}/mês`)});
+    /* o pagamento sai do saldo da conta escolhida */
+    {const ac=accounts().find(x=>x.id===o.querySelector("#laA").value);if(ac)putBill({...ac,bal:Math.round(((+ac.bal||0)-v)*100)/100,at:Date.now(),mv:[...(ac.mv||[]),{v:-v,d:ymd(new Date()),n:"Pagamento "+l.name}].slice(-60)})}
+    const endAsk=n=>{const st=loanState(n), b=n.bill&&bills.find(x=>x.id===n.bill);if(st.done&&b&&confirm(`${n.name} fica pago ✓\nApagar também a linha da prestação nas Contas?`))delBill(b.id)};
+    if(fam){const n={...l,pdv:Math.round(((+l.pdv||0)+v)*100)/100};putBill(n);renderLoans();toast(`${eur(v)} entregues ✓`);endAsk(n);return}
+    const n=tent();putBill(n);loanBillSync(n);renderLoans();const st=loanState(n);toast(st.done||st.left===0?`${n.name} pago ✓`:`Amortizado ${eur(v)} · termina em ${mLong(st.last)} · ${eur(st.pay)}/mês`);endAsk(n)});
   document.body.appendChild(o);setTimeout(()=>{const i=o.querySelector("#laV");if(i)i.focus()},50)});
 /* a linha do crédito nas Contas passa a ter a prestação nova a partir do mês que vem (a deste mês fica como estava) */
 function loanBillSync(l){const b=l.bill&&bills.find(x=>x.id===l.bill);if(!b)return;const st=loanState(l), np=Math.round((st.am?st.pay:+l.pay)*100)/100, cur=ymOf(new Date());
@@ -8613,7 +8619,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v574";
+const APPV="casa-v575";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
