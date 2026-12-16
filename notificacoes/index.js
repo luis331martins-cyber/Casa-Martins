@@ -55,6 +55,8 @@ const baseAmt = (b, k) => {
   if (b.from) for (const m of Object.keys(b.from).sort()) if (m <= k) v = +b.from[m] || 0;
   return v;
 };
+/* linha de um crédito: só entre a 1.ª e a última prestação (b.mon = {f, t} "AAAA-MM") */
+const inMon = (b, k) => !b.mon || !k || ((!b.mon.f || k >= b.mon.f) && (!b.mon.t || k <= b.mon.t));
 const monthAmt = (b, k) => b.amounts && b.amounts[k] != null ? +b.amounts[k] :
   typeof (b.paid && b.paid[k]) === "number" ? b.paid[k] : baseAmt(b, k);
 const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
@@ -121,7 +123,7 @@ async function morning(code, now) {
   const contas = [];
   /* A app começa a contar em novembro de 2026: antes disso não há contas para avisar */
   if (mk >= START) for (const b of bills) {
-    if (b.kind || !b.day || b.acm === "all") continue; // só contas fixas (as pagas por outra pessoa ficam de fora) (receitas, gastos do mês, contas bancárias e pratos têm kind)
+    if (b.kind || !b.day || b.acm === "all" || !inMon(b, mk)) continue; // só contas fixas (as pagas por outra pessoa ficam de fora) (receitas, gastos do mês, contas bancárias e pratos têm kind)
     const p = b.paid && b.paid[mk];
     if (p != null && p !== false) continue;
     const dd = b.dd && p !== false;
@@ -164,7 +166,7 @@ async function morning(code, now) {
   {
     const conf = [];
     if (mk >= START) for (const b of bills) {
-      if ((b.kind && b.kind !== "income") || !b.dd || !b.day) continue;
+      if ((b.kind && b.kind !== "income") || !b.dd || !b.day || !inMon(b, mk)) continue;
       const p = b.paid && b.paid[mk];
       const w = b.wait && b.wait[mk]; /* "Ainda não": volta a perguntar no dia seguinte */
       if (p === true || (p === false && !(w && w < now.date)) || (b.ok && b.ok[mk]) || ddDay(b, now.y, now.m) >= now.d) continue;
@@ -563,7 +565,7 @@ async function house(code, now) {
     }
     if (mkC >= START && bs.length) {
       for (const b of bs) {
-        if ((b.kind && b.kind !== "income") || !b.dd || !b.day || b.acm === "all") continue;
+        if ((b.kind && b.kind !== "income") || !b.dd || !b.day || b.acm === "all" || !inMon(b, mkC)) continue;
         /* no dia do débito, ou nos dias seguintes depois de responder "Ainda não" (uma vez por dia) */
         const espera = b.paid && b.paid[mkC] === false && b.wait && b.wait[mkC] && b.wait[mkC] < now.date;
         if (ddDay(b, now.y, now.m) !== now.d && !espera) continue;

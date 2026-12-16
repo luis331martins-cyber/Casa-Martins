@@ -3566,7 +3566,9 @@ const spentCash=(b,k)=>spends(b,k).reduce((s,x)=>s+(x.card?0:(+x.v||0)),0), spen
 /* Valor de um mês: amounts[mês] (só nesse mês), senão o valor em vigor desde from[mês] (meses seguintes), senão amount.
    Versões antigas guardavam o valor pago em paid[mês] como número: ainda conta. */
 const baseAmt=(b,k)=>{let v=+b.amount||0;if(b.from)for(const m of Object.keys(b.from).sort())if(m<=k)v=+b.from[m]||0;return v};
-const monthAmt=(b,k)=>b.amounts&&b.amounts[k]!=null?+b.amounts[k]:typeof(b.paid&&b.paid[k])==="number"?b.paid[k]:baseAmt(b,k);
+/* Pedido (16/12): linha de um crédito só existe entre a 1.ª e a última prestação (b.mon={f,t} "AAAA-MM") */
+const inMon=(b,k)=>!b.mon||!k||(!b.mon.f||k>=b.mon.f)&&(!b.mon.t||k<=b.mon.t);
+const monthAmt=(b,k)=>!inMon(b,k)?0:b.amounts&&b.amounts[k]!=null?+b.amounts[k]:typeof(b.paid&&b.paid[k])==="number"?b.paid[k]:baseAmt(b,k);
 const ymOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
 /* Paga (ou recebida): paid[mês]=true/false; com débito direto (dd) fica paga sozinha quando passa o dia */
 /* Débitos diretos (contas) só ficam pagos quando se confirma que saíram (no "Confirmar" do Início ou marcando à mão);
@@ -3675,6 +3677,9 @@ function hmBuyFix(snap){if(hmBuyDone||!bills.length||(snap&&snap.metadata&&snap.
    o usado escreve-se com o valor do banco, que já as inclui. */
 let autoFillDone=false;
 function autoFill(snap){if(autoFillDone||!bills.length||(snap&&snap.metadata&&snap.metadata.fromCache))return;autoFillDone=true;const td=ymd(new Date());
+  /* Pedido (16/12): a linha da prestação de um crédito só começa no mês da 1.ª prestação (se antes disso nada foi pago nessa linha) */
+  loans().forEach(l=>{const b=l.bill&&bills.find(x=>x.id===l.bill);if(!b||!l.first||b.mon&&b.mon.f===l.first)return;
+    if(Object.entries(b.paid||{}).some(([k,v])=>k<l.first&&v!==false&&v!=null))return;putBill({...b,mon:{...(b.mon||{}),f:l.first}})});
   cards().forEach(c=>{if((c.buys||[]).some(y=>y.adj&&y.n==="Juros e impostos (acerto com o banco)"))putBill({...c,buys:c.buys.map(y=>y.adj&&y.n==="Juros e impostos (acerto com o banco)"?{...y,n:"Juros e impostos"}:y)})});
   cards().filter(c=>isCredit(c)&&c.cd&&(c.auto||[]).some(a=>a.t==="compra"&&!a.bill&&+a.v>0)).forEach(c=>{const sk=stmtK(c), [y,m]=sk.split("-").map(Number), add=[];
     for(const mk of [ymOf(new Date(y,m-2,1)),sk])for(const a of c.auto){if(a.t!=="compra"||a.bill||!(+a.v>0))continue;const [yy,mm]=mk.split("-").map(Number), d=`${mk}-${String(Math.min(+a.day||1,new Date(yy,mm,0).getDate())).padStart(2,"0")}`, id=`auto-${a.id}-${mk}`;
@@ -3773,7 +3778,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
    document.getElementById("mLabel").innerHTML=`${label[0].toUpperCase()+label.slice(1)}<small class="mrange" data-cycedit="${mKey()}" role="button" style="cursor:pointer">${f(a)} – ${f(b)} ✎</small>`}
   const byName=(a,b)=>a.name.localeCompare(b.name,"pt");
   const order=sortBy==="name"?byName:sortBy==="amt"?(a,b)=>planned(b,k)-planned(a,k)||byName(a,b):(a,b)=>(a.day||99)-(b.day||99)||byName(a,b);
-  const all=contas(), list=fixas().sort(order), buds=all.filter(isBud).sort(sortBy==="day"?byName:order).sort((a,c)=>/^outros/i.test(a.name||"")-/^outros/i.test(c.name||""));
+  const all=contas().filter(b=>inMon(b,k)), list=fixas().filter(b=>inMon(b,k)).sort(order), buds=all.filter(isBud).sort(sortBy==="day"?byName:order).sort((a,c)=>/^outros/i.test(a.name||"")-/^outros/i.test(c.name||""));
   const inc=bills.filter(isInc).sort(order);
   document.querySelectorAll("[data-sort]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.sort===sortBy));
   document.getElementById("mPrev").disabled=k<=START;
@@ -3795,7 +3800,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
   /* mês da casa: vai do dia do ordenado (último dia útil do mês anterior) ao penúltimo dia útil */
   const isCur=mKey()===houseKey(now), today=ymOf(now)===mKey()?now.getDate():ymOf(now)<mKey()?0:99;
   const curK=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
-  const overdue=curK<START?0:fixas().filter(b=>b.day&&b.day<=today&&!b.dd&&!isPaid(b,curK)).length;
+  const overdue=curK<START?0:fixas().filter(b=>inMon(b,curK)&&b.day&&b.day<=today&&!b.dd&&!isPaid(b,curK)).length;
   const bb=document.getElementById("billBadge"); bb.hidden=!overdue; bb.textContent=overdue;
   if(typeof renderCal==="function")renderCal();
   const el=document.getElementById("bills");
@@ -4258,7 +4263,7 @@ document.addEventListener("submit",e=>{
   toast(`${eur(v)} em ${b.name}`);if(bk)spendBank(b,v,bk);
 });
 document.getElementById("payAll").addEventListener("click",()=>{
-  const k=mKey(), todo=fixas().filter(b=>!isPaid(b,k));
+  const k=mKey(), todo=fixas().filter(b=>inMon(b,k)&&!isPaid(b,k));
   const label=new Date(viewY,viewM,1).toLocaleDateString("pt-PT",{month:"long"});
   if(!todo.length||!confirm(`Marcar ${todo.length} conta${todo.length===1?"":"s"} como paga${todo.length===1?"":"s"} em ${label}?`))return;
   todo.forEach(b=>putBill({...b,paid:{...(b.paid||{}),[k]:true}}));toast("Marcadas como pagas");
@@ -4349,7 +4354,7 @@ hello();
 document.getElementById("nameForm").addEventListener("submit",e=>{e.preventDefault();
   const n=document.getElementById("myName").value.trim();if(!n)return;setMyName(n);toast("Olá, "+myName()+"!");show("inicio")});
 function billsOn(dateStr){if(dateStr.slice(0,7)<START)return[];const d=new Date(dateStr+"T00:00");const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
-  return fixas().filter(b=>b.day&&(b.dd?ymd(new Date(d.getFullYear(),d.getMonth(),ddD(b,dateStr.slice(0,7))))===dateStr:Math.min(b.day,last)===d.getDate()))}
+  return fixas().filter(b=>inMon(b,dateStr.slice(0,7))&&b.day&&(b.dd?ymd(new Date(d.getFullYear(),d.getMonth(),ddD(b,dateStr.slice(0,7))))===dateStr:Math.min(b.day,last)===d.getDate()))}
 /* Marcações de vários dias: {date (primeiro dia), end (último dia)} */
 const evEnd=e=>e.end&&e.end>e.date?e.end:e.date, evOn=(e,ds)=>ds>=e.date&&ds<=evEnd(e);
 const dDiff=(a,b)=>Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5);
@@ -4418,7 +4423,7 @@ function renderAlerts(){setTimeout(()=>{if(typeof renderFolders==="function")saf
   /* Só o que importa para hoje e amanhã (os avisos com mais antecedência vão nas notificações); o orçamento vê-se nas Contas */
   if(false)contas().filter(isBud).forEach(b=>{const sp=spentOf(b,mk), lim=monthAmt(b,mk);
     if(lim&&sp>lim)A.push({o:2,cls:"warn",dot:"bad",go:"despesas",name:`${b.name}: acima do orçamento`,meta:`Gasto ${eur(sp)} de ${eur(lim)}`});});
-  if(mk>=START)fixas().forEach(b=>{if(!b.day||isPaid(b,mk))return;const d=Math.min(b.day,last);
+  if(mk>=START)fixas().forEach(b=>{if(!b.day||!inMon(b,mk)||isPaid(b,mk))return;const d=Math.min(b.day,last);
     const v=eur(monthAmt(b,mk));
     if(d<td&&!b.dd)A.push({o:0,cls:"bad",dot:"bad",go:"despesas",name:`${b.name} por pagar`,meta:`Atrasada desde dia ${d} · ${v}`});
     /* as contas e débitos de hoje e amanhã já aparecem na Agenda (e no "Confirmar"); aqui só as atrasadas */});
@@ -5236,10 +5241,10 @@ document.addEventListener("submit",e=>{const id=e.target.dataset.loanform;if(!id
     setTimeout(()=>toast(`💶 ${bankLabel(a.name)}: +${eur(v)} · ${l.name}`),1800)}
   /* Ligação à linha da prestação nas Contas: a prestação e o dia ficam iguais nos dois sítios */
   const lk=f.l.value;
-  if(lk==="new"){const b={id:uid(),name:l.name,amount:l.pay,day:l.day,dd:true,paid:{}};putBill(b);l.bill=b.id}
+  if(lk==="new"){const b={id:uid(),name:l.name,amount:l.pay,day:l.day,dd:true,paid:{},mon:{f:l.first}};putBill(b);l.bill=b.id}
   else if(lk){l.bill=lk;const b=bills.find(x=>x.id===lk);if(b){const st=loanState(l), np=Math.round((st.am?st.pay:l.pay)*100)/100, cur=ymOf(new Date()), am={...(b.amounts||{})};
     /* a prestação nova conta a partir do mês que vem (a deste mês fica) */
-    if(Math.abs(np-(+b.amount||0))>.005&&old&&old.bill===lk&&am[cur]==null)am[cur]=+b.amount||0;if(Math.abs(np-(+b.amount||0))>.005||+b.day!==l.day)putBill({...b,amount:np,day:l.day,amounts:am})}}
+    if(Math.abs(np-(+b.amount||0))>.005&&old&&old.bill===lk&&am[cur]==null)am[cur]=+b.amount||0;if(Math.abs(np-(+b.amount||0))>.005||+b.day!==l.day||!b.mon||b.mon.f!==l.first)putBill({...b,amount:np,day:l.day,amounts:am,mon:{...(b.mon||{}),f:l.first}})}}
   else delete l.bill;
   editLoan="";putBill(l);renderLoans();toast(lk==="new"?"Crédito guardado e juntado às Contas":"Crédito guardado")});
 /* Nas Contas, "Crédito 22/36 ›" abre o crédito no separador Créditos */
@@ -6526,7 +6531,7 @@ document.addEventListener("submit",e=>{const f=e.target, ds=f.dataset;
    Contas: b.ok[mês]=true quando se confirma; "Não saiu" põe paid[mês]=false (fica por pagar). Marcações: done / skip. */
 function confPending(){const L=[], t=new Date(), td=ymd(t), cur=ymOf(t), prev=ymOf(new Date(t.getFullYear(),t.getMonth()-1,1));
   for(const k of [prev,cur]){if(k<START)continue;const last=new Date(+k.slice(0,4),+k.slice(5),0).getDate();
-    bills.filter(b=>(!b.kind||b.kind==="income")&&b.dd&&b.day&&b.acm!=="all").forEach(b=>{const p=b.paid&&b.paid[k], w=b.wait&&b.wait[k];
+    bills.filter(b=>(!b.kind||b.kind==="income")&&b.dd&&b.day&&b.acm!=="all"&&inMon(b,k)).forEach(b=>{const p=b.paid&&b.paid[k], w=b.wait&&b.wait[k];
       /* Pedido (16/12): "Ainda não" volta a perguntar no dia seguinte, até sair */
       if(p===true||(b.ok&&b.ok[k])||(p===false&&!(w&&w<td)))return;
       const ds=ymd(new Date(+k.slice(0,4),+k.slice(5)-1,ddD(b,k)));if(ds>td)return;
@@ -8619,7 +8624,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v575";
+const APPV="casa-v576";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
