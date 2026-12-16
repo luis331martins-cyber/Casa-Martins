@@ -1361,6 +1361,9 @@ header.hdr .wxchip{grid-column:1;grid-row:1;justify-self:start;z-index:1;display
 header.hdr .wxchip b{font-weight:700;line-height:1.1}header.hdr #wxI{font-size:20px}header.hdr .wxchip{max-width:150px;text-align:left}
 header.hdr .wxtx{display:flex;flex-direction:column;min-width:0}header.hdr .wxtx small{font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}header.hdr .wxtx small:empty{display:none}
 .wxd{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;font-size:16px}.wxd small{color:var(--muted)}
+.cfrow:has(.cfdays){grid-template-columns:1fr}
+.cfdays{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 100%}.cfdays small{width:100%;color:var(--muted);font-size:13px;font-weight:600}
+.cfdays .qchip{background:var(--accent);color:#fff}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -3891,7 +3894,7 @@ function renderBills(){clearTimeout(hbsT);hbsT=setTimeout(()=>{if(typeof holdBil
     if(!p&&isCur&&b.day&&b.dd){const D=ddD(b,k), mv=D!==Math.min(b.day,new Date(viewY,viewM+1,0).getDate())?` (dia ${b.day} não é dia útil)`:"";
       if(D<=today) when=`<span class="warn">Débito ${D===today?"hoje":"dia "+D}${mv} · confirma se saiu</span>`; else if(D-today<=3||mv) when=`<span class="warn">Débito ${D>new Date(viewY,viewM+1,0).getDate()?"no início do mês seguinte":"dia "+D}${mv}</span>`}
     else if(!p&&isCur&&b.day){ if(false); else if(b.day<today) when=`<span class="bad">Atrasada · dia ${b.day}</span>`; else if(b.day-today<=3) when=`<span class="warn">${b.dd?"Débito ":""}${b.day===today?(b.dd?"hoje":"Vence hoje"):(b.dd?"dia ":"Vence dia ")+b.day}</span>`; }
-    if(p) when=`<span class="ok">Paga</span>${b.dd?" · débito direto":""}`;
+    if(p) when=`<span class="ok">${isInc(b)?"Recebida":"Paga"}</span>${b.pd&&b.pd[k]?` · ${isInc(b)?"entrou":"saiu"} a ${fmtD(b.pd[k]).replace(/ \d{4}$/,"")}`:b.dd?" · débito direto":""}`;
     when+=only+partTxt(b,k);
     const ln=typeof loans==="function"&&loans().find(l=>l.bill===b.id);
     if(ln){const st=loanState(ln);when+=` · <span class="loanlink" data-goloan="${ln.id}" role="link">Crédito ${st.paid}/${st.n} ›</span>`}
@@ -6513,13 +6516,20 @@ function renderConf(){const sec=document.getElementById("confSec");if(sec){sec.h
   const quando=ds=>{const d=daysTo(ds);return d===0?"hoje":d===-1?"ontem":fmtD(ds).replace(/ \d{4}$/,"")};
   box.innerHTML=`<div class="ah">✅ Confirmar</div><div class="an">O que estava agendado já aconteceu? Confirma para ficar tudo certo.</div>`+L.slice(0,8).map(x=>x.type==="bill"
     ?`<div class="cfrow"><span style="min-width:0"><b>${x.inc?"💶":"🏦"} ${esc(x.b.name)} · ${eur(monthAmt(x.b,x.k))}</b><small>${x.inc?"Devia ter entrado":"Débito direto"} ${quando(x.ds)}${x.w?` · ainda não tinha ${x.inc?"entrado":"saído"} ${quando(x.w)}`:""}</small></span>
-        <button type="button" class="btn" data-conf="b|${x.b.id}|${x.k}|1">✓ ${x.inc?"Entrou":"Saiu"}</button><button type="button" class="btn ghost" data-conf="b|${x.b.id}|${x.k}|0">⏳ Ainda não</button></div>`
+        ${confPick===x.b.id+"|"+x.k?`<span class="cfdays"><small>${x.inc?"Entrou":"Saiu"} em que dia?</small>${(()=>{const D=[];for(let d=new Date(x.ds+"T12:00");ymd(d)<=ymd(new Date())&&D.length<10;d.setDate(d.getDate()+1))D.push(ymd(d));return D.slice(-7)})().map(d=>`<button type="button" class="qchip" data-confd="${x.b.id}|${x.k}|${d}">${quando(d)}</button>`).join("")}</span>`
+          :`<button type="button" class="btn" data-conf="b|${x.b.id}|${x.k}|1">✓ ${x.inc?"Entrou":"Saiu"}</button><button type="button" class="btn ghost" data-conf="b|${x.b.id}|${x.k}|0">⏳ Ainda não</button>`}</div>`
     :`<div class="cfrow"><span style="min-width:0"><b>📅 ${esc(x.e.title)}</b><small>${quando(x.ds)}${x.e.time?" às "+x.e.time:""}</small></span>
         <button type="button" class="btn" data-conf="e|${x.e.id}||1">✓ Feito</button><button type="button" class="btn ghost" data-conf="e|${x.e.id}||0">✗ Não</button></div>`).join("")
     +(L.length>8?`<div class="an" style="padding-top:8px">E mais ${L.length-8}…</div>`:"")}
+/* Pedido (16/12): "Saiu" pergunta em que dia (do dia marcado até hoje), quando não foi hoje */
+let confPick="";
+document.addEventListener("click",e=>{const t=e.target.closest("[data-confd]");if(!t)return;const [id,k,d]=t.dataset.confd.split("|"), b=bills.find(x=>x.id===id);if(!b)return;
+  const wt={...(b.wait||{})};delete wt[k];confPick="";putBill({...b,paid:{...(b.paid||{}),[k]:true},ok:{...(b.ok||{}),[k]:true},pd:{...(b.pd||{}),[k]:d},wait:wt});
+  toast(`${b.name}: ${isInc(b)?"entrou":"saiu"} a ${fmtD(d).replace(/ \d{4}$/,"")} ✓`);safe("Confirmar",renderConf);safe("Alertas",renderAlerts);safe("Contas",renderBills)});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-conf]");if(!t)return;const [ty,id,k,yes]=t.dataset.conf.split("|"), ok=yes==="1";
   if(ty==="b"){const b=bills.find(x=>x.id===id);if(!b)return;
     const td=ymd(new Date()), wt={...(b.wait||{})};delete wt[k];
+    if(ok){const x=confPending().find(y=>y.type==="bill"&&y.b.id===id&&y.k===k);if(x&&x.ds<td){confPick=id+"|"+k;safe("Confirmar",renderConf);return}}
     if(ok)putBill({...b,paid:{...(b.paid||{}),[k]:true},ok:{...(b.ok||{}),[k]:true},pd:{...(b.pd||{}),[k]:td},wait:wt});
     else{const okm={...(b.ok||{})};delete okm[k];putBill({...b,paid:{...(b.paid||{}),[k]:false},ok:okm,wait:{...wt,[k]:td}})}
     toast(ok?`${b.name}: ${isInc(b)?"entrou":"saiu"} hoje ✓`:`${b.name}: ainda não ${isInc(b)?"entrou":"saiu"}. Pergunto outra vez amanhã.`)}
@@ -8582,7 +8592,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v569";
+const APPV="casa-v570";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
