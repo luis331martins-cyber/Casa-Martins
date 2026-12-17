@@ -5138,7 +5138,18 @@ let loanDet="";document.addEventListener("click",e=>{const t=e.target.closest("[
 let loanPlanOpen="";
 /* Pedido (15/11): amortizar — nos créditos do banco abate a dívida (acabar mais cedo ou baixar a prestação); no dos pais soma ao que já se pagou */
 document.addEventListener("click",e=>{const t=e.target.closest("[data-loanam]");if(!t)return;const l=loans().find(x=>x.id===t.dataset.loanam);if(!l)return;const s=loanState(l), fam=!!s.fam, cur=ymOf(new Date());
-  if(!fam&&!loanSched(l)){toast("Escreve primeiro o montante pedido do crédito (✏️)");return}
+  /* Pedido (17/12): sem montante (ou com valores que não batem) pede-o aqui mesmo, em vez de mandar editar o crédito */
+  if(!fam&&!loanSched(l)){const n=Math.max(1,mIdx(l.last)-mIdx(l.first)+1), bad=+l.amount>0, q=document.createElement("div");q.className="rdovl";
+    q.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">💶 Pagar ${esc(l.name)}</div>
+      <div class="rdm">${bad?`Com ${n} prestações de ${eur(+l.pay)} (${mLong(l.first)} a ${mLong(l.last)}) não dá para pagar ${eur(+l.amount)}. Confirma o montante pedido e a última prestação.`:"Para saber quanto falta pagar, a app precisa do montante que pediste ao banco (está no contrato)."}</div>
+      <label class="f">Montante pedido (€)<input id="lqM" type="text" inputmode="decimal" value="${bad?String(l.amount).replace(".",","):""}" placeholder="ex.: 5000"></label>
+      <label class="f">Última prestação<input id="lqL" type="month" value="${l.last||""}"></label>
+      <button type="button" class="btn" data-lq="ok">Continuar</button><button type="button" class="btn ghost" data-lq="x">Cancelar</button></div>`;
+    q.addEventListener("click",ev=>{const b=ev.target.closest("[data-lq]");if(ev.target!==q&&!b)return;if(!b||b.dataset.lq==="x"){q.remove();return}
+      const m=numIn(q.querySelector("#lqM").value), la=q.querySelector("#lqL").value||l.last;if(!(m>0)){toast("Escreve o montante pedido");return}
+      const nl={...l,amount:m,last:la};if(!loanSched(nl)){toast(`${Math.max(1,mIdx(la)-mIdx(l.first)+1)} prestações de ${eur(+l.pay)} não chegam para ${eur(m)}: confirma os valores`);return}
+      q.remove();putBill(nl);renderLoans();setTimeout(()=>{const t2=document.querySelector(`[data-loanam="${l.id}"]`);if(t2)t2.click()},150)});
+    document.body.appendChild(q);setTimeout(()=>q.querySelector("#lqM").focus(),50);return}
   const A=l.am||[], o=document.createElement("div");o.className="rdovl";
   o.innerHTML=`<div class="rdsheet" role="dialog" style="max-height:88vh;overflow:auto"><div class="rdh">💶 Pagar ${esc(l.name)}</div><div class="rdm">${fam?`Já pagaste ${eur(s.paidAmt)} · ainda deves ${eur(s.leftAmt)}`:`Em dívida ${eur(loanAmort(l,s).debt)} · ${s.left} prestações de ${eur(s.am?s.pay:+l.pay)}`}</div>
     <button type="button" class="qchip" data-la="all" style="align-self:flex-start">✅ Pagar tudo (${eur(fam?s.leftAmt:loanAmort(l,s).debt)})</button>
@@ -8626,7 +8637,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v577";
+const APPV="casa-v578";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
