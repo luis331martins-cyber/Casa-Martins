@@ -3028,6 +3028,7 @@ document.getElementById("wx").addEventListener("click",()=>{if(!wxGet("casa-wx-l
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">${WXI(d.current.weather_code)} ${Math.round(d.current.temperature_2m)}° · ${WXN(d.current.weather_code)}</div><div class="rdm">${(()=>{const l=wxGet("casa-wx-loc");return l&&l.name?"📍 "+esc(l.name)+" · ":""})()}Sensação de ${Math.round(d.current.apparent_temperature)}°</div>
     <div class="wxd">${D.time.map((t,i)=>`<span>${WXI(D.weather_code[i])}</span><span>${i<2?N[i]:(w=>w[0].toUpperCase()+w.slice(1))(new Date(t+"T12:00").toLocaleDateString("pt-PT",{weekday:"long"}))}${D.precipitation_probability_max[i]!=null?` <small>· chuva ${D.precipitation_probability_max[i]}%</small>`:""}</span><b>${Math.round(D.temperature_2m_max[i])}° <small>${Math.round(D.temperature_2m_min[i])}°</small></b>`).join("")}</div>
     <button type="button" class="btn ghost" data-wxloc="1">📍 Atualizar a localização</button>
+    <label class="tick" style="font-size:14px;padding:4px 2px"><input type="checkbox" class="switch" data-wxauto="1"${wxAutoOn()?" checked":""}> Atualizar a localização sempre que abro a app <small style="color:var(--muted);display:block">o iPhone pode perguntar se deixas usar a localização</small></label>
     <button type="button" class="btn ghost" data-wxname="1">✏️ Mudar o nome do sítio</button>
     <a class="btn ghost" href="weather://" style="text-align:center;text-decoration:none">🌦️ Abrir a app Tempo do iPhone</a><button type="button" class="btn ghost" data-rdx="1">Fechar</button></div>`;
   o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-rdx]"))return o.remove();if(e.target.closest("[data-wxloc]")){o.remove();wxLocate()}
@@ -3035,13 +3036,17 @@ document.getElementById("wx").addEventListener("click",()=>{if(!wxGet("casa-wx-l
 /* Pedido (16/12): sempre que se entra na app, a localização atualiza sozinha (sem perguntar nem avisar), no máximo de 5 em 5 min.
    Se mudou mais de ~300 m, volta a procurar o nome do sítio e o tempo desse sítio. */
 let wxAt=0;
-/* Só atualiza sozinho se o iPhone já deixou usar a localização sem perguntar; senão fica a última (atualiza-se no 📍) */
-async function wxAuto(){const loc=wxGet("casa-wx-loc");if(!loc||!navigator.geolocation||Date.now()-wxAt<5*6e4)return wxLoad();
+/* Ao abrir a app: o tempo atualiza sempre (se tiver mais de 5 min); a localização atualiza sozinha se o iPhone já deixou
+   ou se está ligado "Atualizar a localização sempre que abro a app" (aí o iPhone pode perguntar) */
+const wxAutoOn=()=>{try{return localStorage.getItem("casa-wx-auto")==="1"}catch(e){return false}};
+document.addEventListener("change",e=>{const t=e.target.closest("[data-wxauto]");if(!t)return;try{localStorage.setItem("casa-wx-auto",t.checked?"1":"0")}catch(x){}if(t.checked){wxAt=0;wxAuto()}});
+async function wxAuto(){const loc=wxGet("casa-wx-loc"), c=wxGet("casa-wx"), fresh=()=>wxLoad(!c||Date.now()-c.at>5*6e4);
+  if(!loc||!navigator.geolocation||Date.now()-wxAt<5*6e4)return fresh();
   let st="";try{st=(await navigator.permissions.query({name:"geolocation"})).state}catch(e){}
-  if(st!=="granted")return wxLoad();wxAt=Date.now();
+  if(st!=="granted"&&!(wxAutoOn()&&st!=="denied"))return fresh();wxAt=Date.now();
   navigator.geolocation.getCurrentPosition(p=>{const lat=Math.round(p.coords.latitude*1000)/1000, lon=Math.round(p.coords.longitude*1000)/1000, cur=wxGet("casa-wx-loc")||{};
     const far=Math.hypot((lat-cur.lat)*111,(lon-cur.lon)*111*Math.cos(lat*Math.PI/180))>0.3;
-    if(far){wxSet("casa-wx-loc",{lat,lon});wxLoad(true)}else wxLoad()},()=>wxLoad(),{enableHighAccuracy:false,timeout:10000,maximumAge:2*6e4})}
+    if(far){wxSet("casa-wx-loc",{lat,lon});wxLoad(true)}else fresh()},()=>fresh(),{enableHighAccuracy:false,timeout:10000,maximumAge:2*6e4})}
 wxShow();setTimeout(wxAuto,800);setInterval(()=>{if(!document.hidden)wxLoad()},20*6e4);document.addEventListener("visibilitychange",()=>{if(!document.hidden)wxAuto()});
 function aiAsk(pre){const o=document.createElement("div");o.className="rdovl";const hasK=!!tvKey();
   o.innerHTML=`<div class="rdsheet" role="dialog" style="max-height:92vh;overflow:auto"><div class="rdh">✨ Perguntar à IA</div><div class="rdm">${hasK?"Responde aqui mesmo (pesquisa na internet, com as fontes).":"Liga o Tavily nas Definições para a resposta aparecer aqui. Sem isso, abre o Gemini."} Não ponhas nomes nem dados pessoais.</div>
@@ -8637,7 +8642,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v578";
+const APPV="casa-v579";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
