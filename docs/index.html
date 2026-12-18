@@ -3038,7 +3038,7 @@ document.getElementById("wx").addEventListener("click",()=>{if(!wxGet("casa-wx-l
 let wxAt=0;
 /* Ao abrir a app: o tempo atualiza sempre (se tiver mais de 5 min); a localização atualiza sozinha se o iPhone já deixou
    ou se está ligado "Atualizar a localização sempre que abro a app" (aí o iPhone pode perguntar) */
-const wxAutoOn=()=>{try{return localStorage.getItem("casa-wx-auto")!=="0"}catch(e){return true}};
+const wxAutoOn=()=>{try{return localStorage.getItem("casa-wx-auto")==="1"}catch(e){return false}};
 document.addEventListener("change",e=>{const t=e.target.closest("[data-wxauto]");if(!t)return;try{localStorage.setItem("casa-wx-auto",t.checked?"1":"0")}catch(x){}if(t.checked){wxAt=0;wxAuto()}});
 async function wxAuto(){const loc=wxGet("casa-wx-loc"), c=wxGet("casa-wx"), fresh=()=>wxLoad(!c||Date.now()-c.at>5*6e4);
   if(!loc||!navigator.geolocation||Date.now()-wxAt<5*6e4)return fresh();
@@ -8642,7 +8642,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v580";
+const APPV="casa-v581";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
