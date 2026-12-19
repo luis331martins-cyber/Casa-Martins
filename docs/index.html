@@ -5906,8 +5906,8 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
   o.addEventListener("submit",ev=>{const f=ev.target.closest("[data-hfbuy]");if(!f)return;ev.preventDefault();
     let t=String(f.v.value).trim().replace(/\s|€/g,"");if(/,/.test(t))t=t.replace(/\./g,"").replace(",",".");const tot=Math.round(parseFloat(t)*100)/100;if(!tot||tot<=0){toast("Escreve o valor");return}
     /* Pedido (19/12): parte paga com o saldo do cartão Continente — do banco/cartão sai só o resto; o total fica na descrição */
-    const ct=f.ct&&!f.querySelector("[data-hfctl]").hidden?Math.round((numIn(f.ct.value)||0)*100)/100:0;if(ct>=tot){toast("O saldo Continente tem de ser menos que o total");return}
-    const v=Math.round((tot-ct)*100)/100, ctN=ct>0?`${eur(tot)}, ${eur(ct)} saldo Continente`:"";
+    const ct=f.ct&&!f.querySelector("[data-hfctl]").hidden?Math.round((numIn(f.ct.value)||0)*100)/100:0;/* se o saldo Continente for maior ou igual ao Valor, o Valor é o que saiu do banco (total = Valor + saldo) */
+    const paidOnly=ct>0&&ct>=tot, v=paidOnly?tot:Math.round((tot-ct)*100)/100, ctN=ct>0?`${eur(paidOnly?tot+ct:tot)}, ${eur(ct)} saldo Continente`:"";
     const n=f.n.value.trim().slice(0,40), w="", ml=f.ml.value, d=ymd(new Date()), gift=f.g.value, bud=f.b.value==="prendas"||(gift&&!f.b.value)?hfPrendas().id:f.b.value, B=bud&&bills.find(x=>x.id===bud&&isBud(x)), set=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};set("casa-hfmode",f.m.value);
     const n2=ctN?`${n?n+" ":""}(${ctN})`:n;
     if(f.m.value==="cred"){const id=f.c.value;if(!cards().some(c=>c.id===id&&isCredit(c))){toast("Escolhe o cartão de crédito");return}set("casa-hfcard",id);
@@ -8652,7 +8652,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v583";
+const APPV="casa-v584";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
