@@ -5858,6 +5858,7 @@ function hfGiftSave(g,v,what){if(!g)return"";const [t,id]=[g.slice(0,1),g.slice(
 function hfPrendas(){let g=bills.find(x=>isBud(x)&&/prenda|presente/i.test(x.name||""));if(!g){g={id:"bud-prendas",name:"Prendas",amount:0,day:0,kind:"budget",spent:{}};putBill(g)}return g}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bdbuy]");if(!b)return;hfPreset={step:"card",gift:"b:"+b.dataset.bdbuy};document.getElementById("hFab").click()});
 /* Pedido (19/12): nos eventos (ex.: aniversário da Lara) registar o presente com o valor, como nos aniversários — sai da conta ou do cartão */
+document.addEventListener("change",e=>{const t=e.target.closest("[data-hfct]");if(!t)return;const l=t.closest("form").querySelector("[data-hfctl]");l.hidden=!t.checked;if(t.checked)l.querySelector("input").focus()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-evtbuy]");if(!b)return;hfPreset={step:"card",gift:"e:"+b.dataset.evtbuy};document.getElementById("hFab").click()});
 document.getElementById("hFab").addEventListener("click",()=>{const o=document.createElement("div");o.className="rdovl";
   const act=[["comprei","🧺","Comprei para casa","Iogurtes, leite, fruta… soma em casa","#30b0c7"],["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"]];
@@ -5878,6 +5879,8 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
       <input type="hidden" name="m" value="${mode}"><input type="hidden" name="c" value="${defC}"><input type="hidden" name="a" value="${defA}"><input type="hidden" name="b" value="${pre||""}"><input type="hidden" name="ml" value=""><input type="hidden" name="g" value="${esc(hfPreset&&hfPreset.gift||"")}">
       <input name="v" inputmode="decimal" placeholder="Valor (€)" class="hfv" required>
       <div class="qchips fq">${[10,20,50,100].map(v=>`<button type="button" class="qchip" data-buyv="${v}">${v} €</button>`).join("")}</div>
+      <label class="tick" style="font-size:14px;margin:2px 0"><input type="checkbox" class="switch" data-hfct="1"> Paguei parte com saldo do cartão Continente</label>
+      <label class="f" data-hfctl hidden>Do saldo Continente (€)<input name="ct" inputmode="decimal" placeholder="ex.: 27,00"><small style="color:var(--muted);text-transform:none;letter-spacing:0">No Valor escreve o total da compra. Do banco sai só o resto.</small></label>
       <div class="hfl">Que gasto?</div>
       <div class="qchips fq hfbuds">${L.map(([id,l])=>`<button type="button" class="qchip${pre!=null&&id===pre?" on":""}" data-hfbud="${id}">${esc(l)}</button>`).join("")}</div>
       <div class="hfopts">${pre!=null?hfOpts(pre):""}</div>
@@ -5901,14 +5904,18 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
     const g=t.closest("[data-hfgrp]");if(g){const grp=g.dataset.hfgrp;o.remove();show("casa");hmTab="compras";try{localStorage.setItem("casa-hmtab","compras")}catch(e){}editHm="new";renderHome();
       setTimeout(()=>{const f=document.querySelector('[data-hmform="new"]');if(!f)return;f.g.value=grp;f.querySelectorAll("[data-fset^='g|']").forEach(x=>x.classList.toggle("on",x.dataset.fset==="g|"+grp));f.scrollIntoView({block:"start",behavior:"smooth"});setTimeout(()=>f.n.focus({preventScroll:true}),350)},80)}});
   o.addEventListener("submit",ev=>{const f=ev.target.closest("[data-hfbuy]");if(!f)return;ev.preventDefault();
-    let t=String(f.v.value).trim().replace(/\s|€/g,"");if(/,/.test(t))t=t.replace(/\./g,"").replace(",",".");const v=Math.round(parseFloat(t)*100)/100;if(!v||v<=0){toast("Escreve o valor");return}
+    let t=String(f.v.value).trim().replace(/\s|€/g,"");if(/,/.test(t))t=t.replace(/\./g,"").replace(",",".");const tot=Math.round(parseFloat(t)*100)/100;if(!tot||tot<=0){toast("Escreve o valor");return}
+    /* Pedido (19/12): parte paga com o saldo do cartão Continente — do banco/cartão sai só o resto; o total fica na descrição */
+    const ct=f.ct&&!f.querySelector("[data-hfctl]").hidden?Math.round((numIn(f.ct.value)||0)*100)/100:0;if(ct>=tot){toast("O saldo Continente tem de ser menos que o total");return}
+    const v=Math.round((tot-ct)*100)/100, ctN=ct>0?`${eur(tot)}, ${eur(ct)} saldo Continente`:"";
     const n=f.n.value.trim().slice(0,40), w="", ml=f.ml.value, d=ymd(new Date()), gift=f.g.value, bud=f.b.value==="prendas"||(gift&&!f.b.value)?hfPrendas().id:f.b.value, B=bud&&bills.find(x=>x.id===bud&&isBud(x)), set=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};set("casa-hfmode",f.m.value);
+    const n2=ctN?`${n?n+" ":""}(${ctN})`:n;
     if(f.m.value==="cred"){const id=f.c.value;if(!cards().some(c=>c.id===id&&isCredit(c))){toast("Escolhe o cartão de crédito");return}set("casa-hfcard",id);
-      if(B){const c=cards().find(x=>x.id===id);o.remove();const gn=hfGiftSave(gift,v,n);cardMove(c,v,d,[gn?"🎁 "+gn:"",n].filter(Boolean).join(" · ").slice(0,60),B.id,"",ml?{ml}:undefined);if(gn)setTimeout(()=>toast(`🎁 Presente de ${gn} marcado como comprado`),2200);return}
+      if(B){const c=cards().find(x=>x.id===id);o.remove();const gn=hfGiftSave(gift,v,n);cardMove(c,v,d,[gn?"🎁 "+gn:"",n2].filter(Boolean).join(" · ").slice(0,80),B.id,"",ml?{ml}:undefined);if(gn)setTimeout(()=>toast(`🎁 Presente de ${gn} marcado como comprado`),2200);return}
       cardBuy=id;renderCards();const cf=document.querySelector(`[data-cardbuy="${id}"]`);if(!cf){toast("Não foi possível guardar");return}
-      cf.v.value=String(v);cf.n.value=n;if(cf.w)cf.w.value="";o.remove();cf.requestSubmit();return}
+      cf.v.value=String(v);cf.n.value=n2;if(cf.w)cf.w.value="";o.remove();cf.requestSubmit();return}
     /* débito: sai do saldo da conta; com "Gastos do mês" escolhido fica lá registado (com o banco), senão só desconta no saldo */
-    const a=accounts().find(x=>x.id===f.a.value);if(!a){toast("Escolhe a conta");return}set("casa-hfacc",a.id);o.remove();const gn=hfGiftSave(gift,v,n), nm=[gn?"🎁 "+gn:"",n].filter(Boolean).join(" · ");
+    const a=accounts().find(x=>x.id===f.a.value);if(!a){toast("Escolhe a conta");return}set("casa-hfacc",a.id);o.remove();const gn=hfGiftSave(gift,v,n), nm=[gn?"🎁 "+gn:"",n2].filter(Boolean).join(" · ");
     if(B){const k=houseKey(new Date());putBill({...B,spent:{...(B.spent||{}),[k]:[...spends(B,k),{v,d:+d.slice(8,10),...(nm?{n:nm}:{}),...(ml?{ml}:{}),ab:v,abk:a.id}]}});spendBank(B,v,a.id);toast(`🏦 ${eur(v)}${nm?" · "+nm:""} · em ${B.name}`);if(gn)setTimeout(()=>toast(`🎁 Presente de ${gn} marcado como comprado`),2600)}
     else{const na={...a,bal:Math.round(((+a.bal||0)-v)*100)/100,at:Date.now(),mv:[...(a.mv||[]),{v:-v,d,...(nm?{n:nm}:{})}].slice(-60)};putBill(na);toast(`🏦 ${bankLabel(a.name)}: −${eur(v)}${nm?" · "+nm:""} · saldo ${eur(na.bal)}`)}});
   document.body.appendChild(o);draw(hfPreset&&hfPreset.step||"");hfPreset=null});
@@ -8645,7 +8652,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v582";
+const APPV="casa-v583";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
