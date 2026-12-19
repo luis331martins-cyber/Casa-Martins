@@ -5849,7 +5849,7 @@ function hfSupers(){const u={}, isSup=n=>SHOPS.super.some(x=>noAcc(x)===noAcc(n)
   cards().forEach(c=>(c.buys||[]).forEach(x=>{if(x.n&&isSup(x.n))u[x.n]=(u[x.n]||0)+1}));
   return [...new Set([...Object.keys(u).filter(n=>!/^supermercado$/i.test(n)).sort((a,b)=>u[b]-u[a]),...SHOPS.super])].slice(0,10)}
 function hfGifts(){const L=[];bdays().forEach(b=>{const n=bdNext(b);if(n.days<=60||n.days>=355)L.push({id:"b:"+b.id,l:`🎂 ${b.name}${n.days===0?" (hoje)":n.days<=60?` (${n.days} d)`:""}`,k:n.days>=355?n.days-365:n.days})});
-  evts().filter(x=>x.type!=="Natal"&&x.date&&!x.went&&x.gift&&!x.giftOk&&daysTo(x.date)>=-3).forEach(x=>L.push({id:"e:"+x.id,l:`${evtEmo(x.type)} ${x.name}`,k:daysTo(x.date)}));
+  evts().filter(x=>x.type!=="Natal"&&x.date&&!x.went&&!x.giftOk&&daysTo(x.date)>=-3&&(x.gift||daysTo(x.date)<=60)).forEach(x=>L.push({id:"e:"+x.id,l:`${evtEmo(x.type)} ${x.name}`,k:daysTo(x.date)}));
   return L.sort((a,b)=>Math.abs(a.k)-Math.abs(b.k)).slice(0,6)}
 function hfGiftSave(g,v,what){if(!g)return"";const [t,id]=[g.slice(0,1),g.slice(2)];
   if(t==="b"){const b=bdays().find(x=>x.id===id);if(!b)return"";const I=[...(b.ideas||[])], i=what?I.findIndex(x=>!x.done&&noAcc(x.t).includes(noAcc(what))):I.findIndex(x=>!x.done);
@@ -5857,6 +5857,8 @@ function hfGiftSave(g,v,what){if(!g)return"";const [t,id]=[g.slice(0,1),g.slice(
   const x=evtById(id);if(!x)return"";putBill({...x,gift:x.gift||what||"Presente",giftOk:true,giftV:Math.round(((+x.giftV||0)+v)*100)/100});return x.name}
 function hfPrendas(){let g=bills.find(x=>isBud(x)&&/prenda|presente/i.test(x.name||""));if(!g){g={id:"bud-prendas",name:"Prendas",amount:0,day:0,kind:"budget",spent:{}};putBill(g)}return g}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bdbuy]");if(!b)return;hfPreset={step:"card",gift:"b:"+b.dataset.bdbuy};document.getElementById("hFab").click()});
+/* Pedido (19/12): nos eventos (ex.: aniversário da Lara) registar o presente com o valor, como nos aniversários — sai da conta ou do cartão */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-evtbuy]");if(!b)return;hfPreset={step:"card",gift:"e:"+b.dataset.evtbuy};document.getElementById("hFab").click()});
 document.getElementById("hFab").addEventListener("click",()=>{const o=document.createElement("div");o.className="rdovl";
   const act=[["comprei","🧺","Comprei para casa","Iogurtes, leite, fruta… soma em casa","#30b0c7"],["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"]];
   const step=[["card","💳","Compra no cartão","Débito ou crédito","#5856d6"],["casa","🛍️","Compras","Para a casa, com garantia","#a2845e"]];
@@ -6486,17 +6488,18 @@ function evtCard(x){if(x.type==="Natal")return xmasCard(x);const d=x.date?daysTo
       ${x.gift?`<div class="tm" style="font-size:14px">🎁 ${esc(x.gift)}${x.giftV?` · ${eur(+x.giftV)}`:""} · ${x.giftOk?'<span class="ok">comprado ✓</span>':'<b style="color:var(--warn)">por comprar</b>'}</div>`:""}
       ${x.notes?`<div class="tm" style="font-size:14px">📝 ${esc(x.notes)}</div>`:""}
       ${x.type==="Natal"?xmasBox(x):""}
-      <div class="tacts">${x.went?`<button class="btn ghost" type="button" data-evtwent="${x.id}|0">↩︎ Afinal não fomos</button>`:`<button class="btn" type="button" data-evtwent="${x.id}|1" style="background:#34c759">🎉 Já fomos</button>`}<button class="btn ghost" type="button" data-editevt="${x.id}">Editar</button>${x.gift&&!x.giftOk?`<button class="btn ghost" type="button" data-evtgift="${x.id}">🎁 Já comprei</button>`:""}${x.place?`<a class="btn ghost" href="https://maps.apple.com/?q=${encodeURIComponent(x.place)}" target="_blank" rel="noopener">🗺️ Mapa</a>`:""}</div>
+      <div class="tacts">${x.went?`<button class="btn ghost" type="button" data-evtwent="${x.id}|0">↩︎ Afinal não fomos</button>`:`<button class="btn" type="button" data-evtwent="${x.id}|1" style="background:#34c759">🎉 Já fomos</button>`}<button class="btn ghost" type="button" data-editevt="${x.id}">Editar</button>${x.type!=="Natal"&&!x.went&&!x.giftOk?`<button class="btn ghost" type="button" data-evtbuy="${x.id}">🎁 Comprei o presente</button>`:""}${x.place?`<a class="btn ghost" href="https://maps.apple.com/?q=${encodeURIComponent(x.place)}" target="_blank" rel="noopener">🗺️ Mapa</a>`:""}</div>
     </div>`:""}</div>`}
 /* 2.2: Eventos com o próximo em destaque (contagem decrescente) e a lista por meses, cada um com o dia num quadrado da cor do tipo */
 const EVTC={"Natal":"#34c759","Aniversário":"#ff2d55","Festa":"#af52de","Jantar":"#ff9500","Casamento":"#c69c6d","Batizado":"#5ac8fa","Escola":"#007aff","Outro":"#8e8e93"};
 function evtHero(x){const d=daysTo(x.date), dt=new Date(x.date+"T12:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"}), ec=EVTC[x.type]||EVTC.Outro;
-  return`<button type="button" class="evhero" data-openevt="${x.id}" style="--ec:${ec}"><span class="evc"><b>${d===0?"Hoje":d===1?"Amanhã":d}</b>${d>1?"<small>dias</small>":""}</span><span class="evi"><small>${evtEmo(x.type)} Próximo evento</small><b>${esc(x.name)}</b><span>${dt}${x.time?" · "+x.time:""}${x.place?" · "+esc(x.place):""}</span>${x.gift?`<span class="evg">${x.giftOk?"🎁 Presente comprado ✓":"🎁 Presente por comprar"}</span>`:""}</span></button>`}
+  return`<button type="button" class="evhero" data-openevt="${x.id}" style="--ec:${ec}"><span class="evc"><b${d<=1?' style="font-size:19px"':""}>${d===0?"Hoje":d===1?"Amanhã":d}</b>${d>1?"<small>dias</small>":""}</span><span class="evi"><small>${evtEmo(x.type)} Próximo evento</small><b>${esc(x.name)}</b><span>${dt}${x.time?" · "+x.time:""}${x.place?" · "+esc(x.place):""}</span>${x.gift?`<span class="evg">${x.giftOk?"🎁 Presente comprado ✓":"🎁 Presente por comprar"}</span>`:""}</span></button>`}
 function evtMonths(A,fn){let out="", m="";A.forEach(x=>{const k=(x.date||"").slice(0,7);if(k!==m){m=k;out+=`<h3 class="evm">${k?new Date(k+"-15T12:00").toLocaleDateString("pt-PT",{month:"long",year:"numeric"}):"Sem data"}</h3>`}out+=fn(x)});return out}
 function renderEvts(){const el=document.getElementById("evtList");if(!el)return;const td=ymd(new Date());
   const L=evts().sort((a,b)=>(a.date||"9").localeCompare(b.date||"9")||(a.time||"").localeCompare(b.time||"")), up=L.filter(x=>!x.went&&(x.date||"9")>=td), past=L.filter(x=>x.went||(x.date||"9")<td).reverse();
   const H=up.find(x=>x.date&&x.id!==editEvt);
-  el.innerHTML=(H?evtHero(H):"")+evtMonths(up.filter(x=>x!==H),x=>x.id===editEvt?evtForm(x):evtCard(x))||(editEvt==="new"?"":`<div class="empty">Ainda não há eventos.<br>Toca em “＋ Evento” para juntar uma festa, um jantar, um casamento…</div>`);
+  /* Pedido (19/12): tocar no evento em destaque abre os detalhes por baixo (Já fomos, Editar, Comprei o presente…) */
+  el.innerHTML=(H?evtHero(H)+(openEvt===H.id?evtCard(H):""):"")+evtMonths(up.filter(x=>x!==H),x=>x.id===editEvt?evtForm(x):evtCard(x))||(editEvt==="new"?"":`<div class="empty">Ainda não há eventos.<br>Toca em “＋ Evento” para juntar uma festa, um jantar, um casamento…</div>`);
   document.getElementById("evtNew").innerHTML=editEvt==="new"?evtForm(null):"";document.getElementById("addEvt").hidden=editEvt==="new";
   document.getElementById("evtPast").innerHTML=past.length?`<h2 style="margin:8px 0">Já foram</h2>`+past.slice(0,20).map(x=>x.id===editEvt?evtForm(x):evtCard(x)).join(""):"";
   const bb=document.getElementById("eventosBadge");if(bb){const n=up.filter(x=>{const d=daysTo(x.date);return d!=null&&d<=1}).length;bb.hidden=!n;bb.textContent=n}}
@@ -8642,7 +8645,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v581";
+const APPV="casa-v582";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
