@@ -4191,7 +4191,7 @@ function rdAsk(id,k){const b=bills.find(x=>x.id===id);if(!b)return;const r=rdSta
   const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="Contagem de ${esc(b.name)}">
     <div class="rdh">📟 Contagem: ${esc(b.name)}</div><div class="rdm">${r.left<0?`O prazo era dia ${r.d}`:r.left===0?"Hoje é o último dia":`Até dia ${r.d} · faltam ${r.left} dia${r.left===1?"":"s"}`}</div>
     ${(()=>{const R=Object.entries(b.reads||{}).sort(), r=R[R.length-1];return`<label class="f">Leitura do contador${/luz|eletric|galp/i.test(b.name||"")?" (kWh)":""}<input id="rdV" type="text" inputmode="decimal" value="${b.reads&&b.reads[k]?String(b.reads[k].v).replace(".",","):""}" placeholder="${r&&r[0]!==k?"Última: "+String(r[1].v).replace(".",","):"ex.: 12345"}"></label>`})()}
-    ${/galp/i.test(b.name||"")?`<a class="btn ghost" href="${MUNDO_GALP}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">⚡ Dar a leitura na Mundo Galp</a>`:""}
+    ${/galp/i.test(b.name||"")?`<a class="btn ghost" href="${GALP_GO}" style="text-align:center;text-decoration:none">⚡ Dar a leitura na Mundo Galp</a>`:""}
     <button type="button" class="btn" data-rdok="1">✓ Já dei a contagem</button>
     <button type="button" class="btn ghost" data-rdgo="1">Ver a conta</button>
     <button type="button" class="btn ghost" data-rdx="1">Fechar</button></div>`;
@@ -4251,9 +4251,12 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-fixval]");
 const isGas=b=>!!b&&!b.kind&&!!b.askPay&&/\bg[aá]s\b|bilha|pluma/i.test(b.name||"")&&!/luz|eletric/i.test(b.name||"");
 function gasInfo(b){const L=[...new Set(b.gasLog||[])].sort();if(!L.length)return null;const last=L[L.length-1], dd=(a,c)=>Math.round((new Date(c+"T12:00")-new Date(a+"T12:00"))/864e5);
   const I=L.slice(-5).map((x,i,A)=>i?dd(A[i-1],x):null).filter(x=>x>3), days=I.length?Math.round(I.reduce((t,x)=>t+x,0)/I.length):+b.gasDays||0;
-  const since=dd(last,ymd(new Date())), end=days?ymd(new Date(new Date(last+"T12:00").getTime()+days*864e5)):null;return{last,days,since,end,left:days?days-since:null}}
+  const since=dd(last,ymd(new Date()));let end=days?ymd(new Date(new Date(last+"T12:00").getTime()+days*864e5)):null;
+  /* 2.2: nível lido na Pluma (%) depois da última troca afina a previsão */
+  const lv=b.gasLvl&&b.gasLvl.d>=last?b.gasLvl:null;if(lv&&days){const r=Math.round(+lv.p/100*days);end=ymd(new Date(new Date(lv.d+"T12:00").getTime()+r*864e5))}
+  return{last,days,since,end,left:end?dd(ymd(new Date()),end):null,lv}}
 function gasTxt(b){const g=gasInfo(b);if(!g)return`<span class="loanlink" data-gasdays="${b.id}" role="button">🔥 Quanto dura uma bilha?</span>`;
-  return`🔥 Trocada a ${fmtD(g.last).replace(/ \d{4}$/,"")}${g.days?` · dura ~${g.days} dias · ${g.left<=0?'<span class="warn">deve estar a acabar</span>':g.left<=7?`<span class="warn">acaba ~${fmtD(g.end).replace(/ \d{4}$/,"")}</span>`:`acaba ~${fmtD(g.end).replace(/ \d{4}$/,"")}`}`:` · <span class="loanlink" data-gasdays="${b.id}" role="button">quanto dura?</span>`}`}
+  return`🔥 Trocada a ${fmtD(g.last).replace(/ \d{4}$/,"")}${g.days?` · dura ~${g.days} dias · ${g.left<=0?'<span class="warn">deve estar a acabar</span>':g.left<=7?`<span class="warn">acaba ~${fmtD(g.end).replace(/ \d{4}$/,"")}</span>`:`acaba ~${fmtD(g.end).replace(/ \d{4}$/,"")}`}`:` · <span class="loanlink" data-gasdays="${b.id}" role="button">quanto dura?</span>`}${g.lv?` · Pluma: ${g.lv.p}% a ${fmtD(g.lv.d).replace(/ \d{4}$/,"")}`:""}`}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-gasdays]");if(!t)return;e.preventDefault();e.stopPropagation();const b=bills.find(x=>x.id===t.dataset.gasdays);if(!b)return;
   const v=prompt("Quantos dias dura uma bilha, mais ou menos? (a app afina sozinha a partir das próximas trocas)",b.gasDays||"");if(v==null)return;const n=parseInt(v);
   const last=prompt("Em que dia trocaste a última bilha? (dd/mm)",(gasInfo(b)||{}).last?fmtD(gasInfo(b).last):"");let L=[...(b.gasLog||[])];
@@ -6803,11 +6806,15 @@ function renderLg(){const el=document.getElementById("lgBox");if(!el)return;cons
       ${live&&d.cyc!=null?`<small style="color:var(--muted)">${d.cyc} lavagens feitas${d.rc!=null?` · Início remoto ${d.rc?"ligado ✓":"desligado"}`:""}</small>`:""}
       ${live&&op?`<div class="qchips" style="margin-top:6px">
         ${d.state==="POWER_OFF"||!d.state?`<button class="qchip g" type="button" data-lgc="${d.id}|${op}|WAKE_UP">⏻ Ligar</button>`:""}
+        ${!on?`<a class="qchip" href="shortcuts://run-shortcut?name=LG%20ThinQ" style="text-decoration:none">🧺 Escolher programa</a>`:""}
         ${d.state!=="POWER_OFF"&&!on?`<button class="qchip g" type="button" data-lgc="${d.id}|${op}|START" ${d.rc===false?"data-lgnorc":""}>▶️ Iniciar</button>`:""}
         ${on||d.state==="RESERVED"?`<button class="qchip" type="button" data-lgc="${d.id}|${op}|STOP">⏸️ Parar</button>`:""}
         ${d.state&&d.state!=="POWER_OFF"?`<button class="qchip" type="button" data-lgc="${d.id}|${op}|POWER_OFF">⏼ Desligar</button>`:""}
         ${d.state!=="POWER_OFF"&&!on&&/WASH/.test(d.type)?`<button class="qchip" type="button" data-lgt="${d.id}">⏰ Acabar daqui a…</button>`:""}</div>`:""}</div>`}).join("")}
-    ${live&&devs.some(d=>LG_OPK[d.type])?`<p class="note" style="margin:6px 0 0">O programa (algodão, rápido…) escolhe-se na máquina ou na app LG ThinQ: a LG não deixa outras apps escolhê-lo.</p>`:""}
+    ${live&&devs.some(d=>LG_OPK[d.type])?`<p class="note" style="margin:6px 0 0">🧺 Escolher programa abre a app LG ThinQ: escolhes o programa lá, carregas em “Início remoto” e voltas aqui para ▶️ Iniciar (a LG não deixa outras apps escolher o programa).</p>
+      <details><summary style="color:var(--muted);font-size:13px">Abre os Atalhos em vez da LG ThinQ? Cria o atalho (uma vez)</summary><ol class="note" style="margin:6px 0 0;padding-left:18px">
+      <li>Abre a app <b>Atalhos</b> do iPhone e toca em <b>+</b>.</li><li>Toca em <b>Adicionar ação</b>, procura <b>Abrir app</b> e escolhe <b>LG ThinQ</b>.</li>
+      <li>Em cima, muda o nome do atalho para <b>LG ThinQ</b> (exatamente assim) e toca em OK.</li></ol></details>`:""}
     ${tk?`<details style="margin-top:6px"${lgOpen?" open":""}><summary style="color:var(--muted);font-size:13px">🔑 Chave da LG neste iPhone</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><a class="back" href="https://connect-pat.lgthinq.com" target="_blank" rel="noopener">Pedir nova</a><button type="button" class="back" data-lgdel style="color:var(--bad)">Tirar a chave deste iPhone</button></div></details>`:lgKeyForm()}</div>`;
   if(tk)lgLoad(false)}
 function lgKeyForm(){return`<details style="margin-top:8px"><summary style="font-weight:600;color:var(--accent)">🔑 Ativar os botões (ligar, iniciar, parar…)</summary>
@@ -6829,13 +6836,24 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-lgc]
 document.addEventListener("toggle",e=>{if(e.target.closest&&e.target.closest("#lgBox"))lgOpen=e.target.open},true);
 /* Pedido (21/12): Energia (no Património) — LG ThinQ, bilha de gás (Galp Pluma, app Mundo Galp) e contagens da luz da Galp */
 const MUNDO_GALP="https://apps.apple.com/pt/app/mundo-galp/id1587733793";
+/* 2.2: abrir a app Mundo Galp diretamente — por um atalho do iPhone chamado "Mundo Galp" (Atalhos → Abrir app → Mundo Galp) */
+const GALP_GO="shortcuts://run-shortcut?name=Mundo%20Galp";
+const galpHelp=()=>`<details><summary style="color:var(--muted);font-size:13px">Abre os Atalhos em vez da Mundo Galp? Cria o atalho (uma vez)</summary><ol class="note" style="margin:6px 0 0;padding-left:18px">
+  <li>Abre a app <b>Atalhos</b> do iPhone e toca em <b>+</b>.</li><li>Toca em <b>Adicionar ação</b>, procura <b>Abrir app</b> e escolhe <b>Mundo Galp</b>.</li>
+  <li>Em cima, muda o nome do atalho para <b>Mundo Galp</b> (exatamente assim) e toca em OK.</li><li>Volta aqui: o botão passa a abrir logo a Mundo Galp.</li></ol>
+  <a class="back" href="${MUNDO_GALP}" target="_blank" rel="noopener" style="font-size:13px">Não tens a Mundo Galp? Instalar</a></details>`;
+document.addEventListener("click",e=>{const t=e.target.closest("[data-galpgo]");if(!t)return;try{sessionStorage.setItem("casa-galp-lvl",JSON.stringify({id:t.dataset.galpgo,at:Date.now()}))}catch(x){}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")return;let P=null;try{P=JSON.parse(sessionStorage.getItem("casa-galp-lvl")||"null");sessionStorage.removeItem("casa-galp-lvl")}catch(x){}
+  if(!P||!P.id||Date.now()-P.at>30*6e4||Date.now()-P.at<4000)return;const b=bills.find(x=>x.id===P.id);if(!b)return;
+  setTimeout(()=>{const v=prompt("Quanto marcava a bilha na Mundo Galp? (%)","");if(v==null||!String(v).trim())return;const n=Math.round(parseFloat(String(v).replace(",",".").replace("%","")));
+    if(!(n>=0&&n<=100)){toast("Escreve um número de 0 a 100");return}putBill({...b,gasLvl:{p:n,d:ymd(new Date())}});const g=gasInfo({...b,gasLvl:{p:n,d:ymd(new Date())}});
+    toast(`Bilha a ${n}%${g&&g.end?` · deve acabar ~${fmtD(g.end).replace(/ \d{4}$/,"")}`:""} ✓`)},400)});
 function renderEnergia(){safe("LG",renderLg);const G=document.getElementById("enGas"), Lz=document.getElementById("enLuz");if(!G||!Lz)return;
   const gas=bills.filter(isGas), luz=bills.filter(b=>!b.kind&&b.rd&&/luz|eletric|galp/i.test(b.name||"")&&!isGas(b)), mk=mKey();
   G.innerHTML=`<div class="mbox" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><b>🔥 Gás (bilha)</b>${gas.length?gas.map(b=>{const g=gasInfo(b);
       return`<div>${esc(b.name)}<div class="note" style="margin:2px 0 0">${g?gasTxt(b):"Ainda não há trocas registadas."}</div></div>
       <div class="qchips"><button class="qchip g" type="button" data-engas="${b.id}">🔥 Troquei a bilha</button><button class="qchip" type="button" data-gasdays="${b.id}">⏱️ Quanto dura</button></div>`}).join(""):`<p class="note" style="margin:0">Junta a bilha nas Contas (ex.: "Galp Gás", marca quando comprares).</p>`}
-    <a class="btn ghost" href="${MUNDO_GALP}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">📱 Ver o nível na Mundo Galp</a>
-    <p class="note" style="margin:0">A Pluma fala só com a app Mundo Galp (por Bluetooth): o nível vê-se lá; aqui fica a previsão pelas trocas.</p></div>`;
+    <a class="btn ghost" href="${GALP_GO}" data-galpgo="${gas.length===1?gas[0].id:""}" style="text-align:center;text-decoration:none">📱 Medir o gás (abre a Mundo Galp)</a>${gas.length===1?`<p class="note" style="margin:0">Ao voltar, a app pergunta quanto marcava (%) e afina a previsão.</p>`:""}${galpHelp()}</div>`;
   Lz.innerHTML=`<div class="mbox" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><b>⚡ Luz (contagens)</b>${luz.length?luz.map(b=>{const R=Object.entries(b.reads||{}).sort().slice(-6);
       return`<div>${esc(b.name)}${b.rd?` <small style="color:var(--muted)">· contagem até dia ${b.rd}${b.rdone&&b.rdone[mk]?" · dada este mês ✓":""}</small>`:""}</div>
       ${R.length?R.map(([m,r],i)=>`<div class="row" style="display:flex;justify-content:space-between;border-top:.5px solid var(--line);padding:4px 0"><span>${mLong(m)}</span><span>${String(r.v).replace(".",",")} kWh${i?` <small style="color:var(--muted)">(+${String(Math.round((r.v-R[i-1][1].v)*10)/10).replace(".",",")})</small>`:""}</span></div>`).join(""):`<p class="note" style="margin:0">Ainda não há leituras.</p>`}
@@ -8766,7 +8784,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v590";
+const APPV="casa-v591";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
