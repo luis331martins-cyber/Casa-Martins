@@ -406,6 +406,8 @@ async function lg(code, now) {
     const list = await lgGet("/devices");
     devs = [];
     for (const d of list || []) { try { devs.push(lgResumo(d, await lgGet(`/devices/${d.deviceId}/state`))); } catch (e) { devs.push({...lgResumo(d, {}), err: e.message}); } }
+    /* uma vez: escreve no registo o que cada aparelho deixa controlar (para preparar os botões da app) */
+    if (!prev.prof) for (const d of list || []) { try { const pr = await lgGet(`/devices/${d.deviceId}/profile`); console.log("LG perfil", (d.deviceInfo || {}).deviceType, JSON.stringify(pr).slice(0, 3000)); } catch (e) { console.log("LG perfil erro", e.message); } }
   } catch (e) { console.error("LG:", e.message); if (!prev.err || Date.now() - (prev.at || 0) > 3600e3) await ref.set({...prev, id: "lg-thinq", kind: "lg", err: e.message, at: Date.now()}); return; }
   console.log(`LG: ${devs.length} aparelho(s): ${devs.map((d) => `${d.type || "?"}=${d.state || "-"}${d.err ? " (" + d.err + ")" : ""}`).join(", ")}`);
   const P = new Map((prev.devs || []).map((d) => [d.id, d])), msgs = [];
@@ -420,7 +422,7 @@ async function lg(code, now) {
     if (d.door && !d.doorTold && Date.now() - d.doorSince >= 4.5 * 60e3) { d.doorTold = true; msgs.push({title: "🧊 A porta do frigorífico está aberta", body: `${d.name}: aberta há mais de 5 minutos.`, tag: "lg-porta-" + d.id}); }
   }
   const sig = (D) => JSON.stringify((D || []).map((d) => [d.id, d.state, d.remain, d.door, d.doorTold]));
-  if (sig(devs) !== sig(prev.devs) || prev.err || Date.now() - (prev.at || 0) > 30 * 60e3) await ref.set({id: "lg-thinq", kind: "lg", at: Date.now(), devs});
+  if (sig(devs) !== sig(prev.devs) || prev.err || Date.now() - (prev.at || 0) > 30 * 60e3) await ref.set({id: "lg-thinq", kind: "lg", at: Date.now(), devs, prof: 1});
   for (const m of msgs) await send(code, {...m, go: "energia"});
 }
 

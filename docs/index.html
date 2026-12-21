@@ -4191,7 +4191,7 @@ function rdAsk(id,k){const b=bills.find(x=>x.id===id);if(!b)return;const r=rdSta
   const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="Contagem de ${esc(b.name)}">
     <div class="rdh">📟 Contagem: ${esc(b.name)}</div><div class="rdm">${r.left<0?`O prazo era dia ${r.d}`:r.left===0?"Hoje é o último dia":`Até dia ${r.d} · faltam ${r.left} dia${r.left===1?"":"s"}`}</div>
     ${(()=>{const R=Object.entries(b.reads||{}).sort(), r=R[R.length-1];return`<label class="f">Leitura do contador${/luz|eletric|galp/i.test(b.name||"")?" (kWh)":""}<input id="rdV" type="text" inputmode="decimal" value="${b.reads&&b.reads[k]?String(b.reads[k].v).replace(".",","):""}" placeholder="${r&&r[0]!==k?"Última: "+String(r[1].v).replace(".",","):"ex.: 12345"}"></label>`})()}
-    ${/galp/i.test(b.name||"")?`<a class="btn ghost" href="https://galp.pt" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">⚡ Abrir a Galp para dar a leitura</a>`:""}
+    ${/galp/i.test(b.name||"")?`<a class="btn ghost" href="${MUNDO_GALP}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">⚡ Dar a leitura na Mundo Galp</a>`:""}
     <button type="button" class="btn" data-rdok="1">✓ Já dei a contagem</button>
     <button type="button" class="btn ghost" data-rdgo="1">Ver a conta</button>
     <button type="button" class="btn ghost" data-rdx="1">Fechar</button></div>`;
@@ -6769,7 +6769,7 @@ const lgOn=d=>/RUNNING|RINSING|SPINNING|DRYING|WASHING|COOKING|STEAM|PREHEAT|DET
 function renderLg(){const el=document.getElementById("lgBox");if(!el)return;const D=lgDoc();
   if(!D){el.innerHTML="";return}
   const ago=Math.round((Date.now()-(+D.at||0))/6e4);
-  el.innerHTML=`<div class="mbox" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>🔌 Eletrodomésticos LG</b><small style="color:var(--muted)">${ago<1?"agora":ago<60?`há ${ago} min`:`há ${Math.round(ago/60)} h`}</small></div>
+  el.innerHTML=`<div class="mbox" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>🔌 LG ThinQ</b><small style="color:var(--muted)">${ago<1?"agora":ago<60?`há ${ago} min`:`há ${Math.round(ago/60)} h`}</small></div>
     ${D.err&&!(D.devs||[]).length?`<p class="note" style="margin:6px 0 0">Não deu para ver os aparelhos (${esc(D.err)}). Confirma o token da LG.</p>`:""}
     ${(D.devs||[]).map(d=>`<div class="row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:.5px solid var(--line)"><span>${d.ic} ${esc(d.name)}</span><span style="text-align:right;${d.door?"color:var(--bad);font-weight:600":lgOn(d)?"color:var(--good);font-weight:600":"color:var(--muted)"}">${d.door?"Porta aberta":esc(LG_EST[d.state]||(d.state?d.state.toLowerCase().replace(/_/g," "):"—"))}${lgOn(d)&&d.remain!=null?` · faltam ${lgMin(d.remain)}`:""}</span></div>`).join("")}</div>`}
 /* Pedido (21/12): Energia (no Património) — LG ThinQ, bilha de gás (Galp Pluma, app Mundo Galp) e contagens da luz da Galp */
@@ -8711,7 +8711,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v588";
+const APPV="casa-v589";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
