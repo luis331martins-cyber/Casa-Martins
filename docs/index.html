@@ -4293,6 +4293,7 @@ function gasInfo(b){const L=[...new Set(b.gasLog||[])].sort(), V=gasLvls(b), dd=
   if(rate)days=Math.round(100/rate);
   else if(same.length){days=Math.round(avg(same.map(h=>h.n)));src="época"}
   else if(hist.length){days=Math.round(avg(hist.slice(-5).map(h=>h.n)));src="média"}
+  else if(b.gasDaysW||b.gasDaysS){const W=+b.gasDaysW||+b.gasDaysS, S=+b.gasDaysS||+b.gasDaysW, se=gasSeason(cm);days=se==="inverno"?W:se==="verão"?S:Math.round((W+S)/2);src="manual"}
   else if(+b.gasDays){days=+b.gasDays;src="manual"}
   if(!rate&&days)rate=100/days;
   let end=null;
@@ -4300,11 +4301,21 @@ function gasInfo(b){const L=[...new Set(b.gasLog||[])].sort(), V=gasLvls(b), dd=
   return{last,days,since:last?dd(last,today):null,end,left:end?dd(today,end):null,lv,rate:rate?Math.round(rate*10)/10:null,src,season:gasSeason(cm),hist,meas:P.length-(last?1:0)}}
 function gasTxt(b){const g=gasInfo(b);if(!g||!g.last)return g&&g.lv?`🔥 Pluma: ${g.lv.p}% a ${fmtD(g.lv.d).replace(/ \d{4}$/,"")}`:`<span class="loanlink" data-gasdays="${b.id}" role="button">🔥 Quanto dura uma bilha?</span>`;
   return`🔥 Trocada a ${fmtD(g.last).replace(/ \d{4}$/,"")}${g.days?` · dura ~${g.days} dias · ${g.left<=0?'<span class="warn">deve estar a acabar</span>':g.left<=7?`<span class="warn">acaba ~${fmtD(g.end).replace(/ \d{4}$/,"")}</span>`:`acaba ~${fmtD(g.end).replace(/ \d{4}$/,"")}`}`:` · <span class="loanlink" data-gasdays="${b.id}" role="button">quanto dura?</span>`}${g.lv?` · Pluma: ${g.lv.p}% a ${fmtD(g.lv.d).replace(/ \d{4}$/,"")}`:""}`}
+/* 2.2: duração por época (inverno/verão), numa folha da app; primavera e outono ficam a meio */
 document.addEventListener("click",e=>{const t=e.target.closest("[data-gasdays]");if(!t)return;e.preventDefault();e.stopPropagation();const b=bills.find(x=>x.id===t.dataset.gasdays);if(!b)return;
-  const v=prompt("Quantos dias dura uma bilha, mais ou menos? (a app afina sozinha a partir das próximas trocas)",b.gasDays||"");if(v==null)return;const n=parseInt(v);
-  const last=prompt("Em que dia trocaste a última bilha? (dd/mm)",(gasInfo(b)||{}).last?fmtD(gasInfo(b).last):"");let L=[...(b.gasLog||[])];
-  if(last&&/^\s*\d{1,2}[\/.-]\d{1,2}/.test(last)){const [d,m]=last.trim().split(/[\/.-]/).map(Number), t0=new Date();let y=t0.getFullYear();if(new Date(y,m-1,d)>t0)y--;L.push(ymd(new Date(y,m-1,d)))}
-  putBill({...b,gasDays:n>0?n:null,gasLog:[...new Set(L)].sort().slice(-12)});renderBills();safe("Alertas",renderAlerts)},true);
+  const g=gasInfo(b)||{}, w=b.gasDaysW||b.gasDays||32, su=b.gasDaysS||(b.gasDays?Math.round(b.gasDays*1.4):45);
+  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="Quanto dura uma bilha">
+    <div class="rdh">⏱️ Quanto dura uma bilha?</div><div class="rdm">Ponto de partida. Com 2 medições na Galp Pluma, a app passa a usar o ritmo real.</div>
+    <label class="f">❄️ No inverno (dias)<input id="gdW" type="text" inputmode="numeric" value="${w}"></label><small style="color:var(--muted);margin-top:-6px">4–5 semanas = 28–35 dias</small>
+    <label class="f">☀️ No verão (dias)<input id="gdS" type="text" inputmode="numeric" value="${su}"></label><small style="color:var(--muted);margin-top:-6px">6–7 semanas = 42–49 dias · primavera e outono ficam a meio</small>
+    <label class="f">🔄 Última troca de bilha<input id="gdL" type="date" value="${g.last||""}" max="${ymd(new Date())}"></label>
+    <button type="button" class="btn" data-gdok="1">✓ Guardar</button><button type="button" class="btn ghost" data-gdx="1">Fechar</button></div>`;
+  const close=()=>o.remove();o.addEventListener("click",ev=>{if(ev.target===o||ev.target.closest("[data-gdx]"))return close();if(!ev.target.closest("[data-gdok]"))return;
+    const W=parseInt(o.querySelector("#gdW").value), S=parseInt(o.querySelector("#gdS").value), Ld=o.querySelector("#gdL").value;
+    if(!(W>3&&W<200)||!(S>3&&S<200)){toast("Escreve os dias (ex.: 32 e 45)");return}
+    const L=[...(b.gasLog||[])];if(Ld&&!L.includes(Ld))L.push(Ld);
+    putBill({...b,gasDaysW:W,gasDaysS:S,gasDays:null,gasLog:[...new Set(L)].sort().slice(-24)});close();toast("Guardado ✓");renderBills();safe("Alertas",renderAlerts);safe("Energia",renderEnergia)});
+  document.body.appendChild(o)},true);
 function payAsk(b,k){const o=document.createElement("div");o.className="rdovl";const v0=(Math.round(monthAmt(b,k)*100)/100).toFixed(2).replace(".",",");
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">${esc(b.name)}: ${b.askPay?"comprei":"pago"}</div><div class="rdm">${esc(mFull(k))}${b.dd?" · fica paga já; a app deixa de esperar o débito este mês":""}</div>
     <label class="f">Quanto pagaste (€)<input id="paV" type="text" inputmode="decimal" value="${v0}"></label>
@@ -6943,7 +6954,7 @@ function renderEnergia(){safe("LG",renderLg);
   const gas=bills.filter(isGas), luz=bills.filter(b=>!b.kind&&b.rd&&/luz|eletric|galp/i.test(b.name||"")&&!isGas(b)&&!isAgua(b)), agua=bills.filter(isAgua), mk=mKey(), sd=d=>fmtD(d).replace(/ \d{4}$/,"");
   G.innerHTML=`<div class="encard"><div class="enhead"><b>🔥 Gás</b><small>Galp Pluma</small></div>${gas.length?gas.map(b=>{const g=gasInfo(b);
       const lvFresh=g&&g.lv&&daysTo(g.lv.d)>-2, est=g&&g.rate?(g.lv?g.lv.p-g.rate*(-daysTo(g.lv.d)):g.last?100-g.rate*g.since:null):null, pct=lvFresh?+g.lv.p:est!=null?Math.max(0,Math.min(100,Math.round(est))):null;
-      const srcT=g&&{agora:"ritmo desta bilha",época:`ritmo de ${g.season} (bilhas anteriores)`,média:"média das bilhas anteriores",manual:"duração que puseste"}[g.src]||"";
+      const srcT=g&&{agora:"ritmo desta bilha",época:`ritmo de ${g.season} (bilhas anteriores)`,média:"média das bilhas anteriores",manual:`duração de ${g.season} que puseste`}[g.src]||"";
       const H=g?g.hist.slice(-8):[], hx=Math.max(1,...H.map(h=>h.n));
       const gc=pct==null?"var(--fill)":pct<=15?"var(--bad-bg)":pct<=35?"#ff9500":"var(--good-bg)";
       return`<div class="engas"><div class="engauge" role="button" tabindex="0" aria-label="Escrever a percentagem" data-gaslvl="${b.id}" style="--p:${pct||0};--gc:${gc};cursor:pointer"><div><span><b>${pct==null?"—":pct+"%"}</b><br><small>${lvFresh?"medido":pct==null?"sem dados":"estimado"}</small></span></div></div>
@@ -8903,7 +8914,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v603";
+const APPV="casa-v604";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
