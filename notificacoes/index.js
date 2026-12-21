@@ -407,6 +407,7 @@ async function lg(code, now) {
     devs = [];
     for (const d of list || []) { try { devs.push(lgResumo(d, await lgGet(`/devices/${d.deviceId}/state`))); } catch (e) { devs.push({...lgResumo(d, {}), err: e.message}); } }
   } catch (e) { console.error("LG:", e.message); if (!prev.err || Date.now() - (prev.at || 0) > 3600e3) await ref.set({...prev, id: "lg-thinq", kind: "lg", err: e.message, at: Date.now()}); return; }
+  console.log(`LG: ${devs.length} aparelho(s): ${devs.map((d) => `${d.type || "?"}=${d.state || "-"}${d.err ? " (" + d.err + ")" : ""}`).join(", ")}`);
   const P = new Map((prev.devs || []).map((d) => [d.id, d])), msgs = [];
   for (const d of devs) {
     const p = P.get(d.id) || {};
