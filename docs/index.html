@@ -4213,21 +4213,24 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-levask]");
 /* Consumos: a água (myAqua) conta em m³, a luz em kWh */
 const isAgua=b=>!!b&&!b.kind&&/[aá]gua|smas|aqua|epal|aguas/i.test(b.name||""), rdU=b=>isAgua(b)?"m³":/luz|eletric|galp/i.test(b.name||"")?"kWh":"";
 const AQUA_GO="shortcuts://run-shortcut?name=myAqua";
-function rdAsk(id,k){const b=bills.find(x=>x.id===id);if(!b)return;const r=rdState(b,k)||{d:b.rd,left:0};
+function rdAsk(id,k){const b=bills.find(x=>x.id===id);if(!b)return;const k0=k;const r=rdState(b,k)||{d:b.rd,left:0};
   const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="Contagem de ${esc(b.name)}">
     <div class="rdh">📟 Contagem: ${esc(b.name)}</div><div class="rdm">${!b.rd?"Leitura deste mês":r.left<0?`O prazo era dia ${r.d}`:r.left===0?"Hoje é o último dia":`Até dia ${r.d} · faltam ${r.left} dia${r.left===1?"":"s"}`}</div>
-    ${(()=>{const R=Object.entries(b.reads||{}).sort(), r=R[R.length-1];return`<label class="f">Leitura do contador${rdU(b)?` (${rdU(b)})`:""}<input id="rdV" type="text" inputmode="decimal" value="${b.reads&&b.reads[k]?String(b.reads[k].v).replace(".",","):""}" placeholder="${r&&r[0]!==k?"Última: "+String(r[1].v).replace(".",","):"ex.: 12345"}"></label>`})()}
+    ${(()=>{const R=Object.entries(b.reads||{}).sort(), r=R[R.length-1];const Ms=[...Array(12)].map((_,i)=>{const [y,m]=k.split("-").map(Number), d=new Date(y,m-1-i,1);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`});
+      return`<label class="f">Mês da leitura<select id="rdM">${Ms.map(m=>`<option value="${m}"${m===k?" selected":""}>${mLong(m)}${b.reads&&b.reads[m]?" ✓":""}</option>`).join("")}</select></label><label class="f">Leitura do contador${rdU(b)?` (${rdU(b)})`:""}<input id="rdV" type="text" inputmode="decimal" value="${b.reads&&b.reads[k]?String(b.reads[k].v).replace(".",","):""}" placeholder="${r&&r[0]!==k?"Última: "+String(r[1].v).replace(".",","):"ex.: 12345"}"></label>`})()}
     ${isAgua(b)?`<a class="btn ghost" href="${AQUA_GO}" style="text-align:center;text-decoration:none">📱 Abrir a myAqua</a>`:""}${/galp/i.test(b.name||"")?`<a class="btn ghost" href="${GALP_RD}" style="text-align:center;text-decoration:none">🌐 Dar a contagem no site da Galp</a>`:""}
     <button type="button" class="btn" data-rdok="1">✓ Já dei a contagem</button>
     <button type="button" class="btn ghost" data-rdgo="1">Ver a conta</button>
     <button type="button" class="btn ghost" data-rdx="1">Fechar</button></div>`;
   const close=()=>o.remove();o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-rdx]"))return close();
-    if(e.target.closest("[data-rdok]")){const v=numIn(o.querySelector("#rdV").value), n={...b,rdone:{...(b.rdone||{}),[k]:true}};
+    if(e.target.closest("[data-rdok]")){const k=o.querySelector("#rdM").value||k0, v=numIn(o.querySelector("#rdV").value), n={...b,rdone:{...(b.rdone||{}),[k]:true}};
       /* Pedido (21/12): guarda a leitura de cada mês para ver o consumo */
       if(v>0){const R=Object.entries(b.reads||{}).filter(([m])=>m<k).sort(), p=R[R.length-1];n.reads={...(b.reads||{}),[k]:{v,d:ymd(new Date())}};close();
         toast(`Contagem de ${b.name} dada ✓${p?` · gastaste ${String(Math.round((v-p[1].v)*10)/10).replace(".",",")}${rdU(b)?" "+rdU(b):""} desde ${mLong(p[0])}`:""}`)}
       else{close();toast(`Contagem de ${b.name} dada ✓`)}putBill(n);safe("Alertas",renderAlerts)}
-    else if(e.target.closest("[data-rdgo]")){close();show("despesas")}});document.body.appendChild(o)}
+    else if(e.target.closest("[data-rdgo]")){close();show("despesas")}});
+  o.querySelector("#rdM").addEventListener("change",ev=>{const m=ev.target.value, r=b.reads&&b.reads[m];o.querySelector("#rdV").value=r?String(r.v).replace(".",","):""});
+  document.body.appendChild(o)}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-rdask]");if(!t)return;e.preventDefault();e.stopPropagation();const [id,k]=t.dataset.rdask.split("|");rdAsk(id,k)},true);
 /* Gastos do mês com banco escolhido: cada gasto desconta no saldo (s.ab = valor descontado) */
 function spendBank(b,d,accId){accId=accId||b.acc;if(!accId||Math.abs(d)<0.005)return;const a=bills.find(x=>x.id===accId&&x.kind==="account");if(!a)return;
@@ -8914,7 +8917,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v604";
+const APPV="casa-v605";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
