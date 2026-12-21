@@ -2187,7 +2187,8 @@ function showFatal(msg){try{let el=document.getElementById("fatal");
 /* iPhone: impede o zoom com dois dedos (o duplo toque já fica desligado pelo touch-action) */
 ["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 addEventListener("error",e=>{if(/^Script error\.?$/i.test(e.message||"")&&!e.filename)return;showFatal((e.message||"Erro")+(e.lineno?` (linha ${e.lineno}:${e.colno})`:""))});
-addEventListener("unhandledrejection",e=>{const r=e.reason;showFatal(r&&(r.code?r.code+": ":"")+(r&&r.message||r))});
+/* Pedido (21/12): o iPhone às vezes não deixa usar as notificações nesse momento (ex.: durante uma chamada) — não é erro da app, ignora */
+addEventListener("unhandledrejection",e=>{const r=e.reason;if(r&&/^messaging\//.test(r.code||"")){e.preventDefault();return}showFatal(r&&(r.code?r.code+": ":"")+(r&&r.message||r))});
 /* Corre uma parte da app sem deixar que um erro nela impeça o resto de abrir */
 /* Dados incompletos (ex.: sem nome) não podem impedir a app de abrir */
 const fixNames=L=>(Array.isArray(L)?L:[]).filter(x=>x&&typeof x==="object").map(x=>({...x,name:String(x.name??x.title??"").trim()||"Sem nome"}));
@@ -8652,7 +8653,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v584";
+const APPV="casa-v585";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
