@@ -6766,12 +6766,67 @@ const LG_EST={POWER_OFF:"Desligada",INITIAL:"Ligada, à espera",PAUSE:"Em pausa"
   RINSING:"A enxaguar",SPINNING:"A centrifugar",DRYING:"A secar",WASHING:"A lavar",COOKING:"A cozinhar",PREHEATING:"A pré-aquecer",COOL_DOWN:"A arrefecer",SOAKING:"De molho",STANDBY:"Em espera"};
 const lgDoc=()=>bills.find(b=>b.id==="lg-thinq"), lgDevs=()=>{const d=lgDoc();return d&&Date.now()-(+d.at||0)<40*6e4?d.devs||[]:[]};
 const lgOn=d=>/RUNNING|RINSING|SPINNING|DRYING|WASHING|COOKING|STEAM|PREHEAT|DETECTING|SOAKING|REFRESHING/.test(d.state||""), lgMin=m=>m>=60?`${Math.floor(m/60)} h ${m%60?m%60+" min":""}`.trim():`${m} min`;
-function renderLg(){const el=document.getElementById("lgBox");if(!el)return;const D=lgDoc();
-  if(!D){el.innerHTML="";return}
-  const ago=Math.round((Date.now()-(+D.at||0))/6e4);
-  el.innerHTML=`<div class="mbox" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>🔌 LG ThinQ</b><small style="color:var(--muted)">${ago<1?"agora":ago<60?`há ${ago} min`:`há ${Math.round(ago/60)} h`}</small></div>
-    ${D.err&&!(D.devs||[]).length?`<p class="note" style="margin:6px 0 0">Não deu para ver os aparelhos (${esc(D.err)}). Confirma o token da LG.</p>`:""}
-    ${(D.devs||[]).map(d=>`<div class="row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:.5px solid var(--line)"><span>${d.ic} ${esc(d.name)}</span><span style="text-align:right;${d.door?"color:var(--bad);font-weight:600":lgOn(d)?"color:var(--good);font-weight:600":"color:var(--muted)"}">${d.door?"Porta aberta":esc(LG_EST[d.state]||(d.state?d.state.toLowerCase().replace(/_/g," "):"—"))}${lgOn(d)&&d.remain!=null?` · faltam ${lgMin(d.remain)}`:""}</span></div>`).join("")}</div>`}
+/* 2.2: botões LG ThinQ — o iPhone fala direto com a LG; a chave fica só neste telemóvel (nunca no GitHub nem no código) */
+const LG_API="https://api-eic.lgthinq.com", LG_PK="v6GFvkweNo7DK7yD3ylIZ9w52aKBU0eJ7wLXkSR3";
+const LG_IC={DEVICE_WASHER:["🧺","Máquina de lavar"],DEVICE_WASHTOWER:["🧺","Máquina de lavar"],DEVICE_DRYER:["👕","Máquina de secar"],DEVICE_MICROWAVE_OVEN:["🍲","Micro-ondas"],DEVICE_OVEN:["🔥","Forno"],DEVICE_REFRIGERATOR:["🧊","Frigorífico"],DEVICE_DISH_WASHER:["🍽️","Máquina da loiça"]};
+const LG_OPK={DEVICE_WASHER:"washerOperationMode",DEVICE_WASHTOWER:"washerOperationMode",DEVICE_DRYER:"dryerOperationMode",DEVICE_DISH_WASHER:"dishWasherOperationMode"};
+const lgTok=()=>{try{return localStorage.getItem("casa-lg")||""}catch(e){return""}};
+const lgCid=()=>{try{let c=localStorage.getItem("casa-lg-cid");if(!c){c="casa-app-"+Math.random().toString(36).slice(2,12);localStorage.setItem("casa-lg-cid",c)}return c}catch(e){return"casa-app"}};
+const lgMid=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"").slice(0,22)};
+async function lgCall(path,body,tok){
+  const r=await fetch(LG_API+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+(tok||lgTok()),"x-country":"PT","x-message-id":lgMid(),"x-client-id":lgCid(),"x-api-key":LG_PK,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok){const er=j.error||{};throw new Error(er.message||er.code||("erro "+r.status))}return j.response}
+let lgLive=null, lgBusy=false, lgLiveAt=0, lgLiveErr="", lgOpen=false;
+function lgConv(dev,st){const A=Array.isArray(st)?st:[st||{}], S=A[0]||{}, info=dev.deviceInfo||{}, [ic,kind]=LG_IC[info.deviceType]||["🔌","Aparelho LG"];
+  const t=S.timer||{}, rem=t.remainHour!=null||t.remainMinute!=null?(+t.remainHour||0)*60+(+t.remainMinute||0):null;
+  return{id:dev.deviceId,type:info.deviceType||"",name:info.alias||kind,ic,kind,state:String((S.runState&&S.runState.currentState)||""),remain:rem,
+    door:[].concat(S.doorStatus||[]).some(d=>d&&/OPEN/i.test(d.doorState||"")),rc:S.remoteControlEnable?!!S.remoteControlEnable.remoteControlEnabled:null,
+    cyc:S.cycle&&S.cycle.cycleCount!=null?+S.cycle.cycleCount:null,loc:S.location||null}}
+async function lgLoad(force){if(!lgTok()||lgBusy)return;if(!force&&Date.now()-lgLiveAt<20e3)return;
+  const el=document.getElementById("lgBox");if(!force&&(!el||!el.offsetParent))return;lgBusy=true;
+  try{const L=await lgCall("/devices"), out=[];for(const d of L||[]){let st={};try{st=await lgCall(`/devices/${d.deviceId}/state`)}catch(e){}out.push(lgConv(d,st))}lgLive=out;lgLiveErr=""}
+  catch(e){lgLiveErr=e instanceof TypeError?"sem ligação à LG":e.message}
+  lgLiveAt=Date.now();lgBusy=false;safe("LG",renderLg)}
+async function lgCmd(id,body,ok){const x=(lgLive||[]).find(d=>d.id===id);toast("A enviar para a LG…");
+  try{try{await lgCall(`/devices/${id}/control`,x&&x.loc?{location:x.loc,...body}:body)}catch(e){if(!(x&&x.loc))throw e;await lgCall(`/devices/${id}/control`,body)}
+    toast(ok||"Feito ✓");setTimeout(()=>lgLoad(true),3000)}
+  catch(e){toast("A LG não aceitou: "+(e instanceof TypeError?"sem ligação":e.message))}}
+function renderLg(){const el=document.getElementById("lgBox");if(!el)return;const D=lgDoc(), tk=lgTok();
+  if(!D&&!tk){el.innerHTML=`<div class="mbox" style="padding:12px 14px"><b>🔌 LG ThinQ</b>${lgKeyForm()}</div>`;return}
+  const live=tk&&lgLive&&!lgLiveErr, devs=live?lgLive:(D&&D.devs)||[], at=live?lgLiveAt:+(D&&D.at)||0, ago=Math.round((Date.now()-at)/6e4);
+  el.innerHTML=`<div class="mbox" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>🔌 LG ThinQ</b><small style="color:var(--muted)">${lgBusy?"a atualizar…":ago<1?"agora":ago<60?`há ${ago} min`:`há ${Math.round(ago/60)} h`}${tk?` · <button type="button" class="back" data-lgref style="font-size:inherit;padding:0">🔄</button>`:""}</small></div>
+    ${D&&D.err&&!devs.length?`<p class="note" style="margin:6px 0 0">Não deu para ver os aparelhos (${esc(D.err)}). Confirma o token da LG.</p>`:""}
+    ${tk&&lgLiveErr?`<p class="note" style="margin:6px 0 0;color:var(--bad)">Os botões não falaram com a LG (${esc(lgLiveErr)}). Confirma a chave em baixo.</p>`:""}
+    ${devs.map(d=>{const op=LG_OPK[d.type], on=lgOn(d);
+      return`<div style="border-top:.5px solid var(--line);padding:8px 0 4px"><div class="row" style="display:flex;justify-content:space-between;gap:8px"><span>${d.ic} ${esc(d.name)}</span><span style="text-align:right;${d.door?"color:var(--bad);font-weight:600":on?"color:var(--good);font-weight:600":"color:var(--muted)"}">${d.door?"Porta aberta":esc(LG_EST[d.state]||(d.state?d.state.toLowerCase().replace(/_/g," "):"—"))}${(on||d.state==="RESERVED"||d.state==="PAUSE")&&d.remain?` · faltam ${lgMin(d.remain)}`:""}</span></div>
+      ${live&&d.cyc!=null?`<small style="color:var(--muted)">${d.cyc} lavagens feitas${d.rc!=null?` · Início remoto ${d.rc?"ligado ✓":"desligado"}`:""}</small>`:""}
+      ${live&&op?`<div class="qchips" style="margin-top:6px">
+        ${d.state==="POWER_OFF"||!d.state?`<button class="qchip g" type="button" data-lgc="${d.id}|${op}|WAKE_UP">⏻ Ligar</button>`:""}
+        ${d.state!=="POWER_OFF"&&!on?`<button class="qchip g" type="button" data-lgc="${d.id}|${op}|START" ${d.rc===false?"data-lgnorc":""}>▶️ Iniciar</button>`:""}
+        ${on||d.state==="RESERVED"?`<button class="qchip" type="button" data-lgc="${d.id}|${op}|STOP">⏸️ Parar</button>`:""}
+        ${d.state&&d.state!=="POWER_OFF"?`<button class="qchip" type="button" data-lgc="${d.id}|${op}|POWER_OFF">⏼ Desligar</button>`:""}
+        ${d.state!=="POWER_OFF"&&!on&&/WASH/.test(d.type)?`<button class="qchip" type="button" data-lgt="${d.id}">⏰ Acabar daqui a…</button>`:""}</div>`:""}</div>`}).join("")}
+    ${live&&devs.some(d=>LG_OPK[d.type])?`<p class="note" style="margin:6px 0 0">O programa (algodão, rápido…) escolhe-se na máquina ou na app LG ThinQ: a LG não deixa outras apps escolhê-lo.</p>`:""}
+    ${tk?`<details style="margin-top:6px"${lgOpen?" open":""}><summary style="color:var(--muted);font-size:13px">🔑 Chave da LG neste iPhone</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><a class="back" href="https://connect-pat.lgthinq.com" target="_blank" rel="noopener">Pedir nova</a><button type="button" class="back" data-lgdel style="color:var(--bad)">Tirar a chave deste iPhone</button></div></details>`:lgKeyForm()}</div>`;
+  if(tk)lgLoad(false)}
+function lgKeyForm(){return`<details style="margin-top:8px"><summary style="font-weight:600;color:var(--accent)">🔑 Ativar os botões (ligar, iniciar, parar…)</summary>
+  <p class="note" style="margin:6px 0">Em <a href="https://connect-pat.lgthinq.com" target="_blank" rel="noopener">connect-pat.lgthinq.com</a> entra com a conta LG, toca em ADD NEW TOKEN, marca todas as permissões e copia o código. Cola-o aqui: fica guardado só neste iPhone.</p>
+  <div style="display:flex;gap:8px"><input id="lgK" type="password" autocomplete="off" placeholder="Código da LG" style="flex:1;min-width:0"><button type="button" class="btn" data-lgkey style="width:auto;padding:0 14px">Guardar</button></div></details>`}
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-lgc],[data-lgt],[data-lgkey],[data-lgdel],[data-lgref]");if(!t)return;
+  if(t.hasAttribute("data-lgref")){lgLoad(true);safe("LG",renderLg);return}
+  if(t.hasAttribute("data-lgdel")){if(!confirm("Tirar a chave da LG deste iPhone? Os botões deixam de aparecer (o servidor continua a avisar quando a máquina acaba)."))return;try{localStorage.removeItem("casa-lg")}catch(x){}lgLive=null;lgLiveErr="";renderLg();return}
+  if(t.hasAttribute("data-lgkey")){const k=(document.getElementById("lgK").value||"").trim();if(k.length<20){toast("Cola o código da LG");return}
+    t.disabled=true;t.textContent="A testar…";
+    try{await lgCall("/devices",null,k);try{localStorage.setItem("casa-lg",k)}catch(x){}lgLiveAt=0;lgOpen=false;toast("Chave guardada neste iPhone ✓");lgLoad(true)}
+    catch(x){toast(x instanceof TypeError?"O iPhone não conseguiu falar com a LG":"A LG não aceitou o código: "+x.message);t.disabled=false;t.textContent="Guardar"}return}
+  if(t.dataset.lgt){const h=prompt("A roupa fica pronta daqui a quantas horas? (3 a 19)","8");if(h==null)return;const n=parseInt(h,10);if(!(n>=3&&n<=19)){toast("Escolhe entre 3 e 19 horas");return}
+    lgCmd(t.dataset.lgt,{timer:{relativeHourToStop:n,relativeMinuteToStop:0}},`Programado: acaba daqui a ${n} h ✓`);return}
+  const [id,op,m]=t.dataset.lgc.split("|");
+  if(m==="START"&&t.hasAttribute("data-lgnorc")){alert("Para iniciar a partir daqui: escolhe o programa na máquina e carrega no botão “Início remoto” (Remote Start). Depois toca em ▶️ Iniciar.");return}
+  if(m==="POWER_OFF"&&!confirm("Desligar a máquina?"))return;
+  lgCmd(id,{operation:{[op]:m}},{START:"A máquina começou ✓",STOP:"Parada ✓",POWER_OFF:"Desligada ✓",WAKE_UP:"Ligada ✓"}[m])});
+document.addEventListener("toggle",e=>{if(e.target.closest&&e.target.closest("#lgBox"))lgOpen=e.target.open},true);
 /* Pedido (21/12): Energia (no Património) — LG ThinQ, bilha de gás (Galp Pluma, app Mundo Galp) e contagens da luz da Galp */
 const MUNDO_GALP="https://apps.apple.com/pt/app/mundo-galp/id1587733793";
 function renderEnergia(){safe("LG",renderLg);const G=document.getElementById("enGas"), Lz=document.getElementById("enLuz");if(!G||!Lz)return;
@@ -8711,7 +8766,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v589";
+const APPV="casa-v590";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
