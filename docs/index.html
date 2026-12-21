@@ -6818,6 +6818,7 @@ function renderLg(){const el=document.getElementById("lgBox");if(!el)return;cons
   const live=tk&&lgLive&&!lgLiveErr, devs=live?lgLive:(D&&D.devs)||[], at=live?lgLiveAt:+(D&&D.at)||0, ago=Math.round((Date.now()-at)/6e4);
   const btn=(cls,ic,lb,attr)=>`<button type="button" class="enact ${cls}" ${attr}><span>${ic}</span>${lb}</button>`;
   el.innerHTML=`<div class="encard"><div class="enhead"><b>🔌 LG ThinQ</b><small>${lgBusy?"a atualizar…":ago<1?"agora":ago<60?`há ${ago} min`:`há ${Math.round(ago/60)} h`}${tk?` · <button type="button" class="back" data-lgref style="font-size:inherit;padding:0">🔄</button>`:""}</small></div>
+    ${tk&&devs.some(d=>LG_OPK[d.type])?`<button type="button" class="enact acc" data-lgmic style="flex-direction:row;min-height:44px;gap:8px;font-size:14px"><span style="font-size:20px">🎤</span>Falar com a máquina</button>`:""}
     ${D&&D.err&&!devs.length?`<p class="note" style="margin:0">Não deu para ver os aparelhos (${esc(D.err)}). Confirma o token da LG.</p>`:""}
     ${tk&&lgLiveErr?`<p class="note" style="margin:0;color:var(--bad)">Os botões não falaram com a LG (${esc(lgLiveErr)}). Confirma a chave em baixo.</p>`:""}
     ${devs.map(d=>{const op=LG_OPK[d.type], on=lgOn(d), cls=d.door||d.state==="ERROR"?"bad":on?"on":"", run=on||d.state==="RESERVED"||d.state==="PAUSE";
@@ -6853,6 +6854,34 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-lgc]
   if(m==="POWER_OFF"&&!confirm("Desligar a máquina?"))return;
   lgCmd(id,{operation:{[op]:m}},{START:"A máquina começou ✓",STOP:"Parada ✓",POWER_OFF:"Desligada ✓",WAKE_UP:"Ligada ✓"}[m])});
 document.addEventListener("toggle",e=>{if(e.target.closest&&e.target.closest("#lgBox"))lgOpen=e.target.open},true);
+/* 2.2: 🎤 falar com a máquina de lavar (reconhecimento de voz do iPhone; sem ele, escreve-se/dita-se pelo teclado) */
+const lgSay=t=>{toast(t);try{const u=new SpeechSynthesisUtterance(t.replace(/[✓⏳]/g,""));u.lang="pt-PT";speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+async function lgVoz(txt){const t=String(txt||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(!t.trim())return;
+  await lgLoad(true);const d=(lgLive||[]).find(x=>LG_OPK[x.type]);if(!d){lgSay("Não consegui falar com a máquina.");return}
+  const op=LG_OPK[d.type], on=lgOn(d), est=LG_EST[d.state]||"desligada", go=m=>lgCmd(d.id,{operation:{[op]:m}},{START:"A máquina começou ✓",STOP:"Parada ✓",POWER_OFF:"Desligada ✓",WAKE_UP:"Ligada ✓"}[m]);
+  const num=s=>{const W={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quinze:15,dezasseis:16,dezassete:17,dezoito:18,dezanove:19,vinte:20};
+    const m=s.match(/(\d{1,2})/);if(m)return+m[1];for(const k in W)if(new RegExp("\\b"+k+"\\b").test(s))return W[k];return null};
+  if(/quanto falta|estado|como esta|ja acabou|acabou\?|o que esta/.test(t)){lgSay(`A máquina está ${est.toLowerCase().replace(" ✓","")}${(on||d.state==="PAUSE")&&d.remain?`, faltam ${lgMin(d.remain)}`:""}.`);return}
+  if(/programa|escolher/.test(t)){location.href="shortcuts://run-shortcut?name=LG%20ThinQ";return}
+  if(/acaba|pronta|terminar|daqui a/.test(t)){let h=null;const n=num(t);
+    if(n!=null&&/daqui a|horas? de/.test(t))h=n;else if(n!=null){const now=new Date();let H=n;if(/tarde|noite/.test(t)&&H<12)H+=12;let x=H-now.getHours()-(now.getMinutes()>=30?1:0);if(x<=0)x+=24;h=x}
+    if(h==null){lgSay("Diz, por exemplo: acabar às 18 horas.");return}if(h<3||h>19){lgSay("Só dá para acabar entre 3 e 19 horas a partir de agora.");return}
+    if(d.state==="POWER_OFF"){lgSay("Primeiro liga a máquina.");return}lgCmd(d.id,{timer:{relativeHourToStop:h,relativeMinuteToStop:0}},`Programado: acaba daqui a ${h} h ✓`);lgSay(`Fica pronta daqui a ${h} horas.`);return}
+  if(/desliga/.test(t)){go("POWER_OFF");lgSay("A desligar a máquina.");return}
+  if(/\b(para|parar|pausa|pare)\b/.test(t)){go("STOP");lgSay("A parar a máquina.");return}
+  if(/inicia|comeca|arranca|(poe|por|pomos) a lavar|start/.test(t)){if(d.rc===false){lgSay("Carrega primeiro em Início remoto na máquina.");return}if(d.state==="POWER_OFF"){lgSay("A máquina está desligada. Diz liga primeiro.");return}go("START");lgSay("A começar a lavar.");return}
+  if(/liga|acorda/.test(t)){go("WAKE_UP");lgSay("A ligar a máquina.");return}
+  lgSay("Não percebi. Podes dizer: liga, inicia, para, desliga, quanto falta, ou acabar às 18.")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-lgmic]");if(!b)return;
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const ask=()=>{const v=prompt("O que queres que a máquina faça?\n(toca no 🎤 do teclado para ditar)\nEx.: liga · inicia · para · desliga · quanto falta · acabar às 18");if(v)lgVoz(v)};
+  if(!R){ask();return}
+  let r;try{r=new R()}catch(x){ask();return}r.lang="pt-PT";r.interimResults=false;r.maxAlternatives=1;let got=false;
+  b.querySelector("span").textContent="🔴";toast("Estou a ouvir…");
+  r.onresult=ev=>{got=true;const v=ev.results[0][0].transcript;toast("“"+v+"”");lgVoz(v)};
+  r.onerror=()=>{b.querySelector("span").textContent="🎤";if(!got)ask()};
+  r.onend=()=>{b.querySelector("span").textContent="🎤"};
+  try{r.start()}catch(x){ask()}});
 /* Pedido (21/12): Energia (no Património) — LG ThinQ, bilha de gás (Galp Pluma, app Galp Pluma) e contagens da luz da Galp */
 const MUNDO_GALP="https://apps.apple.com/pt/search?term=Galp%20Pluma";
 /* 2.2: abrir a app Galp Pluma diretamente — por um atalho do iPhone chamado "Galp Pluma" (Atalhos → Abrir app → Galp Pluma) */
@@ -8826,7 +8855,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v596";
+const APPV="casa-v597";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
