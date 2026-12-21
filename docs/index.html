@@ -6903,9 +6903,19 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-rdurl]");i
 document.addEventListener("click",e=>{const t=e.target.closest("[data-galpgo]");if(!t)return;try{sessionStorage.setItem("casa-galp-lvl",JSON.stringify({id:t.dataset.galpgo,at:Date.now()}))}catch(x){}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")return;let P=null;try{P=JSON.parse(sessionStorage.getItem("casa-galp-lvl")||"null");sessionStorage.removeItem("casa-galp-lvl")}catch(x){}
   if(!P||!P.id||Date.now()-P.at>30*6e4||Date.now()-P.at<4000)return;const b=bills.find(x=>x.id===P.id);if(!b)return;
-  setTimeout(()=>{const v=prompt("Quanto marcava a bilha na Galp Pluma? (%)","");if(v==null||!String(v).trim())return;const n=Math.round(parseFloat(String(v).replace(",",".").replace("%","")));
-    if(!(n>=0&&n<=100)){toast("Escreve um número de 0 a 100");return}putBill({...b,gasLvl:{p:n,d:ymd(new Date())}});const g=gasInfo({...b,gasLvl:{p:n,d:ymd(new Date())}});
-    toast(`Bilha a ${n}%${g&&g.end?` · deve acabar ~${fmtD(g.end).replace(/ \d{4}$/,"")}`:""} ✓`)},400)});
+  setTimeout(()=>gasLvlAsk(b.id),400)});
+/* 2.2: registar a % da bilha numa folha da app (o prompt do iPhone falhava ao voltar da Galp Pluma) */
+function gasLvlAsk(id){const b=bills.find(x=>x.id===id);if(!b||document.querySelector(".rdovl[data-gaslvl]"))return;
+  const o=document.createElement("div");o.className="rdovl";o.dataset.gaslvl="1";o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="Nível da bilha">
+    <div class="rdh">🔥 Quanto marca a bilha?</div><div class="rdm">${esc(b.name)} · o valor que a Galp Pluma mostra</div>
+    <label class="f">Percentagem (%)<input id="gasP" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 45" value="${b.gasLvl&&b.gasLvl.p!=null?b.gasLvl.p:""}"></label>
+    <button type="button" class="btn" data-gasok="1">✓ Guardar</button><button type="button" class="btn ghost" data-gasx="1">Fechar</button></div>`;
+  const close=()=>o.remove();o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-gasx]"))return close();if(!e.target.closest("[data-gasok]"))return;
+    const t=String(o.querySelector("#gasP").value||"").replace(/[^0-9,.]/g,"").replace(",","."), n=Math.round(parseFloat(t));
+    if(!(n>=0&&n<=100)){toast("Escreve um número de 0 a 100");return}const nb={...b,gasLvl:{p:n,d:ymd(new Date())}};putBill(nb);close();const g=gasInfo(nb);
+    toast(`Bilha a ${n}%${g&&g.end?` · deve acabar ~${fmtD(g.end).replace(/ \d{4}$/,"")}`:""} ✓`);safe("Energia",renderEnergia)});
+  document.body.appendChild(o);setTimeout(()=>{const i=o.querySelector("#gasP");if(i)i.focus()},100)}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-gaslvl]");if(t&&t.tagName==="BUTTON")gasLvlAsk(t.dataset.gaslvl)});
 function renderEnergia(){safe("LG",renderLg);
   /* Teka (forno e exaustor): a Teka Home não tem ligação para outras apps — abre-se a app por um atalho do iPhone "Teka Home" */
   const T=document.getElementById("enTeka");if(T)T.innerHTML=`<div class="encard"><div class="enhead"><b>🍳 Teka</b><small>forno e exaustor</small></div>
@@ -6922,10 +6932,11 @@ function renderEnergia(){safe("LG",renderLg);
         ${g?`<li>${g.left!=null&&g.left<=0?'<b style="color:var(--bad)">Deve estar a acabar</b>':g.end?`Acaba <b>~${sd(g.end)}</b>${g.left!=null?` <small style="color:var(--muted)">(${g.left} dias)</small>`:""}`:""}</li>
         <li style="color:var(--muted)">Trocada a ${sd(g.last)}${g.days?` · dura ~${g.days} dias`:""}</li>${g.lv?`<li style="color:var(--muted)">Pluma: ${g.lv.p}% a ${sd(g.lv.d)}</li>`:""}`:`<li style="color:var(--muted)">Ainda não há trocas registadas.</li>`}</ul></div></div>
       <div class="enacts"><a class="enact acc" href="${GALP_GO}" data-galpgo="${b.id}"><span>📱</span>Medir</a>
+        <button class="enact" type="button" data-gaslvl="${b.id}"><span>✏️</span>Pôr %</button>
         <button class="enact pri" type="button" data-engas="${b.id}"><span>🔄</span>Troquei</button>
         <button class="enact" type="button" data-gasdays="${b.id}"><span>⏱️</span>Quanto dura</button></div>`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)
     :`<p class="note" style="margin:0">Junta a bilha nas Contas (ex.: "Galp Gás", marca quando comprares).</p><div class="enacts"><a class="enact acc" href="${GALP_GO}"><span>📱</span>Medir</a></div>`}
-    ${gas.length?`<p class="note" style="margin:0">📱 Medir abre a Galp Pluma; ao voltar, a app pergunta quanto marcava (%).</p>`:""}</div>`;
+    ${gas.length?`<p class="note" style="margin:0">📱 Medir abre a Galp Pluma; ao voltar, a app pergunta quanto marcava. Também podes tocar em ✏️ Pôr %.</p>`:""}</div>`;
   Lz.innerHTML=`<div class="encard"><div class="enhead"><b>⚡ Luz</b><small>contagens</small></div>${luz.length?luz.map(b=>{const R=Object.entries(b.reads||{}).sort().slice(-6), D=R.map(([m,r],i)=>i?Math.max(0,r.v-R[i-1][1].v):null), mx=Math.max(1,...D.filter(x=>x!=null));
       return`<div class="endev"><div class="enic" style="background:var(--warn-soft)">⚡</div><div><div class="nm">${esc(b.name)}</div>
         <span class="enpill ${b.rdone&&b.rdone[mk]?"on":""}">${b.rdone&&b.rdone[mk]?"Contagem dada este mês ✓":`Dar a contagem até dia ${b.rd}`}</span></div></div>
@@ -8871,7 +8882,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v599";
+const APPV="casa-v600";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
