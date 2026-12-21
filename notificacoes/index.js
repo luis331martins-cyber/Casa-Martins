@@ -421,7 +421,7 @@ async function lg(code, now) {
   }
   const sig = (D) => JSON.stringify((D || []).map((d) => [d.id, d.state, d.remain, d.door, d.doorTold]));
   if (sig(devs) !== sig(prev.devs) || prev.err || Date.now() - (prev.at || 0) > 30 * 60e3) await ref.set({id: "lg-thinq", kind: "lg", at: Date.now(), devs});
-  for (const m of msgs) await send(code, {...m, go: "casa"});
+  for (const m of msgs) await send(code, {...m, go: "energia"});
 }
 
 async function house(code, now) {
