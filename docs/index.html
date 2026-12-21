@@ -4215,7 +4215,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-levask]");
 /* Alerta "Dar a contagem": abre uma janela para marcar como dada (em vez de ir para as Contas) */
 /* Consumos: a água (myAqua) conta em m³, a luz em kWh */
 const isAgua=b=>!!b&&!b.kind&&/[aá]gua|smas|aqua|epal|aguas/i.test(b.name||""), rdU=b=>isAgua(b)?"m³":/luz|eletric|galp/i.test(b.name||"")?"kWh":"";
-const AQUA_GO="shortcuts://run-shortcut?name=myAqua";
+const AQUA_GO="myaqua://"; /* a myAqua tem endereço próprio: abre sem passar pelos Atalhos */
 function rdAsk(id,k){const b=bills.find(x=>x.id===id);if(!b)return;const k0=k;const r=rdState(b,k)||{d:b.rd,left:0};
   const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="Contagem de ${esc(b.name)}">
     <div class="rdh">📟 Contagem: ${esc(b.name)}</div><div class="rdm">${!b.rd?"Leitura deste mês":r.left<0?`O prazo era dia ${r.d}`:r.left===0?"Hoje é o último dia":`Até dia ${r.d} · faltam ${r.left} dia${r.left===1?"":"s"}`}</div>
@@ -6997,7 +6997,7 @@ function renderEnergia(){safe("LG",renderLg);
     :`<p class="note" style="margin:0">Junta a água nas Contas (ex.: "Água") e põe o dia em "📟 Dar a contagem até ao dia" para teres o lembrete.</p><div class="enacts"><a class="enact acc" href="${AQUA_GO}"><span>📱</span>Abrir myAqua</a></div>`}</div>`;
   if(H)H.innerHTML=`<details style="padding:0 4px"><summary style="color:var(--muted);font-size:13px">⚙️ Os botões abrem os Atalhos em vez da app? Cria os atalhos (uma vez)</summary><ol class="note" style="margin:6px 0 0;padding-left:18px">
     <li>Abre a app <b>Atalhos</b> do iPhone e toca em <b>+</b>.</li><li>Toca em <b>Adicionar ação</b>, procura <b>Abrir app</b> e escolhe <b>Galp Pluma</b>.</li>
-    <li>Em cima, muda o nome do atalho para <b>Galp Pluma</b> (exatamente assim) e toca em OK.</li><li>Faz o mesmo para a <b>myAqua</b> (nome <b>myAqua</b>), a <b>LG ThinQ</b> (nome <b>LG ThinQ</b>) e a <b>Teka Home</b> (nome <b>Teka Home</b>).</li>
+    <li>Em cima, muda o nome do atalho para <b>Galp Pluma</b> (exatamente assim) e toca em OK.</li><li>Faz o mesmo para a <b>LG ThinQ</b> (nome <b>LG ThinQ</b>) e a <b>Teka Home</b> (nome <b>Teka Home</b>).</li>
     <li>Contagem da luz: novo atalho com a ação <b>Abrir URLs</b>, cola o endereço da página da Galp onde dás a contagem e dá-lhe o nome <b>Galp Contagem</b>. Abre no Firefox, que se lembra do teu login.</li></ol>
     </details>`}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-engas]");if(!t)return;const b=bills.find(x=>x.id===t.dataset.engas);if(b)payAsk(b,mKey())});
@@ -8926,7 +8926,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v606";
+const APPV="casa-v607";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
