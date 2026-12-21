@@ -6861,7 +6861,7 @@ function renderLg(){const el=document.getElementById("lgBox");if(!el)return;cons
   const live=tk&&lgLive&&!lgLiveErr, devs=live?lgLive:(D&&D.devs)||[], at=live?lgLiveAt:+(D&&D.at)||0, ago=Math.round((Date.now()-at)/6e4);
   const btn=(cls,ic,lb,attr)=>`<button type="button" class="enact ${cls}" ${attr}><span>${ic}</span>${lb}</button>`;
   el.innerHTML=`<div class="encard"><div class="enhead"><b>🔌 LG ThinQ</b><small>${lgBusy?"a atualizar…":ago<1?"agora":ago<60?`há ${ago} min`:`há ${Math.round(ago/60)} h`}${tk?` · <button type="button" class="back" data-lgref style="font-size:inherit;padding:0">🔄</button>`:""}</small></div>
-    ${tk&&devs.some(d=>LG_OPK[d.type])?`<button type="button" class="enact acc" data-lgmic style="flex-direction:row;min-height:44px;gap:8px;font-size:14px"><span style="font-size:20px">🎤</span>Falar com a máquina</button>`:""}
+    ${tk&&devs.some(d=>LG_OPK[d.type])?`<button type="button" class="enact acc" data-lgmic style="flex-direction:row;min-height:44px;gap:8px;font-size:14px"><span style="font-size:20px">🎤</span>Falar com ${devs.filter(d=>LG_OPK[d.type]).length>1?"as máquinas":"a máquina"}</button>`:""}
     ${D&&D.err&&!devs.length?`<p class="note" style="margin:0">Não deu para ver os aparelhos (${esc(D.err)}). Confirma o token da LG.</p>`:""}
     ${tk&&lgLiveErr?`<p class="note" style="margin:0;color:var(--bad)">Os botões não falaram com a LG (${esc(lgLiveErr)}). Confirma a chave em baixo.</p>`:""}
     ${devs.map(d=>{const op=LG_OPK[d.type], on=lgOn(d), cls=d.door||d.state==="ERROR"?"bad":on?"on":"", run=on||d.state==="RESERVED"||d.state==="PAUSE";
@@ -6875,7 +6875,7 @@ function renderLg(){const el=document.getElementById("lgBox");if(!el)return;cons
         ${!on?`<a class="enact acc" href="lgthinqapp://"><span>🧺</span>Programa</a>`:""}
         ${d.state&&d.state!=="POWER_OFF"&&!on?btn("pri","▶️","Iniciar",`data-lgc="${d.id}|${op}|START"${d.rc===false?" data-lgnorc":""}`):""}
         ${run?btn("","⏸️","Parar",`data-lgc="${d.id}|${op}|STOP"`):""}
-        ${d.state&&d.state!=="POWER_OFF"&&!on&&/WASH/.test(d.type)?btn("","⏰","Acabar às…",`data-lgt="${d.id}"`):""}
+        ${d.state&&d.state!=="POWER_OFF"&&!on&&/DEVICE_WASH(ER|TOWER)/.test(d.type)?btn("","⏰","Acabar às…",`data-lgt="${d.id}"`):""}
         ${d.state&&d.state!=="POWER_OFF"?btn("","⏼","Desligar",`data-lgc="${d.id}|${op}|POWER_OFF"`):""}</div>`:live?`<div class="enacts"><a class="enact acc" href="lgthinqapp://"><span>📱</span>Abrir LG ThinQ</a></div><p class="note" style="margin:0">A LG só deixa outras apps ver o estado ${/MICROWAVE/.test(d.type)?"do micro-ondas":"deste aparelho"}; os comandos fazem-se na LG ThinQ ou no próprio aparelho. Avisamos quando acabar.</p>`:""}`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)}
     ${live&&devs.some(d=>LG_OPK[d.type])?`<p class="note" style="margin:0">🧺 Programa abre a LG ThinQ: escolhes lá, carregas em “Início remoto” na máquina e voltas para ▶️ Iniciar.</p>`:""}
     ${tk?`<details${lgOpen?" open":""}><summary style="color:var(--muted);font-size:13px">🔑 Chave da LG neste iPhone</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px"><a class="back" href="https://connect-pat.lgthinq.com" target="_blank" rel="noopener">Pedir nova</a><button type="button" class="back" data-lgdel style="color:var(--bad)">Tirar a chave deste iPhone</button></div></details>`:lgKeyForm()}</div>`;
@@ -6890,8 +6890,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-lgc]
     t.disabled=true;t.textContent="A testar…";
     try{await lgCall("/devices",null,k);try{localStorage.setItem("casa-lg",k)}catch(x){}lgLiveAt=0;lgOpen=false;toast("Chave guardada neste iPhone ✓");lgLoad(true)}
     catch(x){toast(x instanceof TypeError?"O iPhone não conseguiu falar com a LG":"A LG não aceitou o código: "+x.message);t.disabled=false;t.textContent="Guardar"}return}
-  if(t.dataset.lgt){const h=prompt("A roupa fica pronta daqui a quantas horas? (3 a 19)","8");if(h==null)return;const n=parseInt(h,10);if(!(n>=3&&n<=19)){toast("Escolhe entre 3 e 19 horas");return}
-    lgCmd(t.dataset.lgt,{timer:{relativeHourToStop:n,relativeMinuteToStop:0}},`Programado: acaba daqui a ${n} h ✓`);return}
+  if(t.dataset.lgt){lgTimerAsk(t.dataset.lgt);return}
   const [id,op,m]=t.dataset.lgc.split("|");
   if(m==="START"&&t.hasAttribute("data-lgnorc")){alert("Para iniciar a partir daqui: escolhe o programa na máquina e carrega no botão “Início remoto” (Remote Start). Depois toca em ▶️ Iniciar.");return}
   if(m==="POWER_OFF"&&!confirm("Desligar a máquina?"))return;
@@ -6899,25 +6898,44 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-lgc]
 document.addEventListener("toggle",e=>{if(e.target.closest&&e.target.closest("#lgBox"))lgOpen=e.target.open},true);
 /* 2.2: 🎤 falar com a máquina de lavar (reconhecimento de voz do iPhone; sem ele, escreve-se/dita-se pelo teclado) */
 const lgSay=t=>{toast(t);try{const u=new SpeechSynthesisUtterance(t.replace(/[✓⏳]/g,""));u.lang="pt-PT";speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+/* 2.2: programar a hora a que a roupa fica pronta (a LG aceita 3 a 19 horas a partir de agora, em horas certas) */
+function lgTimerAsk(id){const now=new Date(), opt=[];for(let h=3;h<=19;h++){const d=new Date(now.getTime()+h*36e5);opt.push([h,`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}${d.getDate()!==now.getDate()?" (amanhã)":""}`])}
+  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="Acabar às">
+    <div class="rdh">⏰ A roupa fica pronta às…</div><div class="rdm">Com a roupa lá dentro, o programa escolhido e o Início remoto ligado.</div>
+    <label class="f">Hora<select id="lgH">${opt.map(([h,l])=>`<option value="${h}"${h===8?" selected":""}>${l} · daqui a ${h} h</option>`).join("")}</select></label>
+    <button type="button" class="btn" data-lgtok="1">✓ Programar</button><button type="button" class="btn ghost" data-lgtx="1">Fechar</button></div>`;
+  o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-lgtx]"))return o.remove();if(!e.target.closest("[data-lgtok]"))return;
+    const n=+o.querySelector("#lgH").value, l=opt.find(x=>x[0]===n)[1];o.remove();
+    lgCmd(id,{timer:{relativeHourToStop:n,relativeMinuteToStop:0}},`Programado: fica pronta às ${l} ✓ · se a máquina não começar a contar, toca em ▶️ Iniciar`)});
+  document.body.appendChild(o)}
+/* 2.2: voz para várias máquinas LG — "loiça", "roupa" e "secar" escolhem a máquina; sem dizer qual, usa a única (ou a que está a trabalhar) */
+const lgNm=d=>/DISH/.test(d.type)?"a máquina da loiça":/DRYER/.test(d.type)?"a máquina de secar":"a máquina da roupa";
 async function lgVoz(txt){const t=String(txt||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(!t.trim())return;
-  await lgLoad(true);const d=(lgLive||[]).find(x=>LG_OPK[x.type]);if(!d){lgSay("Não consegui falar com a máquina.");return}
-  const op=LG_OPK[d.type], on=lgOn(d), est=LG_EST[d.state]||"desligada", go=m=>lgCmd(d.id,{operation:{[op]:m}},{START:"A máquina começou ✓",STOP:"Parada ✓",POWER_OFF:"Desligada ✓",WAKE_UP:"Ligada ✓"}[m]);
+  await lgLoad(true);const all=(lgLive||[]).filter(x=>LG_OPK[x.type]);if(!all.length){lgSay("Não consegui falar com a máquina.");return}
+  const want=/loica|louca/.test(t)?/DISH/:/secar|secador|secadora/.test(t)?/DRYER/:/roupa/.test(t)?/DEVICE_WASH(ER|TOWER)/:null;
+  const status=/quanto falta|estado|como esta|ja acabou|acabou\?|o que esta/.test(t);
+  let C=want?all.filter(x=>want.test(x.type)):all;
+  if(!C.length){lgSay(`Não encontrei ${/DISH/.test(String(want))?"a máquina da loiça":/DRYER/.test(String(want))?"a máquina de secar":"a máquina da roupa"} na LG ThinQ.`);return}
+  if(status&&C.length>1){lgSay(C.map(x=>{const e=(LG_EST[x.state]||"desligada").toLowerCase().replace(" ✓","");const nm=lgNm(x);return`${nm[0].toUpperCase()+nm.slice(1)} está ${e}${(lgOn(x)||x.state==="PAUSE")&&x.remain?`, faltam ${lgMin(x.remain)}`:""}`}).join(". ")+".");return}
+  if(C.length>1){const R=C.filter(x=>lgOn(x)||x.state==="PAUSE");if(R.length===1&&/\b(para|parar|pausa|pare)\b|acaba|daqui a/.test(t))C=R;else{lgSay("Qual? Diz, por exemplo: inicia a loiça, ou inicia a roupa.");return}}
+  const d=C[0], nm=lgNm(d), Nm=nm[0].toUpperCase()+nm.slice(1);
+  const op=LG_OPK[d.type], on=lgOn(d), est=LG_EST[d.state]||"desligada", go=m=>lgCmd(d.id,{operation:{[op]:m}},{START:`${Nm} começou ✓`,STOP:"Parada ✓",POWER_OFF:"Desligada ✓",WAKE_UP:"Ligada ✓"}[m]);
   const num=s=>{const W={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quinze:15,dezasseis:16,dezassete:17,dezoito:18,dezanove:19,vinte:20};
     const m=s.match(/(\d{1,2})/);if(m)return+m[1];for(const k in W)if(new RegExp("\\b"+k+"\\b").test(s))return W[k];return null};
-  if(/quanto falta|estado|como esta|ja acabou|acabou\?|o que esta/.test(t)){lgSay(`A máquina está ${est.toLowerCase().replace(" ✓","")}${(on||d.state==="PAUSE")&&d.remain?`, faltam ${lgMin(d.remain)}`:""}.`);return}
+  if(status){lgSay(`${Nm} está ${est.toLowerCase().replace(" ✓","")}${(on||d.state==="PAUSE")&&d.remain?`, faltam ${lgMin(d.remain)}`:""}.`);return}
   if(/programa|escolher/.test(t)){location.href="lgthinqapp://";return}
-  if(/acaba|pronta|terminar|daqui a/.test(t)){let h=null;const n=num(t);
+  if(/acaba|pronta|terminar|daqui a/.test(t)){if(!/DEVICE_WASH(ER|TOWER)/.test(d.type)){lgSay(`Na ${nm.replace(/^a /,"")} programa-se na LG ThinQ.`);return}let h=null;const n=num(t);
     if(n!=null&&/daqui a|horas? de/.test(t))h=n;else if(n!=null){const now=new Date();let H=n;if(/tarde|noite/.test(t)&&H<12)H+=12;let x=H-now.getHours()-(now.getMinutes()>=30?1:0);if(x<=0)x+=24;h=x}
-    if(h==null){lgSay("Diz, por exemplo: acabar às 18 horas.");return}if(h<3||h>19){lgSay("Só dá para acabar entre 3 e 19 horas a partir de agora.");return}
-    if(d.state==="POWER_OFF"){lgSay("Primeiro liga a máquina.");return}lgCmd(d.id,{timer:{relativeHourToStop:h,relativeMinuteToStop:0}},`Programado: acaba daqui a ${h} h ✓`);lgSay(`Fica pronta daqui a ${h} horas.`);return}
-  if(/desliga/.test(t)){go("POWER_OFF");lgSay("A desligar a máquina.");return}
-  if(/\b(para|parar|pausa|pare)\b/.test(t)){go("STOP");lgSay("A parar a máquina.");return}
-  if(/inicia|comeca|arranca|(poe|por|pomos) a lavar|start/.test(t)){if(d.rc===false){lgSay("Carrega primeiro em Início remoto na máquina.");return}if(d.state==="POWER_OFF"){lgSay("A máquina está desligada. Diz liga primeiro.");return}go("START");lgSay("A começar a lavar.");return}
-  if(/liga|acorda/.test(t)){go("WAKE_UP");lgSay("A ligar a máquina.");return}
-  lgSay("Não percebi. Podes dizer: liga, inicia, para, desliga, quanto falta, ou acabar às 18.")}
+    if(h==null){lgSay("Diz, por exemplo: a roupa acabar às 18 horas.");return}if(h<3||h>19){lgSay("Só dá para acabar entre 3 e 19 horas a partir de agora.");return}
+    if(d.state==="POWER_OFF"){lgSay(`Primeiro liga ${nm}.`);return}lgCmd(d.id,{timer:{relativeHourToStop:h,relativeMinuteToStop:0}},`Programado: acaba daqui a ${h} h ✓`);lgSay(`${Nm} fica pronta daqui a ${h} horas.`);return}
+  if(/desliga/.test(t)){go("POWER_OFF");lgSay(`A desligar ${nm}.`);return}
+  if(/\b(para|parar|pausa|pare)\b/.test(t)){go("STOP");lgSay(`A parar ${nm}.`);return}
+  if(/inicia|comeca|arranca|(poe|por|pomos)\b.{0,15}\ba (lavar|secar)|start/.test(t)){if(d.rc===false){lgSay(`Carrega primeiro em Início remoto n${nm.slice(1)}.`);return}if(d.state==="POWER_OFF"){lgSay(`${Nm} está desligada. Diz liga primeiro.`);return}go("START");lgSay(`A começar ${nm}.`);return}
+  if(/liga|acorda/.test(t)){go("WAKE_UP");lgSay(`A ligar ${nm}.`);return}
+  lgSay(all.length>1?"Não percebi. Diz, por exemplo: inicia a loiça, para a roupa, ou quanto falta.":"Não percebi. Podes dizer: liga, inicia, para, desliga, quanto falta, ou acabar às 18.")}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-lgmic]");if(!b)return;
   const R=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const ask=()=>{const v=prompt("O que queres que a máquina faça?\n(toca no 🎤 do teclado para ditar)\nEx.: liga · inicia · para · desliga · quanto falta · acabar às 18");if(v)lgVoz(v)};
+  const ask=()=>{const v=prompt("O que queres que a máquina faça?\n(toca no 🎤 do teclado para ditar)\nEx.: inicia a roupa · põe a loiça a lavar · para · quanto falta · a roupa acabar às 18");if(v)lgVoz(v)};
   if(!R){ask();return}
   let r;try{r=new R()}catch(x){ask();return}r.lang="pt-PT";r.interimResults=false;r.maxAlternatives=1;let got=false;
   b.querySelector("span").textContent="🔴";toast("Estou a ouvir…");
@@ -8928,7 +8946,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v610";
+const APPV="casa-v611";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
