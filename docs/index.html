@@ -4275,12 +4275,29 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-fixval]");
 /* Contas confirmadas na compra (bilha de gás): janela com o valor pago e o banco de onde saiu */
 /* Pedido (21/12): bilha de gás (Galp Pluma) — guarda o dia de cada troca (b.gasLog) e prevê quando acaba pela média entre trocas */
 const isGas=b=>!!b&&!b.kind&&!!b.askPay&&/\bg[aá]s\b|bilha|pluma/i.test(b.name||"")&&!/luz|eletric/i.test(b.name||"");
-function gasInfo(b){const L=[...new Set(b.gasLog||[])].sort();if(!L.length)return b.gasLvl?{last:null,days:0,since:null,end:null,left:null,lv:b.gasLvl}:null;const last=L[L.length-1], dd=(a,c)=>Math.round((new Date(c+"T12:00")-new Date(a+"T12:00"))/864e5);
-  const I=L.slice(-5).map((x,i,A)=>i?dd(A[i-1],x):null).filter(x=>x>3), days=I.length?Math.round(I.reduce((t,x)=>t+x,0)/I.length):+b.gasDays||0;
-  const since=dd(last,ymd(new Date()));let end=days?ymd(new Date(new Date(last+"T12:00").getTime()+days*864e5)):null;
-  /* 2.2: nível lido na Pluma (%) depois da última troca afina a previsão */
-  const lv=b.gasLvl&&b.gasLvl.d>=last?b.gasLvl:null;if(lv&&days){const r=Math.round(+lv.p/100*days);end=ymd(new Date(new Date(lv.d+"T12:00").getTime()+r*864e5))}
-  return{last,days,since,end,left:end?dd(ymd(new Date()),end):null,lv}}
+/* 2.2: previsão da bilha pelo ritmo real (medições da Galp Pluma desde a última troca); sem medições, usa bilhas da mesma altura do ano */
+const gasSeason=m=>m==12||m<=2?"inverno":m<=5?"primavera":m<=8?"verão":"outono";
+function gasLvls(b){const A=[...(b.gasLvls||[])];if(b.gasLvl&&!A.some(x=>x.d===b.gasLvl.d))A.push(b.gasLvl);const M={};A.forEach(x=>{if(x&&x.d&&x.p!=null)M[x.d]={p:+x.p,d:x.d}});return Object.values(M).sort((a,c)=>a.d.localeCompare(c.d))}
+function gasInfo(b){const L=[...new Set(b.gasLog||[])].sort(), V=gasLvls(b), dd=(a,c)=>Math.round((new Date(c+"T12:00")-new Date(a+"T12:00"))/864e5), add=(d,n)=>ymd(new Date(new Date(d+"T12:00").getTime()+Math.round(n)*864e5)), today=ymd(new Date());
+  const last=L.length?L[L.length-1]:null, lv=V.filter(x=>!last||x.d>=last).pop()||null;
+  if(!last&&!lv)return null;
+  /* bilhas anteriores: início, duração (dias) e ritmo (%/dia) */
+  const hist=L.slice(0,-1).map((x,i)=>{const n=dd(x,L[i+1]);return{d:x,n,m:+x.slice(5,7)}}).filter(h=>h.n>3);
+  const ptsOf=(a,z)=>[{p:100,d:a},...V.filter(x=>x.d>=a&&(!z||x.d<z))];
+  const rateOf=P=>{if(P.length<2)return null;const f=P[0], l=P[P.length-1], n=dd(f.d,l.d), dp=f.p-l.p;return n>=2&&dp>0?dp/n:null};
+  /* ritmo da bilha atual: precisa de 2 pontos (a troca conta como 100%) com pelo menos 2 dias e a descer */
+  const P=last?ptsOf(last):V.slice(-6);let rate=rateOf(P), src=rate?"agora":null;
+  const cm=+(lv?lv.d:last||today).slice(5,7), near=h=>{const x=Math.abs(h.m-cm);return Math.min(x,12-x)<=1};
+  const same=hist.filter(near), avg=a=>a.length?a.reduce((t,x)=>t+x,0)/a.length:0;
+  let days=0;
+  if(rate)days=Math.round(100/rate);
+  else if(same.length){days=Math.round(avg(same.map(h=>h.n)));src="época"}
+  else if(hist.length){days=Math.round(avg(hist.slice(-5).map(h=>h.n)));src="média"}
+  else if(+b.gasDays){days=+b.gasDays;src="manual"}
+  if(!rate&&days)rate=100/days;
+  let end=null;
+  if(lv&&rate)end=add(lv.d,lv.p/rate);else if(last&&days)end=add(last,days);
+  return{last,days,since:last?dd(last,today):null,end,left:end?dd(today,end):null,lv,rate:rate?Math.round(rate*10)/10:null,src,season:gasSeason(cm),hist,meas:P.length-(last?1:0)}}
 function gasTxt(b){const g=gasInfo(b);if(!g||!g.last)return g&&g.lv?`🔥 Pluma: ${g.lv.p}% a ${fmtD(g.lv.d).replace(/ \d{4}$/,"")}`:`<span class="loanlink" data-gasdays="${b.id}" role="button">🔥 Quanto dura uma bilha?</span>`;
   return`🔥 Trocada a ${fmtD(g.last).replace(/ \d{4}$/,"")}${g.days?` · dura ~${g.days} dias · ${g.left<=0?'<span class="warn">deve estar a acabar</span>':g.left<=7?`<span class="warn">acaba ~${fmtD(g.end).replace(/ \d{4}$/,"")}</span>`:`acaba ~${fmtD(g.end).replace(/ \d{4}$/,"")}`}`:` · <span class="loanlink" data-gasdays="${b.id}" role="button">quanto dura?</span>`}${g.lv?` · Pluma: ${g.lv.p}% a ${fmtD(g.lv.d).replace(/ \d{4}$/,"")}`:""}`}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-gasdays]");if(!t)return;e.preventDefault();e.stopPropagation();const b=bills.find(x=>x.id===t.dataset.gasdays);if(!b)return;
@@ -6912,7 +6929,7 @@ function gasLvlAsk(id){const b=bills.find(x=>x.id===id);if(!b||document.querySel
     <button type="button" class="btn" data-gasok="1">✓ Guardar</button><button type="button" class="btn ghost" data-gasx="1">Fechar</button></div>`;
   const close=()=>o.remove();o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-gasx]"))return close();if(!e.target.closest("[data-gasok]"))return;
     const t=String(o.querySelector("#gasP").value||"").replace(/[^0-9,.]/g,"").replace(",","."), n=Math.round(parseFloat(t));
-    if(!(n>=0&&n<=100)){toast("Escreve um número de 0 a 100");return}const nb={...b,gasLvl:{p:n,d:ymd(new Date())}};putBill(nb);close();const g=gasInfo(nb);
+    if(!(n>=0&&n<=100)){toast("Escreve um número de 0 a 100");return}const nd=ymd(new Date()), nb={...b,gasLvl:{p:n,d:nd},gasLvls:[...(b.gasLvls||[]).filter(x=>x&&x.d!==nd),{p:n,d:nd}].slice(-60)};putBill(nb);close();const g=gasInfo(nb);
     toast(`Bilha a ${n}%${g&&g.end?` · deve acabar ~${fmtD(g.end).replace(/ \d{4}$/,"")}`:""} ✓`);safe("Energia",renderEnergia)});
   document.body.appendChild(o);setTimeout(()=>{const i=o.querySelector("#gasP");if(i)i.focus()},100)}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-gaslvl]");if(t&&!t.classList.contains("rdovl"))gasLvlAsk(t.dataset.gaslvl)});
@@ -6925,15 +6942,20 @@ function renderEnergia(){safe("LG",renderLg);
   const G=document.getElementById("enGas"), Lz=document.getElementById("enLuz"), Ag=document.getElementById("enAgua"), H=document.getElementById("enHelp");if(!G||!Lz)return;
   const gas=bills.filter(isGas), luz=bills.filter(b=>!b.kind&&b.rd&&/luz|eletric|galp/i.test(b.name||"")&&!isGas(b)&&!isAgua(b)), agua=bills.filter(isAgua), mk=mKey(), sd=d=>fmtD(d).replace(/ \d{4}$/,"");
   G.innerHTML=`<div class="encard"><div class="enhead"><b>🔥 Gás</b><small>Galp Pluma</small></div>${gas.length?gas.map(b=>{const g=gasInfo(b);
-      const lvFresh=g&&g.lv&&daysTo(g.lv.d)>-4, pct=lvFresh?+g.lv.p:g&&g.days&&g.left!=null?Math.max(0,Math.min(100,Math.round(g.left/g.days*100))):null;
+      const lvFresh=g&&g.lv&&daysTo(g.lv.d)>-2, est=g&&g.rate?(g.lv?g.lv.p-g.rate*(-daysTo(g.lv.d)):g.last?100-g.rate*g.since:null):null, pct=lvFresh?+g.lv.p:est!=null?Math.max(0,Math.min(100,Math.round(est))):null;
+      const srcT=g&&{agora:"ritmo desta bilha",época:`ritmo de ${g.season} (bilhas anteriores)`,média:"média das bilhas anteriores",manual:"duração que puseste"}[g.src]||"";
+      const H=g?g.hist.slice(-8):[], hx=Math.max(1,...H.map(h=>h.n));
       const gc=pct==null?"var(--fill)":pct<=15?"var(--bad-bg)":pct<=35?"#ff9500":"var(--good-bg)";
       return`<div class="engas"><div class="engauge" role="button" tabindex="0" aria-label="Escrever a percentagem" data-gaslvl="${b.id}" style="--p:${pct||0};--gc:${gc};cursor:pointer"><div><span><b>${pct==null?"—":pct+"%"}</b><br><small>${lvFresh?"medido":pct==null?"sem dados":"estimado"}</small></span></div></div>
         <div style="min-width:0"><div class="nm" style="font-weight:600;font-size:17px">${esc(b.name)}</div><ul>
         ${g?`<li>${g.left!=null&&g.left<=0?'<b style="color:var(--bad)">Deve estar a acabar</b>':g.end?`Acaba <b>~${sd(g.end)}</b>${g.left!=null?` <small style="color:var(--muted)">(${g.left} dias)</small>`:""}`:""}</li>
-        ${g.last?`<li style="color:var(--muted)">Trocada a ${sd(g.last)}${g.days?` · dura ~${g.days} dias`:""}</li>`:`<li style="color:var(--muted)">Toca em 🔄 Troquei quando trocares a bilha, para a app prever quando acaba.</li>`}${g.lv?`<li style="color:var(--muted)">Pluma: ${g.lv.p}% a ${sd(g.lv.d)}</li>`:""}`:`<li style="color:var(--muted)">Ainda não há trocas registadas.</li>`}</ul></div></div>
+        ${g.rate?`<li style="color:var(--muted)">Gastas ~${String(g.rate).replace(".",",")}% por dia · ${srcT}</li>`:""}
+        ${g.last&&g.src!=="agora"?`<li style="color:var(--muted)">${g.meas?"Mede outra vez daqui a uns dias":"Mede na Galp Pluma"} para a app saber o ritmo desta bilha.</li>`:""}
+        ${g.last?`<li style="color:var(--muted)">Trocada a ${sd(g.last)}</li>`:`<li style="color:var(--muted)">Toca em 🔄 Troquei quando trocares a bilha, para a app prever quando acaba.</li>`}${g.lv?`<li style="color:var(--muted)">Pluma: ${g.lv.p}% a ${sd(g.lv.d)}</li>`:""}`:`<li style="color:var(--muted)">Ainda não há trocas registadas.</li>`}</ul></div></div>
       <div class="enacts"><a class="enact pri" href="${GALP_GO}" data-galpgo="${b.id}"><span>📱</span>Medir</a>
         <button class="enact acc" type="button" data-engas="${b.id}"><span>🔄</span>Troquei</button>
-        <button class="enact" type="button" data-gasdays="${b.id}"><span>⏱️</span>Quanto dura</button></div>`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)
+        <button class="enact" type="button" data-gasdays="${b.id}"><span>⏱️</span>Quanto dura</button></div>
+      ${H.length>=2?`<div class="enrd">${H.map(h=>`<div><b>${h.n}</b><i style="height:${Math.max(6,Math.round(h.n/hx*60))}px;background:${h.m==12||h.m<=2?"#0a84ff":h.m<=5?"#34c759":h.m<=8?"#ff9500":"#af52de"}"></i>${mLong(h.d.slice(0,7)).slice(0,3)}</div>`).join("")}</div><p class="note" style="margin:0;text-align:center">Dias que durou cada bilha (mês em que a trocaste)<br>🔵 inverno · 🟢 primavera · 🟠 verão · 🟣 outono</p>`:""}`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)
     :`<p class="note" style="margin:0">Junta a bilha nas Contas (ex.: "Galp Gás", marca quando comprares).</p><div class="enacts"><a class="enact acc" href="${GALP_GO}"><span>📱</span>Medir</a></div>`}
     ${gas.length?`<p class="note" style="margin:0">📱 Medir abre a Galp Pluma; ao voltar, a app pergunta quanto marcava. Para corrigir, toca no círculo.</p>`:""}</div>`;
   Lz.innerHTML=`<div class="encard"><div class="enhead"><b>⚡ Luz</b><small>contagens</small></div>${luz.length?luz.map(b=>{const R=Object.entries(b.reads||{}).sort().slice(-6), D=R.map(([m,r],i)=>i?Math.max(0,r.v-R[i-1][1].v):null), mx=Math.max(1,...D.filter(x=>x!=null));
@@ -8881,7 +8903,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v602";
+const APPV="casa-v603";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
