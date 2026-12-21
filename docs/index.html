@@ -6852,10 +6852,10 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-lgc]
   if(m==="POWER_OFF"&&!confirm("Desligar a máquina?"))return;
   lgCmd(id,{operation:{[op]:m}},{START:"A máquina começou ✓",STOP:"Parada ✓",POWER_OFF:"Desligada ✓",WAKE_UP:"Ligada ✓"}[m])});
 document.addEventListener("toggle",e=>{if(e.target.closest&&e.target.closest("#lgBox"))lgOpen=e.target.open},true);
-/* Pedido (21/12): Energia (no Património) — LG ThinQ, bilha de gás (Galp Pluma, app Mundo Galp) e contagens da luz da Galp */
-const MUNDO_GALP="https://apps.apple.com/pt/app/mundo-galp/id1587733793";
-/* 2.2: abrir a app Mundo Galp diretamente — por um atalho do iPhone chamado "Mundo Galp" (Atalhos → Abrir app → Mundo Galp) */
-const GALP_GO="shortcuts://run-shortcut?name=Mundo%20Galp";
+/* Pedido (21/12): Energia (no Património) — LG ThinQ, bilha de gás (Galp Pluma, app Galp Pluma) e contagens da luz da Galp */
+const MUNDO_GALP="https://apps.apple.com/pt/search?term=Galp%20Pluma";
+/* 2.2: abrir a app Galp Pluma diretamente — por um atalho do iPhone chamado "Galp Pluma" (Atalhos → Abrir app → Galp Pluma) */
+const GALP_GO="shortcuts://run-shortcut?name=Galp%20Pluma";
 /* a contagem da luz dá-se no site da Galp (endereço por conta, mudável) */
 const rdWeb=b=>b.rdUrl||"https://casa.galp.pt/";
 document.addEventListener("click",e=>{const t=e.target.closest("[data-rdurl]");if(!t)return;const b=bills.find(x=>x.id===t.dataset.rdurl);if(!b)return;
@@ -6864,7 +6864,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-rdurl]");i
 document.addEventListener("click",e=>{const t=e.target.closest("[data-galpgo]");if(!t)return;try{sessionStorage.setItem("casa-galp-lvl",JSON.stringify({id:t.dataset.galpgo,at:Date.now()}))}catch(x){}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")return;let P=null;try{P=JSON.parse(sessionStorage.getItem("casa-galp-lvl")||"null");sessionStorage.removeItem("casa-galp-lvl")}catch(x){}
   if(!P||!P.id||Date.now()-P.at>30*6e4||Date.now()-P.at<4000)return;const b=bills.find(x=>x.id===P.id);if(!b)return;
-  setTimeout(()=>{const v=prompt("Quanto marcava a bilha na Mundo Galp? (%)","");if(v==null||!String(v).trim())return;const n=Math.round(parseFloat(String(v).replace(",",".").replace("%","")));
+  setTimeout(()=>{const v=prompt("Quanto marcava a bilha na Galp Pluma? (%)","");if(v==null||!String(v).trim())return;const n=Math.round(parseFloat(String(v).replace(",",".").replace("%","")));
     if(!(n>=0&&n<=100)){toast("Escreve um número de 0 a 100");return}putBill({...b,gasLvl:{p:n,d:ymd(new Date())}});const g=gasInfo({...b,gasLvl:{p:n,d:ymd(new Date())}});
     toast(`Bilha a ${n}%${g&&g.end?` · deve acabar ~${fmtD(g.end).replace(/ \d{4}$/,"")}`:""} ✓`)},400)});
 function renderEnergia(){safe("LG",renderLg);const G=document.getElementById("enGas"), Lz=document.getElementById("enLuz");if(!G||!Lz)return;
@@ -6880,7 +6880,7 @@ function renderEnergia(){safe("LG",renderLg);const G=document.getElementById("en
         <button class="enact pri" type="button" data-engas="${b.id}"><span>🔄</span>Troquei</button>
         <button class="enact" type="button" data-gasdays="${b.id}"><span>⏱️</span>Quanto dura</button></div>`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)
     :`<p class="note" style="margin:0">Junta a bilha nas Contas (ex.: "Galp Gás", marca quando comprares).</p><div class="enacts"><a class="enact acc" href="${GALP_GO}"><span>📱</span>Medir</a></div>`}
-    ${gas.length?`<p class="note" style="margin:0">📱 Medir abre a Mundo Galp; ao voltar, a app pergunta quanto marcava (%).</p>`:""}</div>`;
+    ${gas.length?`<p class="note" style="margin:0">📱 Medir abre a Galp Pluma; ao voltar, a app pergunta quanto marcava (%).</p>`:""}</div>`;
   Lz.innerHTML=`<div class="encard"><div class="enhead"><b>⚡ Luz</b><small>contagens</small></div>${luz.length?luz.map(b=>{const R=Object.entries(b.reads||{}).sort().slice(-6), D=R.map(([m,r],i)=>i?Math.max(0,r.v-R[i-1][1].v):null), mx=Math.max(1,...D.filter(x=>x!=null));
       return`<div class="endev"><div class="enic" style="background:var(--warn-soft)">⚡</div><div><div class="nm">${esc(b.name)}</div>
         <span class="enpill ${b.rdone&&b.rdone[mk]?"on":""}">${b.rdone&&b.rdone[mk]?"Contagem dada este mês ✓":`Dar a contagem até dia ${b.rd}`}</span></div></div>
@@ -6890,9 +6890,9 @@ function renderEnergia(){safe("LG",renderLg);const G=document.getElementById("en
       <button type="button" class="back" data-rdurl="${b.id}" style="font-size:13px;align-self:flex-start;padding:0">✏️ Mudar o endereço do site</button>`}).join("")
     :`<p class="note" style="margin:0">Na conta da luz (Contas), põe o dia da contagem em "📟 Dar a contagem até ao dia".</p>`}</div>
   <details style="padding:0 4px"><summary style="color:var(--muted);font-size:13px">⚙️ Os botões abrem os Atalhos em vez da app? Cria os atalhos (uma vez)</summary><ol class="note" style="margin:6px 0 0;padding-left:18px">
-    <li>Abre a app <b>Atalhos</b> do iPhone e toca em <b>+</b>.</li><li>Toca em <b>Adicionar ação</b>, procura <b>Abrir app</b> e escolhe <b>Mundo Galp</b>.</li>
-    <li>Em cima, muda o nome do atalho para <b>Mundo Galp</b> (exatamente assim) e toca em OK.</li><li>Faz o mesmo para a <b>LG ThinQ</b>, com o nome <b>LG ThinQ</b>.</li></ol>
-    <a class="back" href="${MUNDO_GALP}" target="_blank" rel="noopener" style="font-size:13px">Não tens a Mundo Galp? Instalar</a></details>`}
+    <li>Abre a app <b>Atalhos</b> do iPhone e toca em <b>+</b>.</li><li>Toca em <b>Adicionar ação</b>, procura <b>Abrir app</b> e escolhe <b>Galp Pluma</b>.</li>
+    <li>Em cima, muda o nome do atalho para <b>Galp Pluma</b> (exatamente assim) e toca em OK.</li><li>Faz o mesmo para a <b>LG ThinQ</b>, com o nome <b>LG ThinQ</b>.</li></ol>
+    </details>`}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-engas]");if(!t)return;const b=bills.find(x=>x.id===t.dataset.engas);if(b)payAsk(b,mKey())});
 function renderHome(){const el=document.getElementById("hmList");if(!el)return;const L=homes();safe("Seguro da casa",renderHins);
   document.querySelectorAll("[data-hmsort]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.hmsort===hmSort));
@@ -8819,7 +8819,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v593";
+const APPV="casa-v594";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
