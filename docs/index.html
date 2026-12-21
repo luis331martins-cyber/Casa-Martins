@@ -6878,11 +6878,22 @@ function renderLg(){const el=document.getElementById("lgBox");if(!el)return;cons
         ${d.state&&d.state!=="POWER_OFF"&&!on&&/DEVICE_WASH(ER|TOWER)/.test(d.type)?btn("","⏰","Acabar às…",`data-lgt="${d.id}"`):""}
         ${d.state&&d.state!=="POWER_OFF"?btn("","⏼","Desligar",`data-lgc="${d.id}|${op}|POWER_OFF"`):""}</div>`:live?`<div class="enacts"><a class="enact acc" href="lgthinqapp://"><span>📱</span>Abrir LG ThinQ</a></div><p class="note" style="margin:0">A LG só deixa outras apps ver o estado ${/MICROWAVE/.test(d.type)?"do micro-ondas":"deste aparelho"}; os comandos fazem-se na LG ThinQ ou no próprio aparelho. Avisamos quando acabar.</p>`:""}`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)}
     ${live&&devs.some(d=>LG_OPK[d.type])?`<p class="note" style="margin:0">🧺 Programa abre a LG ThinQ: escolhes lá, carregas em “Início remoto” na máquina e voltas para ▶️ Iniciar.</p>`:""}
-    ${tk?`<details${lgOpen?" open":""}><summary style="color:var(--muted);font-size:13px">🔑 Chave da LG neste iPhone</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px"><a class="back" href="https://connect-pat.lgthinq.com" target="_blank" rel="noopener">Pedir nova</a><button type="button" class="back" data-lgdel style="color:var(--bad)">Tirar a chave deste iPhone</button></div></details>`:lgKeyForm()}</div>`;
+    ${tk?`<details${lgOpen?" open":""}><summary style="color:var(--muted);font-size:13px">🔑 Chave da LG neste iPhone</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px"><a class="back" href="https://connect-pat.lgthinq.com" target="_blank" rel="noopener">Pedir nova</a><button type="button" class="back" data-lgprof>🔍 O que as máquinas deixam fazer</button><button type="button" class="back" data-lgdel style="color:var(--bad)">Tirar a chave deste iPhone</button></div></details>`:lgKeyForm()}</div>`;
   if(tk)lgLoad(false)}
 function lgKeyForm(){return`<details style="margin-top:8px"><summary style="font-weight:600;color:var(--accent)">🔑 Ativar os botões (ligar, iniciar, parar…)</summary>
   <p class="note" style="margin:6px 0">Em <a href="https://connect-pat.lgthinq.com" target="_blank" rel="noopener">connect-pat.lgthinq.com</a> entra com a conta LG, toca em ADD NEW TOKEN, marca todas as permissões e copia o código. Cola-o aqui: fica guardado só neste iPhone.</p>
   <div style="display:flex;gap:8px"><input id="lgK" type="password" autocomplete="off" placeholder="Código da LG" style="flex:1;min-width:0"><button type="button" class="btn" data-lgkey style="width:auto;padding:0 14px">Guardar</button></div></details>`}
+/* 2.2: pergunta à LG o que cada máquina deixa mudar (perfil do aparelho) */
+async function lgProfile(){const D=lgLive||[];if(!D.length){toast("Atualiza primeiro (🔄)");return}toast("A perguntar à LG…");const out=[];
+  for(const d of D){let P=null;try{P=await lgCall(`/devices/${d.id}/profile`)}catch(x){out.push(`<b>${esc(d.name)}</b><br><small>Não respondeu (${esc(String(x.message||x).slice(0,80))})</small>`);continue}
+    const W=[], walk=(o,path)=>{if(!o||typeof o!=="object")return;const m=o.mode||(o.value&&o.value.mode);if(Array.isArray(m)&&m.includes("w")){const v=o.value&&(o.value.w||o.value.r)||o.w||o.r;W.push(`${path.filter(x=>!/^\d+$/.test(x)).join(" › ")}${Array.isArray(v)?": "+v.join(", "):v&&typeof v==="object"&&v.min!=null?`: ${v.min}–${v.max}`:""}`)}
+      for(const k in o)if(k!=="value"&&k!=="mode"&&typeof o[k]==="object")walk(o[k],[...path,k])};
+    walk((P&&P.property)||P,[]);out.push(`<b>${d.ic} ${esc(d.name)}</b><br><small>${W.length?W.map(esc).join("<br>"):"Nada que se possa mudar"}</small>`)}
+  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="O que as máquinas deixam fazer"><div class="rdh">🔍 O que a LG deixa mudar</div>
+    <div class="rdm">Lista vinda da LG para as tuas máquinas. Se aparecer algo como "course" ou "cycle", dá para escolher o programa.</div>
+    <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;max-height:50vh;overflow:auto">${out.join("")}</div><button type="button" class="btn ghost" data-lgpx="1">Fechar</button></div>`;
+  o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-lgpx]"))o.remove()});document.body.appendChild(o)}
+document.addEventListener("click",e=>{if(e.target.closest("[data-lgprof]"))lgProfile()});
 document.addEventListener("click",async e=>{const t=e.target.closest("[data-lgc],[data-lgt],[data-lgkey],[data-lgdel],[data-lgref]");if(!t)return;
   if(t.hasAttribute("data-lgref")){lgLoad(true);safe("LG",renderLg);return}
   if(t.hasAttribute("data-lgdel")){if(!confirm("Tirar a chave da LG deste iPhone? Os botões deixam de aparecer (o servidor continua a avisar quando a máquina acaba)."))return;try{localStorage.removeItem("casa-lg")}catch(x){}lgLive=null;lgLiveErr="";renderLg();return}
@@ -8946,7 +8957,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v611";
+const APPV="casa-v612";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
