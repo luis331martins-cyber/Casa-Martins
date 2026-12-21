@@ -6872,11 +6872,11 @@ function renderLg(){const el=document.getElementById("lgBox");if(!el)return;cons
       ${live&&op&&(d.cyc!=null||d.rc!=null)?`<div class="enmeta">${d.cyc!=null?`<span>🔁 ${d.cyc} lavagens</span>`:""}${d.rc!=null?`<span>${d.rc?"📶 Início remoto ligado":"📴 Início remoto desligado"}</span>`:""}</div>`:""}
       ${live&&op?`<div class="enacts">
         ${d.state==="POWER_OFF"||!d.state?btn("pri","⏻","Ligar",`data-lgc="${d.id}|${op}|WAKE_UP"`):""}
-        ${!on?`<a class="enact acc" href="shortcuts://run-shortcut?name=LG%20ThinQ"><span>🧺</span>Programa</a>`:""}
+        ${!on?`<a class="enact acc" href="lgthinqapp://"><span>🧺</span>Programa</a>`:""}
         ${d.state&&d.state!=="POWER_OFF"&&!on?btn("pri","▶️","Iniciar",`data-lgc="${d.id}|${op}|START"${d.rc===false?" data-lgnorc":""}`):""}
         ${run?btn("","⏸️","Parar",`data-lgc="${d.id}|${op}|STOP"`):""}
         ${d.state&&d.state!=="POWER_OFF"&&!on&&/WASH/.test(d.type)?btn("","⏰","Acabar às…",`data-lgt="${d.id}"`):""}
-        ${d.state&&d.state!=="POWER_OFF"?btn("","⏼","Desligar",`data-lgc="${d.id}|${op}|POWER_OFF"`):""}</div>`:live?`<div class="enacts"><a class="enact acc" href="shortcuts://run-shortcut?name=LG%20ThinQ"><span>📱</span>Abrir LG ThinQ</a></div><p class="note" style="margin:0">A LG só deixa outras apps ver o estado ${/MICROWAVE/.test(d.type)?"do micro-ondas":"deste aparelho"}; os comandos fazem-se na LG ThinQ ou no próprio aparelho. Avisamos quando acabar.</p>`:""}`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)}
+        ${d.state&&d.state!=="POWER_OFF"?btn("","⏼","Desligar",`data-lgc="${d.id}|${op}|POWER_OFF"`):""}</div>`:live?`<div class="enacts"><a class="enact acc" href="lgthinqapp://"><span>📱</span>Abrir LG ThinQ</a></div><p class="note" style="margin:0">A LG só deixa outras apps ver o estado ${/MICROWAVE/.test(d.type)?"do micro-ondas":"deste aparelho"}; os comandos fazem-se na LG ThinQ ou no próprio aparelho. Avisamos quando acabar.</p>`:""}`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)}
     ${live&&devs.some(d=>LG_OPK[d.type])?`<p class="note" style="margin:0">🧺 Programa abre a LG ThinQ: escolhes lá, carregas em “Início remoto” na máquina e voltas para ▶️ Iniciar.</p>`:""}
     ${tk?`<details${lgOpen?" open":""}><summary style="color:var(--muted);font-size:13px">🔑 Chave da LG neste iPhone</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px"><a class="back" href="https://connect-pat.lgthinq.com" target="_blank" rel="noopener">Pedir nova</a><button type="button" class="back" data-lgdel style="color:var(--bad)">Tirar a chave deste iPhone</button></div></details>`:lgKeyForm()}</div>`;
   if(tk)lgLoad(false)}
@@ -6905,7 +6905,7 @@ async function lgVoz(txt){const t=String(txt||"").toLowerCase().normalize("NFD")
   const num=s=>{const W={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quinze:15,dezasseis:16,dezassete:17,dezoito:18,dezanove:19,vinte:20};
     const m=s.match(/(\d{1,2})/);if(m)return+m[1];for(const k in W)if(new RegExp("\\b"+k+"\\b").test(s))return W[k];return null};
   if(/quanto falta|estado|como esta|ja acabou|acabou\?|o que esta/.test(t)){lgSay(`A máquina está ${est.toLowerCase().replace(" ✓","")}${(on||d.state==="PAUSE")&&d.remain?`, faltam ${lgMin(d.remain)}`:""}.`);return}
-  if(/programa|escolher/.test(t)){location.href="shortcuts://run-shortcut?name=LG%20ThinQ";return}
+  if(/programa|escolher/.test(t)){location.href="lgthinqapp://";return}
   if(/acaba|pronta|terminar|daqui a/.test(t)){let h=null;const n=num(t);
     if(n!=null&&/daqui a|horas? de/.test(t))h=n;else if(n!=null){const now=new Date();let H=n;if(/tarde|noite/.test(t)&&H<12)H+=12;let x=H-now.getHours()-(now.getMinutes()>=30?1:0);if(x<=0)x+=24;h=x}
     if(h==null){lgSay("Diz, por exemplo: acabar às 18 horas.");return}if(h<3||h>19){lgSay("Só dá para acabar entre 3 e 19 horas a partir de agora.");return}
@@ -6997,7 +6997,7 @@ function renderEnergia(){safe("LG",renderLg);
     :`<p class="note" style="margin:0">Junta a água nas Contas (ex.: "Água") e põe o dia em "📟 Dar a contagem até ao dia" para teres o lembrete.</p><div class="enacts"><a class="enact acc" href="${AQUA_GO}"><span>📱</span>Abrir myAqua</a></div>`}</div>`;
   if(H)H.innerHTML=`<details style="padding:0 4px"><summary style="color:var(--muted);font-size:13px">⚙️ Os botões abrem os Atalhos em vez da app? Cria os atalhos (uma vez)</summary><ol class="note" style="margin:6px 0 0;padding-left:18px">
     <li>Abre a app <b>Atalhos</b> do iPhone e toca em <b>+</b>.</li><li>Toca em <b>Adicionar ação</b>, procura <b>Abrir app</b> e escolhe <b>Galp Pluma</b>.</li>
-    <li>Em cima, muda o nome do atalho para <b>Galp Pluma</b> (exatamente assim) e toca em OK.</li><li>Faz o mesmo para a <b>LG ThinQ</b> (nome <b>LG ThinQ</b>) e a <b>Teka Home</b> (nome <b>Teka Home</b>).</li>
+    <li>Em cima, muda o nome do atalho para <b>Galp Pluma</b> (exatamente assim) e toca em OK.</li><li>Faz o mesmo para a <b>Teka Home</b> (nome <b>Teka Home</b>).</li>
     <li>Contagem da luz: novo atalho com a ação <b>Abrir URLs</b>, cola o endereço da página da Galp onde dás a contagem e dá-lhe o nome <b>Galp Contagem</b>. Abre no Firefox, que se lembra do teu login.</li></ol>
     </details>`}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-engas]");if(!t)return;const b=bills.find(x=>x.id===t.dataset.engas);if(b)payAsk(b,mKey())});
@@ -8926,7 +8926,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v607";
+const APPV="casa-v608";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
