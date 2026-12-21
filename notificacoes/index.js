@@ -371,8 +371,61 @@ async function cardAuto(code, now) {
 }
 
 /* ---------- uma casa ---------- */
+/* ---------- Eletrodomésticos LG (ThinQ Connect) ----------
+   Pedido (21/12): com o token pessoal da LG (segredo LG_THINQ_TOKEN, nunca no código), vê de 5 em 5 minutos o estado
+   da máquina de lavar, micro-ondas e frigorífico; guarda um resumo em bills/lg-thinq (a app mostra-o) e avisa quando
+   uma máquina acaba ou quando a porta do frigorífico fica aberta. */
+const LG_TOKEN = process.env.LG_THINQ_TOKEN || "";
+const LG_URL = "https://api-eic.lgthinq.com";
+const LG_KEY = "v6GFvkweNo7DK7yD3ylIZ9w52aKBU0eJ7wLXkSR3"; /* chave pública da API ThinQ Connect (igual para todos) */
+const LG_ACTIVE = /RUNNING|RINSING|SPINNING|DRYING|WASHING|COOKING|STEAM|PREHEAT|COOLING|REFRESHING|DETECTING|COOL_DOWN|SOAKING/;
+const LG_NOMES = {DEVICE_WASHER: ["🧺", "Máquina de lavar"], DEVICE_DRYER: ["👕", "Máquina de secar"], DEVICE_WASHTOWER: ["🧺", "Máquina de lavar"],
+  DEVICE_MICROWAVE_OVEN: ["🍲", "Micro-ondas"], DEVICE_OVEN: ["🔥", "Forno"], DEVICE_REFRIGERATOR: ["🧊", "Frigorífico"], DEVICE_KIMCHI_REFRIGERATOR: ["🧊", "Frigorífico"],
+  DEVICE_DISH_WASHER: ["🍽️", "Máquina da loiça"], DEVICE_AIR_CONDITIONER: ["❄️", "Ar condicionado"], DEVICE_STYLER: ["👔", "Styler"]};
+async function lgGet(path) {
+  const id = require("crypto").randomBytes(16).toString("base64url").slice(0, 22);
+  const r = await fetch(LG_URL + path, {headers: {Authorization: "Bearer " + LG_TOKEN, "x-country": process.env.LG_COUNTRY || "PT", "x-message-id": id,
+    "x-client-id": "casa-martins-notificacoes", "x-api-key": LG_KEY, "x-service-phase": "OP"}});
+  if (!r.ok) throw new Error(`LG ${path.split("/")[1]} ${r.status}`);
+  return (await r.json()).response;
+}
+/* Resumo de um aparelho: estado, minutos que faltam e porta aberta (frigorífico) */
+function lgResumo(dev, st) {
+  const S = Array.isArray(st) ? st[0] || {} : st || {};
+  const state = (S.runState && S.runState.currentState) || (S.operation && (S.operation.washerOperationMode || S.operation.ovenOperationMode)) || "";
+  const t = S.timer || {}, remain = t.remainHour != null || t.remainMinute != null ? (+t.remainHour || 0) * 60 + (+t.remainMinute || 0) : null;
+  const doors = [].concat(S.doorStatus || []).filter((d) => d && /OPEN/i.test(d.doorState || ""));
+  const info = dev.deviceInfo || {}, [ic, nome] = LG_NOMES[info.deviceType] || ["🔌", info.alias || "Aparelho LG"];
+  return {id: dev.deviceId, type: info.deviceType || "", name: info.alias || nome, ic, kind: nome, state: String(state), remain, door: doors.length ? doors.map((d) => d.locationName || "").join(",") || "OPEN" : ""};
+}
+async function lg(code, now) {
+  if (!LG_TOKEN) return;
+  const ref = db.doc(`households/${code}/bills/lg-thinq`), old = await ref.get(), prev = old.exists ? old.data() : {};
+  let devs;
+  try {
+    const list = await lgGet("/devices");
+    devs = [];
+    for (const d of list || []) { try { devs.push(lgResumo(d, await lgGet(`/devices/${d.deviceId}/state`))); } catch (e) { devs.push({...lgResumo(d, {}), err: e.message}); } }
+  } catch (e) { console.error("LG:", e.message); if (!prev.err || Date.now() - (prev.at || 0) > 3600e3) await ref.set({...prev, id: "lg-thinq", kind: "lg", err: e.message, at: Date.now()}); return; }
+  const P = new Map((prev.devs || []).map((d) => [d.id, d])), msgs = [];
+  for (const d of devs) {
+    const p = P.get(d.id) || {};
+    /* acabou: estava a trabalhar e agora está em END (ou a 0 minutos) */
+    if (LG_ACTIVE.test(p.state || "") && (/END|COMPLETE|FINISH/.test(d.state) || (!LG_ACTIVE.test(d.state) && p.remain != null && p.remain <= 3)))
+      msgs.push({title: `${d.ic} ${d.kind} acabou`, body: `${d.name}: já está pronto.`, tag: "lg-fim-" + d.id});
+    /* porta do frigorífico aberta há mais de 5 minutos (duas voltas seguidas), avisa uma vez */
+    d.doorSince = d.door ? p.doorSince || Date.now() : null;
+    d.doorTold = d.door ? !!p.doorTold : false;
+    if (d.door && !d.doorTold && Date.now() - d.doorSince >= 4.5 * 60e3) { d.doorTold = true; msgs.push({title: "🧊 A porta do frigorífico está aberta", body: `${d.name}: aberta há mais de 5 minutos.`, tag: "lg-porta-" + d.id}); }
+  }
+  const sig = (D) => JSON.stringify((D || []).map((d) => [d.id, d.state, d.remain, d.door, d.doorTold]));
+  if (sig(devs) !== sig(prev.devs) || prev.err || Date.now() - (prev.at || 0) > 30 * 60e3) await ref.set({id: "lg-thinq", kind: "lg", at: Date.now(), devs});
+  for (const m of msgs) await send(code, {...m, go: "casa"});
+}
+
 async function house(code, now) {
   try { await cardAuto(code, now); } catch (e) { console.error("Cartões automáticos:", e.message); }
+  try { await lg(code, now); } catch (e) { console.error("LG:", e.message); }
   const ref = db.doc(`households/${code}/sent/estado`);
   const snap = await ref.get();
   const first = !snap.exists;

@@ -1831,6 +1831,7 @@ header.hdr .wxtx{display:flex;flex-direction:column;min-width:0}header.hdr .wxtx
   <section id="tab-casa" class="group" style="gap:12px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Casa</span><span></span></nav>
     <h1 class="large">Casa</h1>
+    <div id="lgBox"></div>
     <div role="group" aria-label="Ver" id="hmTabs" class="dtabs"><button type="button" data-hmtab="compras" aria-pressed="true"><span class="dti" style="--a:#f3c58f;--b:#a2845e">🛋️</span>Compras</button><button type="button" data-hmtab="garantias" aria-pressed="false"><span class="dti" style="--a:#7ee0a0;--b:#1f8a4c">🧾</span>Garantias<span class="nbadge" id="hmWarBadge" hidden></span></button><button type="button" data-hmtab="seguro" aria-pressed="false"><span class="dti" style="--a:#8fc7ff;--b:#0a6ad6">🛡️</span>Seguro</button></div>
     <div class="qchips" data-ct="compras"><button class="qchip g" type="button" id="addHm">＋ Compra</button><button class="qchip" type="button" data-hmimp="1">📋 Colar lista</button><button class="qchip" type="button" data-help="hmHelp">ⓘ Como funciona</button></div>
     <div class="qchips" data-ct="seguro"><span id="hinsChips" style="display:contents"></span></div>
@@ -4426,6 +4427,9 @@ function alertsHTML(A){const st=alStyle(), at=a=>a.lev?`data-levask="${a.lev}"`:
 function renderAlerts(){setTimeout(()=>{if(typeof renderFolders==="function")safe("Pastas",renderFolders);if(typeof renderConf==="function")safe("Confirmar",renderConf)},0);
   const todayS=ymd(now), tm=new Date(now); tm.setDate(tm.getDate()+1); const tomS=ymd(tm);
   const A=[];
+  /* Pedido (21/12): eletrodomésticos LG — máquina a trabalhar (com o tempo que falta) e porta do frigorífico aberta */
+  lgDevs().forEach(d=>{if(d.door)A.push({o:0,cls:"bad",go:"casa",name:`🧊 Porta do ${d.kind.toLowerCase()} aberta`,meta:d.name});
+    else if(lgOn(d))A.push({o:1,cls:"",go:"casa",name:`${d.ic} ${d.kind} a trabalhar`,meta:d.remain!=null?`Faltam ${lgMin(d.remain)}`:d.name})});
   /* As marcações aparecem no cartão Agenda; os alertas são só o que precisa de ação agora */
   const mk=todayS.slice(0,7), last=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(), td=now.getDate();
   /* Só o que importa para hoje e amanhã (os avisos com mais antecedência vão nas notificações); o orçamento vê-se nas Contas */
@@ -6728,7 +6732,18 @@ function renderHmWar(L){const sec=document.getElementById("tab-casa");sec.datase
   document.getElementById("hmWar").innerHTML=W.length?(soon.length?`<div class="dsum warn"><b>⚠️ ${soon.length} garantia${soon.length===1?"":"s"} a acabar</b><span>Se alguma coisa avariou, trata disso antes do fim da garantia.</span></div>`:`<div class="dsum ok"><b>✅ Nenhuma garantia a acabar</b><span>${on.length} compra${on.length===1?"":"s"} na garantia</span></div>`)
     +box("A acabar",soon)+box("Na garantia",on)+box("Já acabou",off):`<div class="rcard"><div class="rempty">As compras com garantia aparecem aqui, com o tempo que falta.</div></div>`;
   document.getElementById("hinsEmpty").innerHTML=!hinss().length&&editHins!=="new"?`<div class="rcard"><div class="rempty">Ainda não há seguro da casa. Toca em 🛡️ Seguro para o juntar ou em 📄 Ler apólice para a app o ler do PDF.</div></div>`:""}
-function renderHome(){const el=document.getElementById("hmList");if(!el)return;const L=homes();safe("Seguro da casa",renderHins);
+/* Pedido (21/12): estado dos eletrodomésticos LG (ThinQ), que o servidor das notificações guarda em bills/lg-thinq de 5 em 5 minutos */
+const LG_EST={POWER_OFF:"Desligada",INITIAL:"Ligada, à espera",PAUSE:"Em pausa",RESERVED:"Programada",END:"Acabou ✓",ERROR:"Erro",DETECTING:"A pesar a roupa",RUNNING:"A trabalhar",
+  RINSING:"A enxaguar",SPINNING:"A centrifugar",DRYING:"A secar",WASHING:"A lavar",COOKING:"A cozinhar",PREHEATING:"A pré-aquecer",COOL_DOWN:"A arrefecer",SOAKING:"De molho",STANDBY:"Em espera"};
+const lgDoc=()=>bills.find(b=>b.id==="lg-thinq"), lgDevs=()=>{const d=lgDoc();return d&&Date.now()-(+d.at||0)<40*6e4?d.devs||[]:[]};
+const lgOn=d=>/RUNNING|RINSING|SPINNING|DRYING|WASHING|COOKING|STEAM|PREHEAT|DETECTING|SOAKING|REFRESHING/.test(d.state||""), lgMin=m=>m>=60?`${Math.floor(m/60)} h ${m%60?m%60+" min":""}`.trim():`${m} min`;
+function renderLg(){const el=document.getElementById("lgBox");if(!el)return;const D=lgDoc();
+  if(!D){el.innerHTML="";return}
+  const ago=Math.round((Date.now()-(+D.at||0))/6e4);
+  el.innerHTML=`<div class="mbox" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>🔌 Eletrodomésticos LG</b><small style="color:var(--muted)">${ago<1?"agora":ago<60?`há ${ago} min`:`há ${Math.round(ago/60)} h`}</small></div>
+    ${D.err&&!(D.devs||[]).length?`<p class="note" style="margin:6px 0 0">Não deu para ver os aparelhos (${esc(D.err)}). Confirma o token da LG.</p>`:""}
+    ${(D.devs||[]).map(d=>`<div class="row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:.5px solid var(--line)"><span>${d.ic} ${esc(d.name)}</span><span style="text-align:right;${d.door?"color:var(--bad);font-weight:600":lgOn(d)?"color:var(--good);font-weight:600":"color:var(--muted)"}">${d.door?"Porta aberta":esc(LG_EST[d.state]||(d.state?d.state.toLowerCase().replace(/_/g," "):"—"))}${lgOn(d)&&d.remain!=null?` · faltam ${lgMin(d.remain)}`:""}</span></div>`).join("")}</div>`}
+function renderHome(){const el=document.getElementById("hmList");if(!el)return;const L=homes();safe("Seguro da casa",renderHins);safe("LG",renderLg);
   document.querySelectorAll("[data-hmsort]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.hmsort===hmSort));
   document.getElementById("hmTot").hidden=!L.length;document.getElementById("vHmTotal").textContent=eur(L.reduce((t,h)=>t+hmVal(h),0));
   {const wv=L.reduce((t,h)=>t+(+h.wv||0),0), e=document.getElementById("vHmWv");const fl=L.reduce((t,h)=>{const fr=hmFr(h);return t+(fr?fr.leftAmt:0)},0);e.hidden=!wv&&!fl;e.textContent=[wv?`inclui ${eur(wv)} em garantias extra`:"",fl?`faltam ${eur(fl)} em prestações`:""].filter(Boolean).join(" · ")}
@@ -8653,7 +8668,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v585";
+const APPV="casa-v586";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
