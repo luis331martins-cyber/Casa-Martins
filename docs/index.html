@@ -4275,13 +4275,13 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-fixval]");
 /* Contas confirmadas na compra (bilha de gás): janela com o valor pago e o banco de onde saiu */
 /* Pedido (21/12): bilha de gás (Galp Pluma) — guarda o dia de cada troca (b.gasLog) e prevê quando acaba pela média entre trocas */
 const isGas=b=>!!b&&!b.kind&&!!b.askPay&&/\bg[aá]s\b|bilha|pluma/i.test(b.name||"")&&!/luz|eletric/i.test(b.name||"");
-function gasInfo(b){const L=[...new Set(b.gasLog||[])].sort();if(!L.length)return null;const last=L[L.length-1], dd=(a,c)=>Math.round((new Date(c+"T12:00")-new Date(a+"T12:00"))/864e5);
+function gasInfo(b){const L=[...new Set(b.gasLog||[])].sort();if(!L.length)return b.gasLvl?{last:null,days:0,since:null,end:null,left:null,lv:b.gasLvl}:null;const last=L[L.length-1], dd=(a,c)=>Math.round((new Date(c+"T12:00")-new Date(a+"T12:00"))/864e5);
   const I=L.slice(-5).map((x,i,A)=>i?dd(A[i-1],x):null).filter(x=>x>3), days=I.length?Math.round(I.reduce((t,x)=>t+x,0)/I.length):+b.gasDays||0;
   const since=dd(last,ymd(new Date()));let end=days?ymd(new Date(new Date(last+"T12:00").getTime()+days*864e5)):null;
   /* 2.2: nível lido na Pluma (%) depois da última troca afina a previsão */
   const lv=b.gasLvl&&b.gasLvl.d>=last?b.gasLvl:null;if(lv&&days){const r=Math.round(+lv.p/100*days);end=ymd(new Date(new Date(lv.d+"T12:00").getTime()+r*864e5))}
   return{last,days,since,end,left:end?dd(ymd(new Date()),end):null,lv}}
-function gasTxt(b){const g=gasInfo(b);if(!g)return`<span class="loanlink" data-gasdays="${b.id}" role="button">🔥 Quanto dura uma bilha?</span>`;
+function gasTxt(b){const g=gasInfo(b);if(!g||!g.last)return g&&g.lv?`🔥 Pluma: ${g.lv.p}% a ${fmtD(g.lv.d).replace(/ \d{4}$/,"")}`:`<span class="loanlink" data-gasdays="${b.id}" role="button">🔥 Quanto dura uma bilha?</span>`;
   return`🔥 Trocada a ${fmtD(g.last).replace(/ \d{4}$/,"")}${g.days?` · dura ~${g.days} dias · ${g.left<=0?'<span class="warn">deve estar a acabar</span>':g.left<=7?`<span class="warn">acaba ~${fmtD(g.end).replace(/ \d{4}$/,"")}</span>`:`acaba ~${fmtD(g.end).replace(/ \d{4}$/,"")}`}`:` · <span class="loanlink" data-gasdays="${b.id}" role="button">quanto dura?</span>`}${g.lv?` · Pluma: ${g.lv.p}% a ${fmtD(g.lv.d).replace(/ \d{4}$/,"")}`:""}`}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-gasdays]");if(!t)return;e.preventDefault();e.stopPropagation();const b=bills.find(x=>x.id===t.dataset.gasdays);if(!b)return;
   const v=prompt("Quantos dias dura uma bilha, mais ou menos? (a app afina sozinha a partir das próximas trocas)",b.gasDays||"");if(v==null)return;const n=parseInt(v);
@@ -6930,7 +6930,7 @@ function renderEnergia(){safe("LG",renderLg);
       return`<div class="engas"><div class="engauge" style="--p:${pct||0};--gc:${gc}"><div><span><b>${pct==null?"—":pct+"%"}</b><br><small>${lvFresh?"medido":pct==null?"sem dados":"estimado"}</small></span></div></div>
         <div style="min-width:0"><div class="nm" style="font-weight:600;font-size:17px">${esc(b.name)}</div><ul>
         ${g?`<li>${g.left!=null&&g.left<=0?'<b style="color:var(--bad)">Deve estar a acabar</b>':g.end?`Acaba <b>~${sd(g.end)}</b>${g.left!=null?` <small style="color:var(--muted)">(${g.left} dias)</small>`:""}`:""}</li>
-        <li style="color:var(--muted)">Trocada a ${sd(g.last)}${g.days?` · dura ~${g.days} dias`:""}</li>${g.lv?`<li style="color:var(--muted)">Pluma: ${g.lv.p}% a ${sd(g.lv.d)}</li>`:""}`:`<li style="color:var(--muted)">Ainda não há trocas registadas.</li>`}</ul></div></div>
+        ${g.last?`<li style="color:var(--muted)">Trocada a ${sd(g.last)}${g.days?` · dura ~${g.days} dias`:""}</li>`:`<li style="color:var(--muted)">Toca em 🔄 Troquei quando trocares a bilha, para a app prever quando acaba.</li>`}${g.lv?`<li style="color:var(--muted)">Pluma: ${g.lv.p}% a ${sd(g.lv.d)}</li>`:""}`:`<li style="color:var(--muted)">Ainda não há trocas registadas.</li>`}</ul></div></div>
       <div class="enacts"><a class="enact acc" href="${GALP_GO}" data-galpgo="${b.id}"><span>📱</span>Medir</a>
         <button class="enact" type="button" data-gaslvl="${b.id}"><span>✏️</span>Pôr %</button>
         <button class="enact pri" type="button" data-engas="${b.id}"><span>🔄</span>Troquei</button>
@@ -8882,7 +8882,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v600";
+const APPV="casa-v601";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
