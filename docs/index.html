@@ -4207,7 +4207,7 @@ function rdAsk(id,k){const b=bills.find(x=>x.id===id);if(!b)return;const r=rdSta
   const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="Contagem de ${esc(b.name)}">
     <div class="rdh">📟 Contagem: ${esc(b.name)}</div><div class="rdm">${r.left<0?`O prazo era dia ${r.d}`:r.left===0?"Hoje é o último dia":`Até dia ${r.d} · faltam ${r.left} dia${r.left===1?"":"s"}`}</div>
     ${(()=>{const R=Object.entries(b.reads||{}).sort(), r=R[R.length-1];return`<label class="f">Leitura do contador${/luz|eletric|galp/i.test(b.name||"")?" (kWh)":""}<input id="rdV" type="text" inputmode="decimal" value="${b.reads&&b.reads[k]?String(b.reads[k].v).replace(".",","):""}" placeholder="${r&&r[0]!==k?"Última: "+String(r[1].v).replace(".",","):"ex.: 12345"}"></label>`})()}
-    ${/galp/i.test(b.name||"")?`<a class="btn ghost" href="${esc(rdWeb(b))}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🌐 Dar a contagem no site da Galp</a>`:""}
+    ${/galp/i.test(b.name||"")?`<a class="btn ghost" href="${GALP_RD}" style="text-align:center;text-decoration:none">🌐 Dar a contagem no site da Galp</a>`:""}
     <button type="button" class="btn" data-rdok="1">✓ Já dei a contagem</button>
     <button type="button" class="btn ghost" data-rdgo="1">Ver a conta</button>
     <button type="button" class="btn ghost" data-rdx="1">Fechar</button></div>`;
@@ -6857,7 +6857,7 @@ const MUNDO_GALP="https://apps.apple.com/pt/search?term=Galp%20Pluma";
 /* 2.2: abrir a app Galp Pluma diretamente — por um atalho do iPhone chamado "Galp Pluma" (Atalhos → Abrir app → Galp Pluma) */
 const GALP_GO="shortcuts://run-shortcut?name=Galp%20Pluma";
 /* a contagem da luz dá-se no site da Galp (endereço por conta, mudável) */
-const rdWeb=b=>b.rdUrl||"https://casa.galp.pt/";
+const rdWeb=b=>b.rdUrl||"https://casa.galp.pt/", GALP_RD="shortcuts://run-shortcut?name=Galp%20Contagem";
 document.addEventListener("click",e=>{const t=e.target.closest("[data-rdurl]");if(!t)return;const b=bills.find(x=>x.id===t.dataset.rdurl);if(!b)return;
   let v=prompt("Endereço da página onde dás a contagem (copia-o do Safari):",rdWeb(b));if(v==null)return;v=v.trim();if(!v){putBill({...b,rdUrl:null});return}
   if(!/^https?:\/\//i.test(v))v="https://"+v;putBill({...b,rdUrl:v});toast("Endereço guardado ✓")});
@@ -6886,12 +6886,12 @@ function renderEnergia(){safe("LG",renderLg);const G=document.getElementById("en
         <span class="enpill ${b.rdone&&b.rdone[mk]?"on":""}">${b.rdone&&b.rdone[mk]?"Contagem dada este mês ✓":`Dar a contagem até dia ${b.rd}`}</span></div></div>
       ${R.length?`${R.length>1?`<div class="enrd">${R.slice(1).map(([m,r],i)=>`<div><b>${Math.round(D[i+1])}</b><i style="height:${Math.max(6,Math.round(D[i+1]/mx*60))}px"></i>${mLong(m).slice(0,3)}</div>`).join("")}</div><p class="note" style="margin:0;text-align:center">kWh gastos por mês</p>`:""}
         <div class="enmeta"><span>📟 Última: ${String(R[R.length-1][1].v).replace(".",",")} kWh (${mLong(R[R.length-1][0])})</span></div>`:`<p class="note" style="margin:0">Ainda não há contagens registadas.</p>`}
-      <div class="enacts"><button class="enact pri" type="button" data-rdask="${b.id}|${mk}"><span>📟</span>Dar contagem</button><a class="enact acc" href="${esc(rdWeb(b))}" target="_blank" rel="noopener"><span>🌐</span>Site da Galp</a></div>
-      <button type="button" class="back" data-rdurl="${b.id}" style="font-size:13px;align-self:flex-start;padding:0">✏️ Mudar o endereço do site</button>`}).join("")
+      <div class="enacts"><button class="enact pri" type="button" data-rdask="${b.id}|${mk}"><span>📟</span>Dar contagem</button><a class="enact acc" href="${GALP_RD}"><span>🌐</span>Site da Galp</a></div>`}).join("")
     :`<p class="note" style="margin:0">Na conta da luz (Contas), põe o dia da contagem em "📟 Dar a contagem até ao dia".</p>`}</div>
   <details style="padding:0 4px"><summary style="color:var(--muted);font-size:13px">⚙️ Os botões abrem os Atalhos em vez da app? Cria os atalhos (uma vez)</summary><ol class="note" style="margin:6px 0 0;padding-left:18px">
     <li>Abre a app <b>Atalhos</b> do iPhone e toca em <b>+</b>.</li><li>Toca em <b>Adicionar ação</b>, procura <b>Abrir app</b> e escolhe <b>Galp Pluma</b>.</li>
-    <li>Em cima, muda o nome do atalho para <b>Galp Pluma</b> (exatamente assim) e toca em OK.</li><li>Faz o mesmo para a <b>LG ThinQ</b>, com o nome <b>LG ThinQ</b>.</li></ol>
+    <li>Em cima, muda o nome do atalho para <b>Galp Pluma</b> (exatamente assim) e toca em OK.</li><li>Faz o mesmo para a <b>LG ThinQ</b>, com o nome <b>LG ThinQ</b>.</li>
+    <li>Contagem da luz: novo atalho com a ação <b>Abrir URLs</b>, cola o endereço da página da Galp onde dás a contagem e dá-lhe o nome <b>Galp Contagem</b>. Abre no Safari, que se lembra do teu login.</li></ol>
     </details>`}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-engas]");if(!t)return;const b=bills.find(x=>x.id===t.dataset.engas);if(b)payAsk(b,mKey())});
 function renderHome(){const el=document.getElementById("hmList");if(!el)return;const L=homes();safe("Seguro da casa",renderHins);
@@ -8819,7 +8819,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v594";
+const APPV="casa-v595";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
