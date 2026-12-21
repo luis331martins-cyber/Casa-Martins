@@ -1783,6 +1783,7 @@ header.hdr .wxtx{display:flex;flex-direction:column;min-width:0}header.hdr .wxtx
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Energia</span><span></span></nav>
     <h1 class="large">Energia</h1>
     <div id="lgBox"></div>
+    <div id="enTeka"></div>
     <div id="enGas"></div>
     <div id="enLuz"></div>
   </section>
@@ -6867,7 +6868,13 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
   setTimeout(()=>{const v=prompt("Quanto marcava a bilha na Galp Pluma? (%)","");if(v==null||!String(v).trim())return;const n=Math.round(parseFloat(String(v).replace(",",".").replace("%","")));
     if(!(n>=0&&n<=100)){toast("Escreve um número de 0 a 100");return}putBill({...b,gasLvl:{p:n,d:ymd(new Date())}});const g=gasInfo({...b,gasLvl:{p:n,d:ymd(new Date())}});
     toast(`Bilha a ${n}%${g&&g.end?` · deve acabar ~${fmtD(g.end).replace(/ \d{4}$/,"")}`:""} ✓`)},400)});
-function renderEnergia(){safe("LG",renderLg);const G=document.getElementById("enGas"), Lz=document.getElementById("enLuz");if(!G||!Lz)return;
+function renderEnergia(){safe("LG",renderLg);
+  /* Teka (forno e exaustor): a Teka Home não tem ligação para outras apps — abre-se a app por um atalho do iPhone "Teka Home" */
+  const T=document.getElementById("enTeka");if(T)T.innerHTML=`<div class="encard"><div class="enhead"><b>🍳 Teka</b><small>forno e exaustor</small></div>
+    <div class="endev"><div class="enic">🔥</div><div><div class="nm">Forno e exaustor</div><span class="enpill">Controla na app Teka Home</span></div></div>
+    <div class="enacts"><a class="enact acc" href="shortcuts://run-shortcut?name=Teka%20Home"><span>📱</span>Abrir Teka</a></div>
+    <p class="note" style="margin:0">A Teka não deixa outras apps ver nem mexer no forno; este botão abre logo a Teka Home.</p></div>`;
+  const G=document.getElementById("enGas"), Lz=document.getElementById("enLuz");if(!G||!Lz)return;
   const gas=bills.filter(isGas), luz=bills.filter(b=>!b.kind&&b.rd&&/luz|eletric|galp/i.test(b.name||"")&&!isGas(b)), mk=mKey(), sd=d=>fmtD(d).replace(/ \d{4}$/,"");
   G.innerHTML=`<div class="encard"><div class="enhead"><b>🔥 Gás</b><small>Galp Pluma</small></div>${gas.length?gas.map(b=>{const g=gasInfo(b);
       const lvFresh=g&&g.lv&&daysTo(g.lv.d)>-4, pct=lvFresh?+g.lv.p:g&&g.days&&g.left!=null?Math.max(0,Math.min(100,Math.round(g.left/g.days*100))):null;
@@ -6890,7 +6897,7 @@ function renderEnergia(){safe("LG",renderLg);const G=document.getElementById("en
     :`<p class="note" style="margin:0">Na conta da luz (Contas), põe o dia da contagem em "📟 Dar a contagem até ao dia".</p>`}</div>
   <details style="padding:0 4px"><summary style="color:var(--muted);font-size:13px">⚙️ Os botões abrem os Atalhos em vez da app? Cria os atalhos (uma vez)</summary><ol class="note" style="margin:6px 0 0;padding-left:18px">
     <li>Abre a app <b>Atalhos</b> do iPhone e toca em <b>+</b>.</li><li>Toca em <b>Adicionar ação</b>, procura <b>Abrir app</b> e escolhe <b>Galp Pluma</b>.</li>
-    <li>Em cima, muda o nome do atalho para <b>Galp Pluma</b> (exatamente assim) e toca em OK.</li><li>Faz o mesmo para a <b>LG ThinQ</b>, com o nome <b>LG ThinQ</b>.</li>
+    <li>Em cima, muda o nome do atalho para <b>Galp Pluma</b> (exatamente assim) e toca em OK.</li><li>Faz o mesmo para a <b>LG ThinQ</b> (nome <b>LG ThinQ</b>) e para a <b>Teka Home</b> (nome <b>Teka Home</b>).</li>
     <li>Contagem da luz: novo atalho com a ação <b>Abrir URLs</b>, cola o endereço da página da Galp onde dás a contagem e dá-lhe o nome <b>Galp Contagem</b>. Abre no Safari, que se lembra do teu login.</li></ol>
     </details>`}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-engas]");if(!t)return;const b=bills.find(x=>x.id===t.dataset.engas);if(b)payAsk(b,mKey())});
@@ -8819,7 +8826,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v595";
+const APPV="casa-v596";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
