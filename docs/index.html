@@ -7630,6 +7630,7 @@ function carDue(c){const it=[["seguro","🛡️","Seguro"],["inspecao","🔍","I
   const near=it.filter(([f])=>f!=="revisao"&&daysTo(c[f])<=30);
   const revNear=(c.revisao&&daysTo(c.revisao)<=30)||(kmLeft!=null&&kmLeft<=1500);
   return`${it.length?`<div class="cdue">${it.map(tile).join("")}</div>`:""}<div class="qchips cq">
+    ${/merc|benz/i.test((c.name||"")+" "+(c.brand||""))?`<a class="qchip" href="mercedesme://" style="text-decoration:none">📱 App Mercedes</a>`:""}
     <button class="qchip g" type="button" data-carfix="${c.id}">🔧 Reparação</button>
     <button class="qchip" type="button" data-carkm="${c.id}">📏 Km${c.km!=null?" · "+fmtN(c.km):""}</button>
     ${near.map(([f,ic,l])=>`<button class="qchip o" type="button" data-carbump="${c.id}|${f}">✓ ${l==="IUC"?"IUC pago":l+" renovado"}</button>`).join("")}
@@ -8957,7 +8958,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v612";
+const APPV="casa-v613";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
