@@ -765,6 +765,8 @@ function encherBonecos(){
 let mudouRota=false;
 $("abredef").onclick=()=>{$("lista").hidden=true;mudouRota=false;encherDef();encherBonecos();$("definicoes").showModal();$("definicoes").scrollTop=0};
 $("fdef").onclick=()=>$("definicoes").close();
+/* tocar fora também fecha */
+$("definicoes").addEventListener("click",e=>{if(e.target!==$("definicoes"))return;const r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)e.target.close()});
 $("definicoes").onclose=()=>{if(mudouRota&&destino&&!viagem)calcular();mudouRota=false};
 $("definicoes").onchange=e=>{
   const c=e.target, k=c.dataset.d;
@@ -833,7 +835,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v15", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v16", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
