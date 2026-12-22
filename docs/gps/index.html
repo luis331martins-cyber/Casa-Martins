@@ -70,6 +70,14 @@ button:disabled{opacity:.45;cursor:default}
 .res i{white-space:nowrap}.res em{flex:none;align-self:center;height:34px}
 .nota{margin:0;padding:12px 0;color:var(--fraca)}
 
+#fotos{display:flex;gap:8px;height:clamp(96px,17vh,150px);margin:12px -18px;padding:0 18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:18px;scrollbar-width:none}#fotos[hidden]{display:none}#fotos::-webkit-scrollbar{display:none}
+#fotos figure{position:relative;flex:0 0 74%;margin:0;border-radius:18px;overflow:hidden;background:var(--fundo2);scroll-snap-align:start}#fotos figure:nth-last-child(2):first-child{flex-basis:calc(100% - 80px)}
+#fotos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#fotos figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 6px;background:linear-gradient(#0000,#000a);color:#fff;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fotos figcaption b{font-size:13px}#fotos a{color:inherit;text-decoration:none}
+#fotos .junta{flex:0 0 72px;display:grid;place-content:center;justify-items:center;border-radius:18px;background:var(--fundo2);color:var(--cor);font-size:13px;font-weight:600;cursor:pointer}#fotos .junta b{font-size:26px;line-height:1;font-weight:400}#fotos .junta input{position:absolute;width:1px;height:1px;opacity:0}#fotos .junta:focus-within{outline:3px solid var(--cor)}
+#fotos figure button{position:absolute;right:0;top:0;width:44px;height:44px;color:#fff;font-size:16px;text-shadow:0 0 6px #000,0 0 3px #000}
+#fotos i{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border:3px solid #fff;border-radius:50%;background:#d93025;box-shadow:0 1px 5px #000a}
+@media (max-height:520px){#fotos{height:84px;margin-bottom:8px}}
 #painel{z-index:2;max-height:66vh;overflow:auto;padding:18px}
 .cab{display:flex;gap:12px;align-items:flex-start}
 .cab div{flex:1;min-width:0}
@@ -273,6 +281,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 <button id="eu" class="cartao" aria-label="Centrar em mim" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 3.500 3.500 10.700l7.300 2.500 2.500 7.300Z"/></svg><span>Centrar</span></button>
 <section id="painel" class="cartao" hidden aria-label="Destino">
   <div class="cab"><div><h1 id="nome"></h1><p id="morada"></p></div><button id="fechar" class="fechar" aria-label="Fechar destino"><span>✕</span></button></div>
+  <div id="fotos" hidden role="group" aria-label="Fotografias do sítio"></div>
   <div id="modos" class="seg" role="group" aria-label="Como vais">
     <button data-m="car"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 17v-4l2-1 2-5.500h9l2 5.500 2 1v4ZM5.500 12h13M5 17v2.500M19 17v2.500M7 14.700h1M16 14.700h1"/></svg>Carro</button><button data-m="foot"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.500"/><path d="M12.500 8.500 11 14l3.500 3 1 4.500M11 14l-1.500 3.500L7 21M12.500 8.500 9 10l-1.500 3M12.500 8.500l2 3 3 1"/></svg>A pé</button><button data-m="bike"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.500" cy="16" r="3.800"/><circle cx="18.500" cy="16" r="3.800"/><path d="M5.500 16 9 8.500h6L18.500 16M9 8.500l3.500 7.500H5.500M12.500 16 15 8.500 14 5.500h2.500M7.500 6.500H10"/></svg>Bicicleta</button>
   </div>
@@ -308,6 +317,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <label class="op"><span>Vista na viagem</span><select data-d="vista"><option value="3d">Inclinada (3D)</option><option value="2d">De cima (2D)</option><option value="norte">Norte em cima</option></select></label>
     <label class="op"><span>Prédios em 3D<small>Desliga se o mapa andar devagar</small></span><input type="checkbox" data-d="predios"></label>
     <label class="op"><span>Números das portas e locais<small id="dportas">Aparecem ao aproximar</small></span><input type="checkbox" data-d="portas"></label>
+    <label class="op"><span>Fotografias dos sítios<small>As tuas, as da Wikipédia e a vista de cima</small></span><input type="checkbox" data-d="fotos"></label>
     <label class="op"><span>Letras grandes na viagem<small>Para ler ao longe, no rádio</small></span><input type="checkbox" data-d="grande"></label>
     </div>
     <p>Automático: escurece ao pôr do sol e clareia ao nascer.</p>

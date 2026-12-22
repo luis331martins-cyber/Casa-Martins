@@ -1,4 +1,5 @@
 import {LOCAIS,icone as iconeLocal,locaisPerto,procurar,condiz} from "./locais.js";
+import {fotosDe,juntarFoto,apagarFoto} from "./fotos.js";
 import * as radares from "./radares.js";
 import {emPortugal,portasPerto,semNumero,portaEm,porta,numeroEscrito} from "./portas.js";
 import {dist,rumo,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progresso,ligacoes,noWaze,sitioDoTexto,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
@@ -44,7 +45,7 @@ function abreApp(n,u){
 
 /* ---------- mapa ---------- */
 /* Definições: ficam só neste aparelho. As que faltam usam estas. */
-const DEF={tema:"auto",cor:"azul",vista:"3d",mapa:"desenho",paises:["PT"],predios:true,portas:true,grande:false,avisos:true,vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
+const DEF={tema:"auto",cor:"azul",vista:"3d",mapa:"desenho",paises:["PT"],fotos:true,predios:true,portas:true,grande:false,avisos:true,vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
 /* a bolinha era a escolha de origem antes de haver bonecos em 3D */
 if(!ler("tres",false)){guardar("tres",true);if(def.boneco==="bolinha"){def.boneco="carro";guardar("definicoes",def)}}
@@ -256,7 +257,7 @@ function predios(){
     "fill-extrusion-height":["+",alto,.9],"fill-extrusion-base":alto,"fill-extrusion-vertical-gradient":false}},"rota-borda");
 }
 if(mapa){
-  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"OSRM/FOSSGIS · Photon · Nominatim · TomTom · Portas: INE (CC BY 4.0) · Radares: ANSR · Locais: Overture Maps, Foursquare, OpenStreetMap"}),"bottom-left");
+  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"OSRM/FOSSGIS · Photon · Nominatim · TomTom · Portas: INE (CC BY 4.0) · Radares: ANSR · Locais: Overture Maps, Foursquare, OpenStreetMap · Fotos: DGT, Wikimedia"}),"bottom-left");
   estilo();
   mapa.on("style.load",()=>{
     const cs=mapa.getStyle().layers;
@@ -819,10 +820,32 @@ async function abrirLocal(d){
   l.morada=[m.nome,m.morada].filter(Boolean).join(", ");
   if(destino===l){$("morada").textContent=l.morada;guardar("recentes",[l,...ler("recentes",[]).filter(x=>dist(x.p,l.p)>20)].slice(0,8))}
 }
+let cFotos;
+function fotografias(d){
+  cFotos?.abort();const c=cFotos=new AbortController(), t=$("fotos");t.replaceChildren();t.hidden=true;t.scrollLeft=0;
+  if(!def.fotos)return;
+  fotosDe(d,c.signal,l=>{
+    if(c!==cFotos||destino!==d)return;
+    t.replaceChildren(...l.map(f=>{
+      const g=el("figure"), leg=el("figcaption"), i=new Image();i.alt=f.titulo||d.nome;i.referrerPolicy="no-referrer";i.onerror=()=>g.remove();i.src=f.url;g.append(i);
+      if(f.cima)g.append(el("i"));
+      if(f.titulo)leg.append(el("b",f.titulo),el("br"));
+      if(f.link){const a=el("a",f.autor);a.href=f.link;a.target="_blank";a.rel="noopener";leg.append(a)}else leg.append(f.autor);
+      g.append(leg);
+      if(f.id){const x=el("button","✕");x.setAttribute("aria-label","Apagar a tua foto");x.onclick=()=>{if(confirm("Apagar esta foto?"))apagarFoto(f.id).then(()=>destino===d&&fotografias(d),()=>aviso("Não consegui apagar a foto."))};g.append(x)}
+      return g}));
+    /* o rádio (setup Android) não sabe escolher ficheiros */
+    if(SO!=="apk"){
+      const n=el("label",null,"junta"), i=el("input");i.type="file";i.accept="image/*";n.append(el("b","+"),"Foto",i);
+      i.onchange=async()=>{const f=i.files[0];if(!f)return;try{await juntarFoto(d.p,f);if(destino===d)fotografias(d)}catch(e){aviso("Não consegui guardar a foto.")}};t.append(n);
+    }
+    t.hidden=!t.children.length;
+  });
+}
 function abrir(d,lembrar=true){
   limpar();$("q").blur();destino=d;porCentrar(false);
   if(lembrar)guardar("recentes",[d,...ler("recentes",[]).filter(x=>dist(x.p,d.p)>20)].slice(0,8));
-  $("nome").textContent=d.nome;$("morada").textContent=d.morada||"";pintarEstrela();abrirMais(!!aEscolher);aEscolher=null;$("painel").hidden=false;$("painel").scrollTop=0;velocidade();document.body.classList.add("destino");
+  $("nome").textContent=d.nome;$("morada").textContent=d.morada||"";pintarEstrela();abrirMais(!!aEscolher);aEscolher=null;$("painel").hidden=false;$("painel").scrollTop=0;velocidade();document.body.classList.add("destino");fotografias(d);
   if(mapa){pontoFim.setLngLat(d.p).addTo(mapa);mapa.easeTo({center:d.p,zoom:14,padding:margens()})}
   porModo(modo);
 }
@@ -1113,7 +1136,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v27", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v28", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
