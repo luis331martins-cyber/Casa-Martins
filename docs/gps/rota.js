@@ -112,6 +112,26 @@ export function progresso(rota,em){
   const troco=prox.em-act.em, feito=troco>0?Math.max(0,Math.min(1,(em-act.em)/troco)):1;
   return {prox,ate:Math.max(0,prox.em-em),faltaDist:Math.max(0,total-em),faltaTempo:Math.max(0,duracao-act.t-act.dur*feito)};
 }
+/* Um link partilhado do Waze, do Google Maps ou do Apple Maps, ou coordenadas coladas na pesquisa.
+   Dá {p,nome}, {p:null} se é um link sem coordenadas, ou null se é texto normal. O link é lido aqui, não se abre. */
+export function sitioDoTexto(t){
+  const bom=(lat,lon)=>Math.abs(lat)<=85&&Math.abs(lon)<=180&&(lat||lon)?[+lon,+lat]:null;
+  const u=/https?:\/\/\S+/i.exec(t)?.[0];
+  if(!u){const m=/^\s*\(?(-?\d{1,2}[.,]\d{3,})\s*[,; ]\s*(-?\d{1,3}[.,]\d{3,})\)?\s*$/.exec(t);if(!m)return null;const p=bom(...m.slice(1).map(x=>+x.replace(",",".")));return p&&{p,nome:""}}
+  let d=u;try{d=decodeURIComponent(u)}catch(e){}
+  const n="(-?\\d{1,2}\\.\\d+)", o="(-?\\d{1,3}\\.\\d+)", acha=[`!3d${n}!4d${o}`,`[?&](?:ll|q|query|daddr|destination|coordinate|to)=(?:loc:|ll\\.)?${n},\\s*${o}`,`@${n},${o}`].map(r=>new RegExp(r).exec(d)).find(Boolean);
+  let p=acha&&bom(+acha[1],+acha[2]);
+  const h=/waze\.com\/ul\/h([0-9b-hjkmnp-z]{6,12})(?![0-9a-z])/i.exec(u);
+  if(!p&&h){
+    let a=[-180,180], b=[-90,90], par=true;
+    for(const c of h[1].toLowerCase()){const v="0123456789bcdefghjkmnpqrstuvwxyz".indexOf(c);for(let i=4;i>=0;i--){const x=par?a:b, m=(x[0]+x[1])/2;x[v>>i&1?0:1]=m;par=!par}}
+    p=bom((b[0]+b[1])/2,(a[0]+a[1])/2);
+    /* fora da Europa é sinal de que o link não era o que parecia */
+    if(p&&!(p[0]>-32&&p[0]<40&&p[1]>30&&p[1]<72))p=null;
+  }
+  const antes=t.slice(0,t.indexOf(u)).replace(/\s+/g," ").replace(/^.*\b(?:até|para|to)\s+/i,"").replace(/[\s:,.\-–]+$/,"").trim(), lugar=/\/maps\/place\/([^/@]+)/.exec(d)?.[1]?.replace(/\+/g," ");
+  return {p,nome:lugar&&!/^-?\d/.test(lugar)?lugar.slice(0,60):antes.length<61?antes:""};
+}
 /* Ligações que abrem as outras apps já com o destino */
 /* Endereços que abrem a app instalada e não a página dela. No setup Android vão em https: é ele que escolhe a app. */
 export function sistema(){
@@ -126,4 +146,5 @@ export function ligacoes([lon,lat],modo,s="web"){
   if(modo!=="bike"&&(s==="ios"||s==="web")){const q=`?daddr=${ll}&dirflg=${modo==="car"?"d":"w"}`;l.push(["Apple Maps",s==="ios"?"maps://"+q:"https://maps.apple.com/"+q])}
   return l;
 }
+export const noWaze=(q,s)=>naApp(s,"com.waze",`waze://?q=${encodeURIComponent(q)}`,`https://waze.com/ul?q=${encodeURIComponent(q)}`);
 export const musicas=s=>[["Spotify","#1db954",naApp(s,"com.spotify.music","spotify://","https://open.spotify.com/")],["Apple Music","#fa2d48",naApp(s,"com.apple.android.music","music://","https://music.apple.com/")],["YouTube Music","#e00000",naApp(s,"com.google.android.apps.youtube.music","youtubemusic://","https://music.youtube.com/")]];

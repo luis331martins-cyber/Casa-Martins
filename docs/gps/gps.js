@@ -1,7 +1,7 @@
 import {LOCAIS,icone as iconeLocal,locaisPerto,procurar,condiz} from "./locais.js";
 import * as radares from "./radares.js";
 import {emPortugal,portasPerto,semNumero,portaEm,porta,numeroEscrito} from "./portas.js";
-import {dist,rumo,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progresso,ligacoes,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
+import {dist,rumo,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progresso,ligacoes,noWaze,sitioDoTexto,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
 import {BONECOS,NOMES,CORES} from "./bonecos.js";
 import {vestirMapa,satelite,continente} from "./estilo.js";
 import {TIPOS,sinal} from "./alertas.js";
@@ -483,15 +483,23 @@ const unir=(...ls)=>{const o=[];for(const d of ls.flat())if(d&&!o.some(x=>igual(
 const PAISES={PT:"Portugal",ES:"Espanha",FR:"França",DE:"Alemanha",CH:"Suíça",LU:"Luxemburgo",BE:"Bélgica",NL:"Países Baixos",GB:"Reino Unido",IT:"Itália"};
 /* [] é todo o mundo. Fora de Portugal, "só Portugal" não faria sentido. */
 const ondeProcurar=()=>eu&&!emPortugal(eu.p)&&def.paises.join()==="PT"?[]:def.paises;
+async function sitioColado(s){
+  if(!s.p)return mostrar("",[],"Este link não traz o sítio. No Waze, abre o local, toca em Partilhar e copia o link. Também podes colar as coordenadas.");
+  cQ?.abort();const c=cQ=new AbortController(), d={nome:s.nome||"Sítio que colaste",morada:"",p:s.p};mostrar("",[d]);
+  const m=await moradaDe(s.p);if(c!==cQ||c.signal.aborted||!m)return;
+  mostrar("",[s.nome?{...d,morada:[m.nome,m.morada].filter(Boolean).join(", ")}:{...m,p:s.p}]);
+}
 async function pesquisar(q,onde=ondeProcurar()){
+  const colado=sitioDoTexto(q);if(colado)return sitioColado(colado);
   cQ?.abort();const c=cQ=new AbortController(), vivo=()=>c===cQ&&!c.signal.aborted, nosso=!onde.length||onde.includes("PT");
   const c0=eu?.p||ultimo||LISBOA, e=numeroEscrito(q), f={meus:minhasDe(q),portas:[],nossos:[],terras:[],osm:[],tt:[]};let falta=3, rede=false;
   const pintar=()=>{
     if(!vivo())return;
     const l=unir(f.meus,f.portas,f.terras,f.nossos,f.tt,f.osm).slice(0,14);
     if(l.length)mostrar(f.nossos.aviso&&!f.meus.length&&!f.portas.length&&!f.tt.length&&!f.osm.length?f.nossos.aviso:"",l);
-    else if(!falta)mostrar("",[],!navigator.onLine||!rede?navigator.onLine?"A pesquisa não respondeu. Tenta daqui a pouco.":"Sem rede para pesquisar.":"Nada encontrado. Se souberes a morada, procura-a e guarda-a em “☆ Favorito” com o nome que quiseres: depois aparece aqui.");
+    else if(!falta)mostrar("",[],!navigator.onLine||!rede?navigator.onLine?"A pesquisa não respondeu. Tenta daqui a pouco.":"Sem rede para pesquisar.":"Nada encontrado.");
     if(!l.length&&!falta&&rede&&onde.length){const b=el("button","Procurar em todos os países","todos");b.onclick=()=>pesquisar(q,[]);$("lista").append(b)}
+    if(!l.length&&!falta&&navigator.onLine){const a=abreApp("Waze",noWaze(q,SO));a.className="todos";a.textContent="Procurar no Waze";$("lista").append(a,el("p","No Waze, abre o local, toca em Partilhar e copia o link. Volta aqui e cola-o na pesquisa: o Rumo leva-te lá.","nota"))}
     else if($("lista").hidden)mostrar("",[],"À procura…");
   };
   const fim=p=>p.then(()=>{rede=true},()=>{}).then(()=>{falta--;pintar()});
@@ -1105,7 +1113,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v25", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v26", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

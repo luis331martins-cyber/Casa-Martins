@@ -27,6 +27,8 @@ export const LOCAIS={
   z:["Empresa","#5c677d",'<path d="M5 20V5h9v15M14 10h5v10M3.500 20h17M8 8.500h3M8 12h3M8 15.500h3"/>']};
 export const icone=(t,lado=32)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.500" fill="${t?LOCAIS[t][1]:"#8a94b0"}" stroke="#fff" stroke-width="2"/><g transform="translate(5.200 5.200) scale(.9)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t?LOCAIS[t][2]:'<path d="M9 3 5.500 21M15 3l3.500 18M12 4v3M12 10.500v3M12 17v3"/>'}</g></svg>`;
 
+/* eventos: o nome traz a data, "(até 3/1/2027)", e depois dela deixam de aparecer */
+export const acabou=(n,hoje=new Date())=>{const m=/\(até (\d+)\/(\d+)\/(\d{4})\)$/.exec(n);return !!m&&hoje>=new Date(m[3],m[2]-1,+m[1]+1)};
 const guardados=new Map();
 function ficheiro(u){
   let v=guardados.get(u);
@@ -41,7 +43,7 @@ export async function locaisPerto(p,raio){
   if(!emPortugal(p))return [];
   const g=raio/111320, gx=g/Math.cos(p[1]*Math.PI/180), [x0,y0]=plano([p[0]-gx,p[1]+g]), [x1,y1]=plano([p[0]+gx,p[1]-g]), l=[];
   for(let x=Math.floor(x0);x<=x1;x++)for(let y=Math.floor(y0);y<=y1;y++)l.push(ficheiro(`locais/${x}/${y}.json`).then(v=>(v?.l||[]).map(([n,t,a,b,c,l])=>({nome:n,tipo:t,certeza:c,morada:v.t[l],p:[(x+(a+.5)/4096)/Q*360-180,Math.atan(Math.sinh(Math.PI*(1-2*(y+(b+.5)/4096)/Q)))*180/Math.PI]}))));
-  return (await Promise.all(l)).flat().filter(d=>Math.abs(d.p[1]-p[1])<=g&&Math.abs(d.p[0]-p[0])<=gx);
+  return (await Promise.all(l)).flat().filter(d=>!acabou(d.nome)&&Math.abs(d.p[1]-p[1])<=g&&Math.abs(d.p[0]-p[0])<=gx);
 }
 /* ---------- pesquisa pelo nome ---------- */
 const VAZIAS=new Set("de da do das dos e a o as os em no na the of and lda ld sa unipessoal limitada sociedade portugal r rua".split(" "));
@@ -57,7 +59,7 @@ async function comLetras(t){
   let p=t.slice(0,3);if(!(p in lista))return [];
   while(lista[p]&&t.length>p.length){if(!(t.slice(0,p.length+1) in lista))return [];p=t.slice(0,p.length+1)}
   const f=await ficheiro(`nomes/${p}.json`);if(!f)return [];
-  return f.l.map(s=>{const [nome,tipo,l,x,y,c]=s.split("|");return {nome,tipo,morada:f.t[l],p:[+x,+y],certeza:+c}});
+  return f.l.map(s=>{const [nome,tipo,l,x,y,c]=s.split("|");return {nome,tipo,morada:f.t[l],p:[+x,+y],certeza:+c}}).filter(d=>!acabou(d.nome));
 }
 /* iguais, ou com uma só letra trocada, a mais ou a menos (cct = ctt) */
 export function parecida(a,b){
