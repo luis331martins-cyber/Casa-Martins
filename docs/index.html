@@ -4758,7 +4758,7 @@ function renderHouse(){if(typeof chatFabState==="function")chatFabState();
   document.getElementById("houseShared").hidden=!houseCode;
   document.getElementById("houseLocal").hidden=!!houseCode;
   if(houseCode){document.getElementById("houseCode").textContent=fmtCode(houseCode);renderPush()}
-  const ab=document.getElementById("accBox");ab.hidden=!(acct&&acct.email);document.getElementById("accEnd").hidden=ab.hidden;if(acct)document.getElementById("accEmail").textContent="Utilizador: "+userOf(acct.email);
+  const ab=document.getElementById("accBox");ab.hidden=!(acct&&acct.email);document.getElementById("accEnd").hidden=ab.hidden;if(acct){document.getElementById("accEmail").textContent="Utilizador: "+userOf(acct.email);if(String(acct.email||"").endsWith("@"+USERDOMAIN))ls.set("casa-ultuser",userOf(acct.email))}
 }
 async function renderPush(){
   const meta=document.getElementById("pushMeta"), btn=document.getElementById("pushBtn");
@@ -8987,7 +8987,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v619";
+const APPV="casa-v620";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */

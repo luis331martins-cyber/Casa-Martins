@@ -1,0 +1,37 @@
+# Mudar o nome de utilizador (a conta, o PIN e a casa ficam iguais): Actions → Mudar utilizador → Run workflow.
+name: Mudar utilizador
+
+on:
+  workflow_dispatch:
+    inputs:
+      antigo:
+        description: "Nome de utilizador atual (ex.: luis)"
+        required: true
+      novo:
+        description: "Nome novo (ex.: Luís Martins)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  repor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: notificacoes/package-lock.json
+      - name: Instalar
+        working-directory: notificacoes
+        run: npm ci --no-audit --no-fund
+      - name: Mudar o utilizador
+        working-directory: notificacoes
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ANTIGO: ${{ inputs.antigo }}
+          NOVO: ${{ inputs.novo }}
+        run: node mudar-utilizador.js
