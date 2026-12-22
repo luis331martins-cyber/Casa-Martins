@@ -1,3 +1,4 @@
+import {LOCAIS,icone as iconeLocal,locaisPerto,procurar} from "./locais.js";
 import * as radares from "./radares.js";
 import {emPortugal,portasPerto,semNumero,portaEm,porta,numeroEscrito} from "./portas.js";
 import {dist,rumo,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progresso,ligacoes,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
@@ -59,7 +60,7 @@ let vestida=null;
 function vestir(){
   vestida=noite();guardar("noite",vestida);
   const r=document.documentElement;r.dataset.tema=noite()?"escuro":"claro";r.dataset.cor=def.cor;
-  r.classList.toggle("grande",def.grande);r.style.setProperty("--tam",{pequeno:"88px",normal:"112px",grande:"150px"}[def.tam]||"112px");
+  r.classList.toggle("grande",def.grande);r.style.setProperty("--tam",{pequeno:"70px",normal:"88px",grande:"120px"}[def.tam]||"88px");
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.removeAttribute("media");m.content=noite()?"#1c1c1e":"#ffffff"});
 }
 vestir();
@@ -172,9 +173,31 @@ function casasEmFalta(){
   /* iguais aos prédios do mapa */
   for(const id of ["predios-sombra","predios","predios-telhado"]){const m=mapa.getStyle().layers.find(l=>l.id===id);if(m)mapa.addLayer({id:"casas-"+id,type:m.type,source:"casas",minzoom:Math.max(15,m.minzoom),paint:m.paint},"rota-borda")}
 }
-/* tocar num número: ir até lá */
+/* ---------- restaurantes, lojas, empresas e serviços no mapa ---------- */
+let locaisFeitos=null, pedidoLocais=0;const imgLocais={};
+async function locaisNoMapa(){
+  if(!mapa||!def.portas||mapa.getZoom()<14.5||!mapa.getLayer("rota"))return;
+  const p=mapa.getCenter().toArray();if(locaisFeitos&&dist(locaisFeitos,p)<700)return;
+  const vez=++pedidoLocais;let l;try{l=await locaisPerto(p,2500)}catch(e){return}
+  await Promise.all(Object.keys(LOCAIS).map(async t=>{if(imgLocais[t])return;const i=new Image(64,64);i.src="data:image/svg+xml,"+encodeURIComponent(iconeLocal(t,64));try{await i.decode();imgLocais[t]=i}catch(e){}}));
+  if(vez!==pedidoLocais||!mapa.getLayer("rota")||!def.portas)return;
+  locaisFeitos=p;const n=noite()||eSat();
+  const dados={type:"FeatureCollection",features:l.map(d=>({type:"Feature",properties:{nome:d.nome,tipo:d.tipo,c:d.certeza-(d.tipo==="z"?4:0),x:d.p[0],y:d.p[1]},geometry:{type:"Point",coordinates:d.p}}))};
+  /* em Portugal, os nossos substituem os do OpenStreetMap, para não virem a dobrar */
+  for(const c of mapa.getStyle().layers)if(/^poi_r/.test(c.id))mapa.setLayoutProperty(c.id,"visibility",l.length?"none":"visible");
+  if(mapa.getSource("locais"))return mapa.getSource("locais").setData(dados);
+  for(const t in imgLocais)if(!mapa.hasImage("l-"+t))mapa.addImage("l-"+t,imgLocais[t],{pixelRatio:2});
+  mapa.addSource("locais",{type:"geojson",data:dados,maxzoom:16});
+  mapa.addLayer({id:"locais",type:"symbol",source:"locais",minzoom:14.5,layout:{"icon-image":["concat","l-",["get","tipo"]],"icon-size":["interpolate",["linear"],["zoom"],14.5,.55,17,.8],"symbol-sort-key":["-",0,["get","c"]],"text-field":["get","nome"],"text-font":["Noto Sans Regular"],"text-size":["interpolate",["linear"],["zoom"],14.5,11,17,13],"text-anchor":"top","text-offset":[0,.95],"text-max-width":8,"text-optional":true,"icon-padding":4},
+    paint:{"text-color":["match",["get","tipo"],...Object.entries(LOCAIS).flatMap(([t,v])=>[t,n?"#dfe5ff":v[1]]),n?"#dfe5ff":"#55483a"],"text-halo-color":n?"#0d1229":"#fffaf2","text-halo-width":1.5}},mapa.getLayer("poi_transit")?"poi_transit":undefined);
+}
+mapa?.on("moveend",locaisNoMapa);
+/* tocar num local ou num número: ir até lá */
 mapa?.on("click",e=>{
-  if(viagem||!mapa.getLayer("ine"))return;const {x,y}=e.point, r=14, onde=e.lngLat.toArray();
+  if(viagem)return;const {x,y}=e.point, r=14, onde=e.lngLat.toArray();
+  const s=mapa.getLayer("locais")&&mapa.queryRenderedFeatures([[x-6,y-6],[x+6,y+6]],{layers:["locais"]})[0]?.properties;
+  if(s)return abrirLocal({nome:s.nome,tipo:s.tipo,morada:"",p:[s.x,s.y]});
+  if(!mapa.getLayer("ine"))return;
   const f=mapa.queryRenderedFeatures([[x-r,y-r],[x+r,y+r]],{layers:["ine"]}).map(f=>f.properties).filter(q=>q.rua).sort((a,b)=>dist([a.x,a.y],onde)-dist([b.x,b.y],onde))[0];
   if(f)abrir({nome:`${f.rua} ${f.n}`,morada:f.morada,p:[f.x,f.y],porta:[f.x,f.y]});
 });
@@ -222,7 +245,7 @@ function predios(){
     "fill-extrusion-height":["+",alto,.9],"fill-extrusion-base":alto,"fill-extrusion-vertical-gradient":false}},"rota-borda");
 }
 if(mapa){
-  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"OSRM/FOSSGIS · Photon · Nominatim · TomTom · Portas: INE (CC BY 4.0) · Radares: ANSR"}),"bottom-left");
+  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"OSRM/FOSSGIS · Photon · Nominatim · TomTom · Portas: INE (CC BY 4.0) · Radares: ANSR · Locais: Overture Maps, Foursquare"}),"bottom-left");
   estilo();
   mapa.on("style.load",()=>{
     const cs=mapa.getStyle().layers;
@@ -232,7 +255,7 @@ if(mapa){
     mapa.addLayer({id:"rota-borda",type:"line",source:"rota",layout:tinta,paint:{"line-color":noite()&&!eSat()?"#0a0f2a":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,8,15,13,18,24]}},antes);
     mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":["match",["get","nivel"],-1,noite()?"#7f9bff":"#3457f0",1,"#f2a600",2,"#ea6a00",3,"#c5221f",4,"#7a0c0c","#f2a600"],"line-width":["interpolate",["linear"],["zoom"],10,5,15,8.5,18,17]}},antes);
     predios();camadaTransito();radaresNoMapa();
-    portasFeitas=null;portasNoMapa();
+    portasFeitas=null;portasNoMapa();locaisFeitos=null;locaisNoMapa();
   });
   mapa.on("moveend",portasNoMapa);
   /* Os créditos aparecem abertos e recolhem-se para o ⓘ */
@@ -388,9 +411,10 @@ function velocidade(){
 let tQ, cQ;
 function linha(d){
   const b=el("button",null,"res"), s=el("span");s.append(el("b",d.nome));
-  if(d.morada)s.append(el("small",d.morada));
+  if(d.tipo!=null&&(d.tipo===""||LOCAIS[d.tipo])){const i=el("em");i.innerHTML=iconeLocal(d.tipo,34);b.append(i)}
+  const nota=[d.tipo&&d.tipo!=="z"?LOCAIS[d.tipo]?.[0]:"",d.morada].filter(Boolean).join(" · ");if(nota)s.append(el("small",nota));
   b.append(s);if(eu)b.append(el("i",metros(dist(eu.p,d.p))));
-  b.onclick=()=>abrir(d);return b;
+  b.onclick=()=>abrirLocal(d);return b;
 }
 function mostrar(titulo,itens,nota){
   const l=$("lista");l.replaceChildren();
@@ -408,13 +432,15 @@ function moradaTT(a,p){
   const nome=[a.streetName||a.street,a.streetNumber].filter(Boolean).join(" ");
   return nome&&{nome,morada:[...new Set([a.extendedPostalCode||a.postalCode,a.municipalitySubdivision,a.municipality,a.countryCode==="PT"?"":a.country])].filter(Boolean).slice(0,3).join(", "),p};
 }
-async function portasTT(q,c0,signal){
-  const u=new URL(`${TT}search/2/geocode/${encodeURIComponent(q)}.json`);
-  for(const [k,v] of Object.entries({key:chave,language:"pt-PT",limit:3,lat:c0[1].toFixed(2),lon:c0[0].toFixed(2)}))u.searchParams.set(k,v);
-  try{
-    const r=await fetch(u,{signal:AbortSignal.any?AbortSignal.any([signal,AbortSignal.timeout(6000)]):signal});if(!r.ok)return [];
-    return (await r.json()).results.filter(x=>x.address?.streetNumber).map(x=>moradaTT(x.address,[x.position.lon,x.position.lat])).filter(Boolean);
-  }catch(e){return []}
+async function noTomTom(q,c0,signal){
+  const u=new URL(`${TT}search/2/search/${encodeURIComponent(q)}.json`);
+  for(const [k,v] of Object.entries({key:chave,language:"pt-PT",limit:6,lat:c0[1].toFixed(2),lon:c0[0].toFixed(2)}))u.searchParams.set(k,v);
+  const r=await fetch(u,{signal:AbortSignal.any?AbortSignal.any([signal,AbortSignal.timeout(6000)]):signal});if(!r.ok)return [];
+  return (await r.json()).results.map(x=>{
+    const a=x.address||{}, p=[x.position.lon,x.position.lat], m=moradaTT(a,p);
+    if(x.type==="POI"&&x.poi?.name)return {nome:x.poi.name,morada:m?[m.nome,m.morada].filter(Boolean).join(", "):a.municipality||"",p,tipo:"z"};
+    return a.streetNumber?m:null;
+  }).filter(Boolean);
 }
 /* Morada de um sítio em que se carregou no mapa */
 async function moradaDe(p){
@@ -433,33 +459,49 @@ async function moradaDe(p){
 async function portasINE(q,ruas,u,signal){
   const e=numeroEscrito(q);if(!e)return [];
   try{
-    if(!ruas.length){const v=new URL(u);v.searchParams.set("q",e.resto);const r=await fetch(v,{signal});if(r.ok)ruas=(await r.json()).features}
     const l=await Promise.all(ruas.slice(0,4).map(f=>{const p=f.properties.geocoding||f.properties;return porta(p.street||p.name||"",e.n,f.geometry.coordinates)}));
     return l.filter(d=>d&&!corrigida(d.p)).reduce((a,d)=>juntar(a,[d]),[]);
   }catch(x){return []}
 }
 /* junta as listas sem repetir a mesma porta */
 const juntar=(a,b)=>[...a,...b.filter(d=>!a.some(n=>n.nome===d.nome&&n.morada.slice(0,5)===d.morada.slice(0,5)||dist(n.p,d.p)<15))];
-async function pesquisar(q,outra=true){
-  cQ?.abort();const c=cQ=new AbortController();
-  const u=new URL(outra?MORADAS:MORADAS2);u.searchParams.set("q",q);u.searchParams.set("limit","7");
-  if(outra)u.searchParams.set("lang","default");
-  else{u.searchParams.set("format","geocodejson");u.searchParams.set("addressdetails","1");u.searchParams.set("accept-language","pt")}
-  /* Dá prioridade ao que está perto; vai só a zona (cerca de 1 km), não a posição exata */
-  const c0=eu?.p||ultimo||LISBOA;
-  if(outra){u.searchParams.set("lon",c0[0].toFixed(2));u.searchParams.set("lat",c0[1].toFixed(2))}
-  else u.searchParams.set("viewbox",[c0[0]-.5,c0[1]+.5,c0[0]+.5,c0[1]-.5].map(x=>x.toFixed(2)).join());
-  const portas=chave&&/\p{L}.*\d/u.test(q)?portasTT(q,c0,c.signal):[];
-  try{
-    const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);
-    const fs=(await r.json()).features, deles=fs.map(local), n=numeroEscrito(q), tem=n&&fs.some(f=>String((f.properties.geocoding||f.properties).housenumber||"").toUpperCase()===n.n);
-    const nossas=juntar(tem?[]:await portasINE(q,fs.filter(f=>{const p=f.properties.geocoding||f.properties;return p.street||(p.osm_key||"")==="highway"}),u,c.signal),await portas), boas=juntar(minhasDe(q),nossas), itens=juntar(boas,deles);
-    if(c===cQ&&!c.signal.aborted)mostrar("",itens,itens.length?"":"Nada encontrado. Experimenta juntar a localidade.");
-  }catch(e){
-    if(c.signal.aborted)return;
-    const e2=numeroEscrito(q), a2=e2&&await porta(e2.resto,e2.n,c0,12000).catch(()=>null), aqui=a2&&!corrigida(a2.p)?a2:null, nossas=await portas;if(c.signal.aborted)return;const boas=juntar(juntar(minhasDe(q),aqui?[aqui]:[]),nossas);if(boas.length)return mostrar("",boas);
-    if(outra&&navigator.onLine){clearTimeout(tQ);tQ=setTimeout(()=>pesquisar(q,false),1200);return}
-    mostrar("",[],navigator.onLine?"A pesquisa não respondeu. Tenta daqui a pouco.":"Sem rede para pesquisar.")}
+const igual=(a,b)=>simples(a.nome)===simples(b.nome)&&dist(a.p,b.p)<250;
+const unir=(...ls)=>{const o=[];for(const d of ls.flat())if(d&&!o.some(x=>igual(x,d)||x.nome===d.nome&&x.morada===d.morada||!x.tipo&&!d.tipo&&/\d/.test(x.nome)&&dist(x.p,d.p)<15))o.push(d);return o};
+/* Junta quatro fontes, e mostra cada uma mal chega: o que guardaste, a nossa lista (locais e ruas de Portugal), o OpenStreetMap e, com chave, o TomTom */
+async function pesquisar(q){
+  cQ?.abort();const c=cQ=new AbortController(), vivo=()=>c===cQ&&!c.signal.aborted;
+  const c0=eu?.p||ultimo||LISBOA, e=numeroEscrito(q), f={meus:minhasDe(q),portas:[],nossos:[],terras:[],osm:[],tt:[]};let falta=3, rede=false;
+  const pintar=()=>{
+    if(!vivo())return;
+    const l=unir(f.meus,f.portas,f.terras,f.nossos,f.tt,f.osm).slice(0,14);
+    if(l.length)mostrar("",l);
+    else if(!falta)mostrar("",[],!navigator.onLine||!rede?navigator.onLine?"A pesquisa não respondeu. Tenta daqui a pouco.":"Sem rede para pesquisar.":"Nada encontrado. Se souberes a morada, procura-a e guarda-a em “☆ Favorito” com o nome que quiseres: depois aparece aqui.");
+    else if($("lista").hidden)mostrar("",[],"À procura…");
+  };
+  const fim=p=>p.then(()=>{rede=true},()=>{}).then(()=>{falta--;pintar()});
+  await Promise.all([
+    fim((async()=>{
+      f.nossos=await procurar(e?e.resto:q,c0);pintar();
+      if(e){
+        const ruas=f.nossos.filter(d=>!d.tipo).slice(0,4), l=await Promise.all(ruas.map(r=>porta(r.nome,e.n,r.p,2500)));
+        f.portas=unir(l.filter(d=>d&&!corrigida(d.p)));if(f.portas.length)f.nossos=f.nossos.filter(d=>!d.tipo).slice(0,4);
+        else if(!ruas.length)f.nossos=unir(await procurar(q,c0),f.nossos);
+      }
+    })()),
+    fim((async()=>{const l=await deFora(q,c0,c.signal);f.terras=l.filter(d=>d.terra&&simples(d.nome).startsWith(simples(q).slice(0,40)));f.osm=l.filter(d=>!f.terras.includes(d));if(e&&!f.portas.length)f.portas=await portasINE(q,l.filter(d=>d.rua).map(d=>d.f),null,c.signal)})()),
+    fim(chave?noTomTom(q,c0,c.signal).then(l=>{f.tt=l}):Promise.resolve())
+  ]);
+}
+/* OpenStreetMap: Photon e, se falhar, Nominatim. Vai só a zona (cerca de 1 km), não a posição exata. */
+async function deFora(q,c0,signal){
+  const pede=async outra=>{
+    const u=new URL(outra?MORADAS:MORADAS2);u.searchParams.set("q",q);u.searchParams.set("limit","7");
+    if(outra){u.searchParams.set("lang","default");u.searchParams.set("lon",c0[0].toFixed(2));u.searchParams.set("lat",c0[1].toFixed(2))}
+    else{u.searchParams.set("format","geocodejson");u.searchParams.set("addressdetails","1");u.searchParams.set("accept-language","pt");u.searchParams.set("viewbox",[c0[0]-.5,c0[1]+.5,c0[0]+.5,c0[1]-.5].map(x=>x.toFixed(2)).join())}
+    const r=await fetch(u,{signal});if(!r.ok)throw new Error(r.status);
+    return (await r.json()).features.map(f=>{const p=f.properties.geocoding||f.properties;return {...local(f),f,terra:p.osm_key==="place"||p.osm_key==="boundary",rua:!!p.street||p.osm_key==="highway"}});
+  };
+  try{return await pede(true)}catch(e){if(signal.aborted||!navigator.onLine)throw e;await new Promise(r=>setTimeout(r,1200));if(signal.aborted)throw e;return pede(false)}
 }
 $("q").oninput=()=>{
   const q=$("q").value.trim();$("limpar").hidden=!$("q").value;clearTimeout(tQ);
@@ -593,6 +635,11 @@ async function perto(b){
   const c0=eu?.p||(mapa&&mapa.getCenter().toArray())||LISBOA, nome=b.textContent.trim();
   cQ?.abort();const c=cQ=new AbortController();clearTimeout(tQ);
   aPesquisar(true);mostrar(nome,[],"À procura…");
+  const t={"amenity:fuel":"g","amenity:restaurant":"r","amenity:cafe":"c","amenity:pharmacy":"f","shop:supermarket":"s"}[b.dataset.p];
+  if(t)try{
+    const l=(await locaisPerto(c0,15000)).filter(d=>d.tipo===t&&d.certeza>=5&&(t!=="s"||/lidl|pingo|continente|aldi|intermarch|minipre|mercadona|auchan|super|mini ?mercado|spar|covir|amanhecer|froiz|leclerc/i.test(d.nome))).sort((x,y)=>dist(c0,x.p)-dist(c0,y.p)).slice(0,30);
+    if(c.signal.aborted)return;if(l.length)return mostrar(nome,l);
+  }catch(e){}
   const u=new URL("https://photon.komoot.io/reverse");
   for(const [k,v] of Object.entries({lon:c0[0].toFixed(3),lat:c0[1].toFixed(3),osm_tag:b.dataset.p,radius:15,limit:20,lang:"default"}))u.searchParams.set(k,v);
   for(let vez=0;vez<3;vez++)try{
@@ -739,6 +786,14 @@ $("dligar").onclick=async()=>{
 if(ler("familia","")){const tenta=()=>casa.ligado()||ligarCasa().then(n=>{if(!n)guardar("familia","")}).catch(()=>{});tenta();addEventListener("online",tenta);setInterval(tenta,6e4)}
 
 /* ---------- destino e percurso ---------- */
+/* Os locais trazem só a terra: a rua e o número vêm da porta mais perto */
+async function abrirLocal(d){
+  const l={nome:d.nome,morada:d.morada||"",p:d.p,...d.porta&&{porta:d.porta}};abrir(l);
+  if(!d.tipo||d.tipo==="y"||/\d/.test(l.morada))return;
+  const m=await portaEm(d.p,40).catch(()=>null);if(!m)return;
+  l.morada=[m.nome,m.morada].filter(Boolean).join(", ");
+  if(destino===l){$("morada").textContent=l.morada;guardar("recentes",[l,...ler("recentes",[]).filter(x=>dist(x.p,l.p)>20)].slice(0,8))}
+}
 function abrir(d,lembrar=true){
   limpar();$("q").blur();destino=d;porCentrar(false);
   if(lembrar)guardar("recentes",[d,...ler("recentes",[]).filter(x=>dist(x.p,d.p)>20)].slice(0,8));
@@ -1026,7 +1081,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v21", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v22", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
