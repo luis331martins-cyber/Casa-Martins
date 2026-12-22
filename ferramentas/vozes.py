@@ -60,7 +60,11 @@ def apara(w,sr):
     w=w[max(0,v[0]-int(.03*sr)):v[-1]+int(.06*sr)].copy();f=int(.008*sr);w[:f]*=np.linspace(0,1,f);w[-f:]*=np.linspace(1,0,f)
     w=w*.13/np.sqrt(np.mean(w**2));m=np.abs(w).max();return w*(.95/m if m>.95 else 1)
 def mp3(a):
-    w,sr,r=a;return subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(sr),'-ac','1','-i','-','-af',f'atempo={r}','-ar','24000','-b:a','32k','-map_metadata','-1','-write_xing','0','-f','mp3','-'],input=w.astype('<f4').tobytes(),stdout=subprocess.PIPE,check=True).stdout
+    w,sr,r=a
+    for vez in range(4):  # o ffmpeg às vezes bloqueia; repete-se
+      try:return subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(sr),'-ac','1','-i','-','-af',f'atempo={r}','-ar','24000','-b:a','32k','-map_metadata','-1','-write_xing','0','-f','mp3','-'],input=w.astype('<f4').tobytes(),stdout=subprocess.PIPE,check=True,timeout=40).stdout
+      except subprocess.TimeoutExpired:
+        if vez==3:raise
 def main():
     os.makedirs(sys.argv[2],exist_ok=True)
     for voz in sys.argv[3:]:
