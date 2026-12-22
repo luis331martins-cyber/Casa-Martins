@@ -287,7 +287,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px}
 form.addev{display:grid;grid-template-columns:1fr 110px auto;gap:8px}
 @media (max-width:420px){form.addev{grid-template-columns:1fr auto}form.addev #evTitle{grid-column:1/-1}}
 .note{font-size:.8rem;color:var(--muted)}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.88rem;z-index:6}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.88rem;z-index:60}
 .month{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .month h2{text-transform:none}
 .nav-m{background:var(--surface);border:1px solid var(--line);color:var(--fg);width:40px;height:40px;font-size:1.1rem}
@@ -7672,17 +7672,22 @@ async function vDec(code,o,salt){const k=await vKey(code,salt);return new TextDe
 let vCode="", vCodeT=0;
 function askCode(title,msg,twice){return new Promise(res=>{const o=document.createElement("div");o.className="rdovl";
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">🔒 ${esc(title)}</div><div class="rdm">${msg}</div>
-    <input id="vc1" type="password" autocomplete="off" placeholder="Código do cofre" style="font:inherit;font-size:18px;padding:12px;border-radius:12px;border:0;background:var(--fill);color:var(--fg)">
-    ${twice?`<input id="vc2" type="password" autocomplete="off" placeholder="Repete o código" style="font:inherit;font-size:18px;padding:12px;border-radius:12px;border:0;background:var(--fill);color:var(--fg)">`:""}
+    <input id="vc1" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Código do cofre" class="vcin" style="font:20px -apple-system,system-ui,sans-serif;-webkit-text-security:disc;padding:12px;border-radius:12px;border:0;background:var(--fill);color:var(--fg);width:100%;box-sizing:border-box">
+    ${twice?`<input id="vc2" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Repete o código" class="vcin" style="font:20px -apple-system,system-ui,sans-serif;-webkit-text-security:disc;padding:12px;border-radius:12px;border:0;background:var(--fill);color:var(--fg);width:100%;box-sizing:border-box">`:""}
+    <label style="display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mu)"><input type="checkbox" data-vcshow> Mostrar o código</label>
+    <div class="vcerr" style="color:var(--bad);font-size:15px;font-weight:600;min-height:0" hidden></div>
     <button type="button" class="btn" data-vc="ok">Continuar</button><button type="button" class="btn ghost" data-vc="x">Cancelar</button></div>`;
+  const err=m=>{const e=o.querySelector(".vcerr");e.textContent=m;e.hidden=!m};
+  o.addEventListener("change",ev=>{if(ev.target.matches("[data-vcshow]"))o.querySelectorAll(".vcin").forEach(i=>{i.type=ev.target.checked?"text":"password";i.style.webkitTextSecurity=ev.target.checked?"none":"disc"})});
+  o.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.matches(".vcin")){ev.preventDefault();o.querySelector('[data-vc="ok"]').click()}});
   o.addEventListener("click",ev=>{const q=ev.target.closest("[data-vc]");if(ev.target!==o&&!q)return;if(!q||q.dataset.vc==="x"){o.remove();res("");return}
-    const a=o.querySelector("#vc1").value, b=twice?o.querySelector("#vc2").value:a;if(a.length<6){toast("O código tem de ter pelo menos 6 caracteres");return}if(a!==b){toast("Os códigos não são iguais");return}o.remove();res(a)});
+    const a=o.querySelector("#vc1").value, b=twice?o.querySelector("#vc2").value:a;if(!a){err("Escreve o código.");return}if(twice&&a.length<6){err("O código tem de ter pelo menos 6 caracteres.");return}if(a!==b){err("Os dois códigos não são iguais.");return}o.remove();res(a)});
   document.body.appendChild(o);setTimeout(()=>o.querySelector("#vc1").focus(),50)})}
 async function vaultCode(){if(vCode&&Date.now()-vCodeT<5*60e3)return vCode;const V=bills.find(b=>b.id==="vault");
   if(!V){const c=await askCode("Criar o código do cofre","Escolhe um código (6 ou mais caracteres) só teu e da Bianca. <b>Não fica guardado em lado nenhum</b>: se o esqueceres, as palavras-passe não se recuperam.",true);if(!c)return"";
     const salt=crypto.getRandomValues(new Uint8Array(16)), pr=await vEnc(c,"casa-ok",salt);putBill({id:"vault",kind:"vault",salt:b64(salt),...pr});vCode=c;vCodeT=Date.now();return c}
   const c=await askCode("Código do cofre","Escreve o código do cofre para continuar.");if(!c)return"";
-  try{if(await vDec(c,V,ub64(V.salt))!=="casa-ok")throw 0}catch(e){toast("Código errado");return""}vCode=c;vCodeT=Date.now();return c}
+  toast("🔒 A abrir…");try{if(await vDec(c,V,ub64(V.salt))!=="casa-ok")throw 0}catch(e){toast("Código errado. Tenta outra vez.");return""}vCode=c;vCodeT=Date.now();return c}
 async function vaultEnc(txt){const c=await vaultCode();if(!c)return null;const V=bills.find(b=>b.id==="vault");return vEnc(c,txt,ub64(V.salt))}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-vaultshow]");if(!b)return;e.preventDefault();const d=bills.find(x=>x.id===b.dataset.vaultshow);if(!d||!(d.pwc||d.mcc))return;
   const c=await vaultCode();if(!c)return;const V=bills.find(x=>x.id==="vault");let t="",m="";try{if(d.pwc)t=await vDec(c,d.pwc,ub64(V.salt));if(d.mcc)m=await vDec(c,d.mcc,ub64(V.salt))}catch(err){toast("Não foi possível abrir");return}
@@ -8958,7 +8963,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v613";
+const APPV="casa-v614";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
