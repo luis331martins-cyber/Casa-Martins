@@ -1637,6 +1637,10 @@ header.hdr .wxtx{display:flex;flex-direction:column;min-width:0}header.hdr .wxtx
       <button class="btn" type="button" data-go="login">Partilhar</button>
     </div>
     </div>
+    <div class="item" id="instItem">
+      <div style="min-width:0"><div class="name">Instalar no iPhone</div><div class="meta">Como o Rumo e a OnAir, com um perfil</div></div>
+      <button class="btn" type="button" id="instBtn">Instalar</button>
+    </div>
     <div class="item">
       <div style="min-width:0"><div class="name">Atualizar a app</div><div class="meta" id="appVer"></div></div>
       <button class="icbtn" type="button" id="updBtn" aria-label="Atualizar a app"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
@@ -8963,7 +8967,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v614";
+const APPV="casa-v615";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.2";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
@@ -8995,6 +8999,23 @@ async function doUpdate(){toast("A atualizar…");
     for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.replace(location.pathname+"?v="+Date.now()+location.hash)}
 document.getElementById("updBar").addEventListener("click",doUpdate);
+/* Pedido (22/12): instalar como o Rumo e a OnAir — perfil do iPhone (Casa.mobileconfig) que põe o ícone no ecrã principal */
+const INST_URL="https://luis331martins-cyber.github.io/Casa-Martins/Casa.mobileconfig";
+document.getElementById("instBtn").addEventListener("click",()=>{const o=document.createElement("div");o.className="rdovl";
+  o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">📲 Instalar a Casa</div>
+    <a class="btn" href="Casa.mobileconfig" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Descarregar o perfil do iPhone</a>
+    <ol class="rdm" style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li>Abre esta página no <b>Safari</b> e toca no botão de cima. Se estiveres na app instalada e não acontecer nada, usa <b>Copiar o endereço</b> e cola-o no Safari.</li>
+      <li>Toca em <b>Permitir</b>.</li>
+      <li>Abre <b>Definições</b>, toca em <b>"Perfil descarregado"</b> e depois em <b>Instalar</b>.</li>
+      <li>Aparece o ícone <b>Casa</b> no ecrã principal. Abre-o e entra com o teu utilizador e PIN.</li>
+      <li>Se estiver tudo bem, apaga o ícone antigo.</li></ol>
+    <div class="rdm" style="margin:0">A app nova começa vazia neste iPhone: entras outra vez com o utilizador e o PIN, e as chaves guardadas só no aparelho (LG ThinQ, pesquisa) voltam a ser pedidas. As listas, contas e o resto estão na conta e aparecem logo.</div>
+    <button type="button" class="btn ghost" data-ins="copy">Copiar o endereço</button>
+    <button type="button" class="btn ghost" data-ins="x">Fechar</button></div>`;
+  o.addEventListener("click",ev=>{const q=ev.target.closest("[data-ins]");if(ev.target!==o&&!q)return;
+    if(q&&q.dataset.ins==="copy"){(navigator.clipboard?navigator.clipboard.writeText(INST_URL):Promise.reject()).then(()=>toast("Endereço copiado: cola-o no Safari")).catch(()=>prompt("Copia e cola no Safari:",INST_URL));return}o.remove()});
+  document.body.appendChild(o)});
 document.getElementById("updBtn").addEventListener("click",async()=>{const n=await checkUpdate(true);
   if(n===false){if(confirm("Já tens a versão mais recente. Recarregar mesmo assim?"))doUpdate()}else doUpdate()});
 setTimeout(()=>checkUpdate(true),2500);
