@@ -137,6 +137,7 @@ button:disabled{opacity:.45;cursor:default}
 .ponto svg,.ponto canvas{display:block;width:100%;height:100%}
 .ponto.tres,.grande .ponto.tres{width:var(--tam,112px);height:var(--tam,112px);filter:none}
 .grande .ponto{width:60px;height:60px}
+.porta{min-width:34px;height:30px;padding:0 9px;border-radius:12px;background:var(--cor);color:var(--naCor);border:2px solid var(--fundo);box-sizing:border-box;font-size:15px;font-weight:800;line-height:26px;box-shadow:0 2px 6px #0005}
 .marca{width:44px;height:44px;cursor:pointer}.marca svg,#tipos svg{display:block;width:100%;height:100%}
 #aviso{pointer-events:none;position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--t) + 78px);width:max-content;max-width:calc(100% - 40px);padding:12px 18px;font-size:16px}
 .emviagem #aviso{top:calc(var(--manobra,0px) + 14px);max-width:calc(100% - 150px)}
@@ -153,8 +154,8 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 #tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 6px}#tipos button{padding:12px 4px 10px;border-radius:16px;background:var(--fundo2);font-weight:600;font-size:15px}#tipos svg{width:60px;height:60px;margin:0 auto 6px;pointer-events:none}
 #dtransito label{display:block;font-weight:600}
 #dtransito #tver{display:flex;align-items:center;justify-content:space-between;min-height:52px}
-#dconta label{display:block;font-weight:600;margin-top:12px}#cerro{min-height:21px;color:var(--erro)}
-#tchave,#dconta input{width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2);font-size:16px}
+#dconta label,#dcorrigir label{display:block;font-weight:600;margin-top:12px}#cerro{min-height:21px;color:var(--erro)}
+#tchave,#dconta input,#dcorrigir input{width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2);font-size:16px}
 #testado{min-height:21px}#testado.erro{color:var(--erro)}
 .lado{display:flex;gap:8px}.lado button{flex:1;min-height:48px;border-radius:12px;background:var(--fundo2);font-weight:600}
 .lado #tguardar,#cok,#iok{background:var(--cor);color:var(--naCor)}
@@ -265,6 +266,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <p class="legenda">Com trânsito, ou no ecrã do carro, abrir em:</p>
   <div id="apps"></div>
   <div id="accoes"><button data-g="casa">Guardar como Casa</button><button data-g="trabalho">Guardar como Trabalho</button></div>
+  <div class="mais"><button id="corrigir">Corrigir a morada ou o número</button></div>
   <div class="mais"><button id="verpassos" disabled aria-expanded="false">Ver passos</button></div>
   <ol id="passos" hidden></ol>
 </section>
@@ -335,6 +337,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <div class="op"><span>Casa<small id="dcasa"></small></span><button data-apaga="casa">Apagar</button></div>
     <div class="op"><span>Trabalho<small id="dtrabalho"></small></span><button data-apaga="trabalho">Apagar</button></div>
     <div class="op"><span>Polícia partilhada com a casa<small id="dfamilia"></small></span><button id="dligar">Ligar</button></div>
+    <div class="op"><span>Moradas que corrigiste<small id="dminhas"></small></span><button data-apaga="minhas">Apagar</button></div>
     <div class="op"><span>Avisos que marcaste<small id="dalertas"></small></span><button data-apaga="alertas">Apagar</button></div>
     <div class="op"><span>Pesquisas recentes<small id="drecentes"></small></span><button data-apaga="recentes">Apagar</button></div>
     </div>
@@ -347,6 +350,11 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 <dialog id="dreportar" class="cartao folha" aria-labelledby="rtit"><h1 id="rtit">O que há aqui?</h1>
   <div id="tipos"></div><p>A Polícia aparece a toda a casa, durante uma hora, com o teu nome. O resto fica só no teu mapa.</p>
   <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
+<dialog id="dcorrigir" class="cartao" aria-labelledby="titcorrigir"><h1 id="titcorrigir">Corrigir a morada</h1>
+  <form id="fcorrigir"><label for="novamorada">Rua, número e terra</label><input id="novamorada" autocomplete="off" required>
+  <div class="mais"><button type="button" id="maqui">Estou lá agora</button><button type="button" id="mmapa">Acertar no mapa</button></div>
+  <p id="mnota" role="status"></p>
+  <div class="lado"><button type="button" id="mfechar">Cancelar</button><button id="mok">Guardar</button></div></form></dialog>
 <dialog id="dconta" class="cartao" aria-labelledby="ctit"><h1 id="ctit">Ligar à casa</h1>
   <p>Usa o nome de utilizador e o PIN da app Casa Martins. Só é preciso uma vez em cada aparelho.</p>
   <form id="fconta"><label for="cnome">Nome de utilizador</label><input id="cnome" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>

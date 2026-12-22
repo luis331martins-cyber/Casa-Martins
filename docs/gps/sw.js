@@ -1,7 +1,7 @@
 /* Service worker do GPS: guarda só os ficheiros da app. Mapa, moradas e percursos vão sempre à rede.
    Ao mudar ficheiros, sobe a versão. O nome começa por "gps-" para não se misturar com a app da casa. */
-const VERSION="gps-v12";
-const SHELL=["./","gps.js","rota.js","bonecos.js","limites.js","icones.js","bonecos3d.js","estilo.js","alertas.js","partilha.js","../firebase-config.js","lib/three.module.min.js","lib/maplibre-gl.js","lib/maplibre-gl.css","manifest.json","icons/simbolo7.svg","icons/simbolo7-180.png","icons/simbolo7-192.png"];
+const VERSION="gps-v13";
+const SHELL=["./","gps.js","rota.js","bonecos.js","limites.js","icones.js","bonecos3d.js","estilo.js","alertas.js","partilha.js","portas.js","../firebase-config.js","lib/three.module.min.js","lib/maplibre-gl.js","lib/maplibre-gl.css","manifest.json","icons/simbolo7.svg","icons/simbolo7-180.png","icons/simbolo7-192.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
   for(const k of await caches.keys())if(k.startsWith("gps-")&&k!==VERSION)await caches.delete(k);
