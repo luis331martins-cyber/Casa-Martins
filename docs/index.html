@@ -1384,6 +1384,9 @@ header.hdr .wxtx{display:flex;flex-direction:column;min-width:0}header.hdr .wxtx
 .cfdays{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}.cfdays small{width:100%;color:var(--muted);font-size:13px;font-weight:600}
 .cfdays .qchip{background:var(--accent);color:#fff}.cfdays .qchip.ghost{background:var(--fill);color:var(--accent)}
 .cfdate{font:inherit;font-size:16px;padding:6px 10px;border-radius:10px;border:0;background:var(--fill);color:var(--fg)}
+
+/* 22/12: no iPhone, a letra da app desenhava as bolinhas das palavras-passe como riscos */
+input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-serif!important;letter-spacing:normal}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -4692,6 +4695,7 @@ const userOf=email=>String(email||"").endsWith("@"+USERDOMAIN)?String(email).spl
 document.getElementById("authForm").addEventListener("submit",async e=>{e.preventDefault();
   const u=userKey(document.getElementById("authUser").value), pass=document.getElementById("authPass").value, name=document.getElementById("authName").value.trim();
   if(authMode==="up"&&!name){authMsg("Escreve o teu nome.");return}
+  if(u.includes("@")){authMsg("Na Casa entra-se com o nome de utilizador da Casa (ex.: luis), não com o email do Rumo ou da OnAir. Vê-o na app antiga: ⚙️ Definições, em baixo, onde diz \"Utilizador: …\".");return}
   if(!/^[a-z0-9][a-z0-9._-]{1,19}$/.test(u)){authMsg("O nome de utilizador tem de ter 2 a 20 carateres: letras, números, ponto ou hífen.");return}
   if(!/^\d{6}$/.test(pass)){authMsg("O PIN tem de ter 6 números.");return}
   if(authMode==="up"&&document.getElementById("authPass2").value!==pass){authMsg("Os dois PIN não são iguais.");return}
@@ -8967,7 +8971,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v616";
+const APPV="casa-v617";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
