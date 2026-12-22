@@ -1387,6 +1387,15 @@ header.hdr .wxtx{display:flex;flex-direction:column;min-width:0}header.hdr .wxtx
 
 /* 22/12: no iPhone, a letra da app desenhava as bolinhas das palavras-passe como riscos */
 input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-serif!important;letter-spacing:normal}
+
+/* 22/12: ecrã de entrar com o símbolo da Casa, PIN grande e "Esqueceste-te do PIN?" recolhido */
+.lghead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;margin-top:12px}
+.lghead img{width:88px;height:88px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.25);margin-bottom:6px}
+.lghead .sub{margin:0}
+.pinbox{font-size:26px!important;letter-spacing:10px!important;text-align:center}
+.pinbox::placeholder{letter-spacing:10px}
+.lgforgot summary{cursor:pointer;color:var(--accent,#007aff);font-weight:600;font-size:15px;list-style:none;text-align:center}
+.lgforgot summary::-webkit-details-marker{display:none}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -1397,9 +1406,10 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 
 <div class="wrap">
   <section id="tab-login" class="group" style="gap:18px" hidden>
-    <header>
+    <header class="lghead">
+      <img src="icons/casam-180.png?v=3" alt="" width="88" height="88">
       <h1>A nossa casa</h1>
-      <p class="sub" id="loginSub">Entra com o teu nome de utilizador e PIN. Se mudares de telemóvel ou apagares a app, basta voltares a entrar.</p>
+      <p class="sub" id="loginSub">Entra com o teu utilizador e PIN da Casa.</p>
     </header>
     <div class="seg" role="group" aria-label="Entrar ou criar conta" style="display:grid;grid-template-columns:1fr 1fr">
       <button type="button" data-authmode="in" aria-pressed="true">Entrar</button><button type="button" data-authmode="up" aria-pressed="false">Criar conta</button>
@@ -1407,15 +1417,15 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
     <form class="join" id="authForm">
       <label class="f" id="authNameBox" hidden>O teu nome<input id="authName" autocomplete="given-name" autocapitalize="words" maxlength="30" placeholder="ex.: Bianca"></label>
       <label class="f">Nome de utilizador<input id="authUser" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required maxlength="20" placeholder="ex.: luis"></label>
-      <label class="f">PIN (6 números)<input id="authPass" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required placeholder="••••••"></label>
-      <label class="f" id="authPass2Box" hidden>Repete o PIN<input id="authPass2" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
+      <label class="f">PIN (6 números)<input id="authPass" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required placeholder="••••••"></label>
+      <label class="f" id="authPass2Box" hidden>Repete o PIN<input id="authPass2" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
       <label class="f" id="authCodeBox" hidden>Código da casa<input id="authCode" placeholder="ex.: CASA-7K4Q-9XPA" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off"></label>
       <p class="note" id="authCodeNote" style="margin:-4px 0 0" hidden>Escreve o código que recebeste. Se ainda não há casa, deixa vazio e cria-a no passo seguinte.</p>
       <button class="btn" type="submit" id="authBtn">Entrar</button>
     </form>
     <p class="msg" id="authMsg" role="alert" hidden></p>
-    <p class="note" id="forgotNote" style="margin:0">Esqueceste-te do PIN? No GitHub do Luís: <b>Actions → Repor PIN → Run workflow</b>, escreve o nome de utilizador e toca em Run. Chega uma notificação com um PIN temporário aos telemóveis da casa; depois muda-o na ⚙️. Os dados da casa não se perdem.</p>
-    <button class="back" type="button" id="useLocalNoAcc" style="align-self:flex-start;color:var(--muted)">Usar só neste aparelho, sem conta</button>
+    <details class="lgforgot" id="forgotNote"><summary>Esqueceste-te do PIN?</summary><p class="note" style="margin:8px 0 0">Esqueceste-te do PIN? No GitHub do Luís: <b>Actions → Repor PIN → Run workflow</b>, escreve o nome de utilizador e toca em Run. Chega uma notificação com um PIN temporário aos telemóveis da casa; depois muda-o na ⚙️. Os dados da casa não se perdem.</p></details>
+    <button class="back" type="button" id="useLocalNoAcc" style="align-self:center;color:var(--muted);font-size:15px;font-weight:500">Usar só neste aparelho, sem conta</button>
   </section>
 
   <section id="tab-setup" class="group" style="gap:20px" hidden>
@@ -1642,7 +1652,7 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
     </div>
     <div class="item" id="instItem">
       <div style="min-width:0"><div class="name">Instalar no iPhone</div><div class="meta">Como o Rumo e a OnAir, com um perfil</div></div>
-      <button class="btn" type="button" id="instBtn">Instalar</button>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button class="btn" type="button" id="instBtn">Instalar</button><button class="back" type="button" id="instDone" style="font-size:13px;color:var(--muted);padding:0">Já instalei</button></div>
     </div>
     <div class="item" id="xferItem">
       <div style="min-width:0"><div class="name">Passar o aspeto para outra app</div><div class="meta">Fundo, cores, letras, ícones, ordem do Início e as chaves deste iPhone (LG ThinQ, pesquisa)</div></div>
@@ -4691,6 +4701,8 @@ async function startAuth(){
   await afterLogin(a);
 }
 document.addEventListener("click",e=>{const t=e.target.closest("[data-authmode]");if(t)setAuthMode(t.dataset.authmode)});
+/* o último utilizador que entrou neste aparelho fica escrito (o iPhone tende a sugerir o login do Rumo, que é do mesmo site) */
+{const lu=ls.get("casa-ultuser");if(lu){const i=document.getElementById("authUser");if(i&&!i.value)i.value=lu}}
 /* Nome de utilizador + PIN: por trás é uma conta de e-mail do Firebase com um endereço interno (não recebe e-mails) */
 const USERDOMAIN="casa-martins.invalid";
 const userKey=u=>String(u||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g,".");
@@ -4709,7 +4721,7 @@ document.getElementById("authForm").addEventListener("submit",async e=>{e.preven
   if(!navigator.onLine){authMsg("Sem ligação à internet. Tenta outra vez quando tiveres rede.");return}
   const btn=document.getElementById("authBtn");btn.disabled=true;authMsg("");
   try{const f=await loadFb();const a=authMode==="up"?await f.signUp(email,pass,name):await f.signIn(email,pass);
-    if(authMode==="up")setMyName(name);
+    if(authMode==="up")setMyName(name);ls.set("casa-ultuser",u);
     document.getElementById("authPass").value="";document.getElementById("authPass2").value="";document.getElementById("authCode").value="";
     /* Conta nova com código: entra logo na casa, sem passar pelo ecrã do código */
     if(code){acct=a;try{await f.join(code)}
@@ -8975,7 +8987,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v618";
+const APPV="casa-v619";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
@@ -9006,6 +9018,10 @@ async function doUpdate(){toast("A atualizar…");
 document.getElementById("updBar").addEventListener("click",doUpdate);
 /* Pedido (22/12): instalar como o Rumo e a OnAir — perfil do iPhone (Casa.mobileconfig) que põe o ícone no ecrã principal */
 const INST_URL="https://luis331martins-cyber.github.io/Casa-Martins/Casa.mobileconfig";
+/* na app aberta pelo perfil (?perfil=1, ou depois de Colar o aspeto) já não é preciso Instalar nem Passar o aspeto */
+if(/[?&]perfil=1/.test(location.search)){ls.set("casa-perfil","1");history.replaceState(null,"",location.pathname+location.hash)}
+document.getElementById("instDone").addEventListener("click",()=>{ls.set("casa-perfil","1");instHide();toast("Escondido. Volta a aparecer se apagares a app")});
+const instHide=()=>{const h=ls.get("casa-perfil")==="1";["instItem","xferItem"].forEach(id=>{const e=document.getElementById(id);if(e)e.hidden=h})};instHide();
 document.getElementById("instBtn").addEventListener("click",()=>{const o=document.createElement("div");o.className="rdovl";
   o.innerHTML=`<div class="rdsheet" role="dialog"><div class="rdh">📲 Instalar a Casa</div>
     <a class="btn" href="Casa.mobileconfig" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Descarregar o perfil do iPhone</a>
@@ -9023,7 +9039,7 @@ document.getElementById("instBtn").addEventListener("click",()=>{const o=documen
   document.body.appendChild(o)});
 /* Pedido (22/12): ao instalar pelo perfil, a app nova começa sem o aspeto e as chaves deste aparelho (cada ícone do iPhone tem o seu espaço).
    "Copiar" põe tudo o que é casa-* deste aparelho num texto; "Colar" na outra app repõe e recarrega. Não leva o login, o código da casa nem o Face ID. */
-const XFER_SKIP=/^casa-(codigo|local|pendente|hist-items|copia|bio|push|v2[0-9a-z]*-novidades)$/;
+const XFER_SKIP=/^casa-(codigo|local|pendente|hist-items|copia|bio|push|perfil|v2[0-9a-z]*-novidades)$/;
 document.getElementById("xferCopy").addEventListener("click",async()=>{const o={};
   try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("casa-")&&!XFER_SKIP.test(k))o[k]=localStorage.getItem(k)}}catch(e){}
   const n=Object.keys(o).length;if(!n){toast("Não há nada para copiar neste aparelho");return}
@@ -9037,7 +9053,7 @@ document.getElementById("xferPaste").addEventListener("click",async()=>{let t=""
   const K=Object.keys(o).filter(k=>k.startsWith("casa-")&&!XFER_SKIP.test(k)&&typeof o[k]==="string");
   if(!K.length||!confirm(`Repor ${K.length} definições da outra app (fundo, cores, letras, chaves…)? A app recarrega.`))return;
   let ok=0;for(const k of K){try{localStorage.setItem(k,o[k]);ok++}catch(e){}}
-  toast(`${ok} definições repostas`);setTimeout(()=>location.reload(),700)});
+  ls.set("casa-perfil","1");toast(`${ok} definições repostas`);setTimeout(()=>location.reload(),700)});
 document.getElementById("updBtn").addEventListener("click",async()=>{const n=await checkUpdate(true);
   if(n===false){if(confirm("Já tens a versão mais recente. Recarregar mesmo assim?"))doUpdate()}else doUpdate()});
 setTimeout(()=>checkUpdate(true),2500);
