@@ -3,9 +3,10 @@
   docs/gps/locais/{x}/{y}.json   quadrados de zoom 12: {t:[terras], l:[[nome, tipo, x, y, certeza, terra]]}, x e y de 0 a 4095
   docs/gps/nomes/{abc}.json      o que começa por essas letras: {t:[terras], l:["nome|tipo|terra|lon|lat|certeza"]}; tipo "" é uma rua, "y" uma localidade
   docs/gps/nomes/lista.json      as letras que existem; as que foram partidas (muito comuns) trazem ali só o mais importante
-Dados: Overture Maps, places (Meta, Foursquare, Microsoft e outros; CDLA Permissive 2.0 e Apache 2.0); ruas do INE (CC BY 4.0).
+Dados: Overture Maps, places (Meta, Foursquare, Microsoft e outros; CDLA Permissive 2.0 e Apache 2.0); ruas do INE (CC BY 4.0);
+parques, zonas industriais, fábricas e edifícios com nome do OpenStreetMap (ODbL), pelos temas base e buildings do Overture.
 juntar.json: empresas que faltam nessas listas, com a morada pública (sítio aproximado).
-Uso: locais.py lugares.parquet moradas.parquet docs/gps
+Uso: locais.py lugares.parquet moradas.parquet docs/gps [osm.parquet ...]   (osm: n, c, x, y: nome, classe, sítio)
   lugares.parquet: n,c,q,m,l,cp,x,y,s (nome, tipo, certeza, morada, terra, código postal, sítio, estado); moradas.parquet: a cópia que portas.py faz"""
 import collections,importlib.util,json,math,os,re,shutil,sys,unicodedata
 import pyarrow.parquet as pq
@@ -35,6 +36,13 @@ for k,v in dict(
  q='gym sport_or_fitness_facility sport_league fitness_studio sports_and_recreation sport_or_recreation_club swimming_pool sport_field sport_team sport_court golf_course skate_park',
  a='train_station airport public_transit_facility_or_service air_transport_facility_or_service ferry_service taxi_or_ride_share_service').items():
     for x in v.split():TIPO[x]=k
+# classes do OpenStreetMap: letra do tipo; as que não estão aqui ficam de fora
+OSM={}
+for k,v in dict(z='industrial commercial works construction warehouse office manufacture farmyard vineyard quarry residential fence institutional brownfield plant_nursery service landfill port',
+ l='retail kiosk',s='supermarket',e='school kindergarten university college',t='park garden stadium nature_reserve plaza pedestrian viewpoint zoo theme_park library monastery castle museum civic pavilion marina village_green recreation_ground',
+ v='cemetery grave_yard public government fire_station military post_office',m='hospital clinic',h='camp_site hotel resort',i='chapel church religious cathedral mosque temple',q='pitch golf_course sports_centre sports_hall track',
+ p='parking',a='railway_station railway_halt train_station bus_station ferry_terminal airport international_airport regional_airport municipal_airport airstrip',g='fuel').items():
+    for x in v.split():OSM[x]=k
 VAZIAS=set('de da do das dos e a o as os em no na the of and lda ld sa unipessoal limitada sociedade portugal r'.split())
 GERAIS=set('restaurante cafe bar hotel pastelaria farmacia loja escola clinica centro casa associacao grupo rua avenida travessa praceta estrada largo urbanizacao bairro caminho sitio praca beco quinta calcada monte alameda casal vereda canada azinhaga impasse vila'.split())
 def palavras(n):
@@ -54,12 +62,30 @@ def main():
         mete(n,t,terra,r['x'],r['y'],c)
         px=(r['x']+180)/360*q;py=(1-math.asinh(math.tan(math.radians(r['y'])))/math.pi)/2*q
         if c>=4:C[int(px),int(py)].append([n,t,int(px%1*4096),int(py%1*4096),c,terra])
-    nl=len(E)
     t=pq.read_table(MOR,columns=['r','cp','l','x','y']).to_pydict();R={}
     fim=collections.defaultdict(set)
     for l in set(t['l']):
         if m:=re.fullmatch(r'(.+) ([A-Z]{3})',l or ''):fim[m[2]].add(m[1])
     cod={k for k,v in fim.items() if len(v)>=3}-{'BOA','MAR','RIO','SUL','REI','SOL','LUZ','BOM','CÃO','RÉS','VAL','SOR'}
+    limpa=lambda l:bonito(re.sub(r' (\w{3})$',lambda m:'' if m[1] in cod else m[0],l or ''))
+    # do OpenStreetMap só entra o que tem moradas portuguesas perto; a terra é a dessas moradas
+    M={}
+    for l,x,y in zip(t['l'],t['x'],t['y']):
+        if l:M.setdefault((round(x*100),round(y*100)),l)
+    perto=sorted(((a,b) for a in range(-4,5) for b in range(-4,5)),key=lambda k:k[0]**2+k[1]**2)
+    for f in sys.argv[4:]:
+        for r in pq.read_table(f).to_pylist():
+            n=re.sub(r'\s+',' ',(r['n'] or '').replace('|',' ')).strip()[:60];c=r['c']
+            if len(re.sub(r'[\W\d_]','',n))<4 or c and c not in OSM:continue
+            X,Y=round(r['x']*100),round(r['y']*100);l=next((M[X+a,Y+b] for a,b in perto if (X+a,Y+b) in M),None)
+            if not l:continue
+            s=simples(n);k=(s,round(r['x'],3),round(r['y'],3))
+            if any((s,round(k[1]+a/1000,3),round(k[2]+b/1000,3)) in vistos for a in(-2,-1,0,1,2) for b in(-2,-1,0,1,2)):continue
+            vistos.add(k);tp=OSM.get(c,'z');terra=limpa(l)
+            mete(n,tp,terra,r['x'],r['y'],6)
+            px=(r['x']+180)/360*q;py=(1-math.asinh(math.tan(math.radians(r['y'])))/math.pi)/2*q
+            C[int(px),int(py)].append([n,tp,int(px%1*4096),int(py%1*4096),5,terra])
+    nl=len(E)
     for r,cp,l,x,y in zip(*(t[k] for k in('r','cp','l','x','y'))):
         if r:
             a=R.setdefault((r,l),[0,0,0,(cp or '')[:4]]);a[0]+=x;a[1]+=y;a[2]+=1

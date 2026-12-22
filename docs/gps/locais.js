@@ -46,7 +46,7 @@ export async function locaisPerto(p,raio){
 /* ---------- pesquisa pelo nome ---------- */
 const VAZIAS=new Set("de da do das dos e a o as os em no na the of and lda ld sa unipessoal limitada sociedade portugal r rua".split(" "));
 const GERAIS=new Set("restaurante cafe bar hotel pastelaria farmacia loja escola clinica centro casa associacao grupo avenida travessa praceta estrada largo urbanizacao bairro caminho sitio praca beco quinta calcada monte alameda casal vereda canada azinhaga impasse vila".split(" "));
-const CURTAS={av:"avenida",tv:"travessa",trav:"travessa",lg:"largo",pct:"praceta",prct:"praceta",pc:"praca",pca:"praca",estr:"estrada",est:"estrada",urb:"urbanizacao",sta:"santa",sto:"santo",qta:"quinta",cc:"calcada",al:"alameda",doutor:"dr",doutora:"dra",engenheiro:"eng",professor:"prof",general:"gen",dom:"d"};
+const CURTAS={restorante:"restaurante",restaurant:"restaurante",rest:"restaurante",farmaca:"farmacia",farm:"farmacia",hosp:"hospital",av:"avenida",tv:"travessa",trav:"travessa",lg:"largo",pct:"praceta",prct:"praceta",pc:"praca",pca:"praca",estr:"estrada",est:"estrada",urb:"urbanizacao",sta:"santa",sto:"santo",qta:"quinta",cc:"calcada",al:"alameda",doutor:"dr",doutora:"dra",engenheiro:"eng",professor:"prof",general:"gen",dom:"d"};
 const simples=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const partes=t=>simples(t).replace(/\b(\w)\.(?=\w\b)/g,"$1").split(/[^a-z0-9]+/).filter(Boolean);
 /* os resultados de fora só servem se tiverem o que se escreveu */
@@ -68,14 +68,17 @@ export function parecida(a,b){
   if(a.length===b.length)return a.slice(i+1)===b.slice(i+1)||a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2);
   return a.length>b.length?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1);
 }
+/* o mesmo dito de outra maneira ou em inglês: conta como igual */
+const IGUAL={parque:"park",logistica:"logistic",logistico:"logistic",logisticos:"logistic",logistics:"logistic",industriais:"industrial",aeroport:"aeroporto",airport:"aeroporto",supermercados:"supermercado",farmacias:"farmacia",restaurantes:"restaurante",transporte:"transportes"};
+const comum=l=>l.map(x=>IGUAL[x]||x);
 /* quanto condiz com o que se escreveu; negativo: não serve. zonas: terras escritas na pesquisa; solto: aceita uma letra errada */
 function nota(d,w,perto,rua,zonas,solto){
-  const n=partes(d.nome), l=partes(d.morada||""), g=d.tipo?simples(LOCAIS[d.tipo][0]):"", z=d.tipo==="y"?null:zonas.find(z=>dist(z.p,d.p)<6000);let s=0, iguais=0, naTerra=0;
+  w=comum(w);const n=comum(partes(d.nome)), l=comum(partes(d.morada||"")), g=d.tipo?simples(LOCAIS[d.tipo][0]):"", z=d.tipo==="y"?null:zonas.find(z=>dist(z.p,d.p)<9000);let s=0, iguais=0, naTerra=0;
   for(const t of w){
     if(n.includes(t)){s+=GERAIS.has(t)?22:28;iguais++}
     else if(n.some(x=>x.startsWith(t))){s+=15;iguais++}
     else if(l.some(x=>x.startsWith(t))){s+=16;naTerra++}
-    else if(z?.w.includes(t)){s+=9;naTerra++}
+    else if(comum(z?.w||[]).includes(t)){s+=9;naTerra++}
     else if(GERAIS.has(t)&&d.tipo){const sim=g.startsWith(t.slice(0,5));if(sim)iguais++;s+=sim?18:-16}
     else if(solto&&n.some(x=>parecida(t,x))){s+=9;iguais++}
     else if(solto&&l.some(x=>parecida(t,x))){s+=7;naTerra++}
@@ -94,14 +97,21 @@ export async function procurar(q,perto,quantos=12){
   const fortes=w.filter(t=>!GERAIS.has(t)&&!/^\d+$/.test(t)).sort((a,b)=>b.length-a.length), chaves=(fortes.length?fortes:w).slice(0,3);
   const nomes=(await Promise.all(chaves.map(t=>comLetras(t)))).flat();
   /* "ctt valongo": procura também em Valongo, e não só à volta de quem conduz */
-  const zonas=w.length<2?[]:nomes.filter(d=>d.tipo==="y").map(d=>({p:d.p,c:d.certeza,w:partes(d.nome).filter(x=>!VAZIAS.has(x))})).filter(z=>z.w.length<w.length&&z.w.every(x=>w.includes(x))).sort((a,b)=>b.w.length-a.w.length||b.c-a.c).filter((z,i,l)=>!i||z.w.join()!==l[0].w.join()||dist(z.p,l[0].p)>15000).slice(0,2);
-  const l=[...nomes,...(await Promise.all([[perto,9000],...zonas.map(z=>[z.p,7000])].map(([p,r])=>locaisPerto(p,r).catch(()=>[])))).flat()];
-  let r=[];
+  const zonas=w.length<2?[]:nomes.filter(d=>d.tipo==="y").map(d=>({p:d.p,nome:d.nome,c:d.certeza,w:partes(d.nome).filter(x=>!VAZIAS.has(x))})).filter(z=>z.w.length<w.length&&z.w.every(x=>w.includes(x))).sort((a,b)=>b.w.length-a.w.length||b.c-a.c).filter((z,i,l)=>!i||z.w.join()!==l[0].w.join()||dist(z.p,l[0].p)>15000).slice(0,2);
+  const l=[...nomes,...(await Promise.all([[perto,9000],...zonas.map(z=>[z.p,9000])].map(([p,r])=>locaisPerto(p,r).catch(()=>[])))).flat()];
+  /* por esta ordem: tudo certo; certo mas noutra terra; com uma letra trocada; com letra trocada e noutra terra */
+  let r=[];const o=[], z=zonas[0], resto=w.length<2?[]:z?w.filter(t=>!z.w.includes(t)):w.filter(t=>nomes.some(d=>partes(d.nome).some(x=>x.startsWith(t))));
+  const certo=t=>GERAIS.has(t)||t.length<5?t:[...GERAIS].find(g=>parecida(t,g))||t;
   for(const solto of [false,true]){
-    r=[];for(const d of l){const s=nota(d,w,perto,rua,zonas,solto);if(s>0)r.push({d,s})}
+    const v=solto?w.map(certo):w;
+    for(const d of l){const s=nota(d,v,perto,rua,zonas,solto);if(s>0)r.push({d,s})}
     if(r.length)break;
+    if(resto.some(t=>!GERAIS.has(t))&&(z||resto.length<w.length)){
+      for(const d of l){const s=d.tipo==="y"?-1:nota(d,resto,z?.p||perto,rua,[],solto);if(s>0)r.push({d,s})}
+      if(r.length){o.aviso=z?`Nada em “${z.nome}”. Os mais próximos de lá:`:"Não encontrei tudo o que escreveste. O mais parecido:";break}
+    }
   }
-  r.sort((a,b)=>b.s-a.s);const o=[];
+  r.sort((a,b)=>b.s-a.s);
   for(const {d,s} of r){
     const k=simples(d.nome);
     const i=o.findIndex(x=>simples(x.nome)===k&&!!x.tipo===!!d.tipo&&dist(x.p,d.p)<(d.tipo?150:1500));

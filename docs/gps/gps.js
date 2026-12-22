@@ -256,7 +256,7 @@ function predios(){
     "fill-extrusion-height":["+",alto,.9],"fill-extrusion-base":alto,"fill-extrusion-vertical-gradient":false}},"rota-borda");
 }
 if(mapa){
-  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"OSRM/FOSSGIS · Photon · Nominatim · TomTom · Portas: INE (CC BY 4.0) · Radares: ANSR · Locais: Overture Maps, Foursquare"}),"bottom-left");
+  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"OSRM/FOSSGIS · Photon · Nominatim · TomTom · Portas: INE (CC BY 4.0) · Radares: ANSR · Locais: Overture Maps, Foursquare, OpenStreetMap"}),"bottom-left");
   estilo();
   mapa.on("style.load",()=>{
     const cs=mapa.getStyle().layers;
@@ -489,7 +489,7 @@ async function pesquisar(q,onde=ondeProcurar()){
   const pintar=()=>{
     if(!vivo())return;
     const l=unir(f.meus,f.portas,f.terras,f.nossos,f.tt,f.osm).slice(0,14);
-    if(l.length)mostrar("",l);
+    if(l.length)mostrar(f.nossos.aviso&&!f.meus.length&&!f.portas.length&&!f.tt.length&&!f.osm.length?f.nossos.aviso:"",l);
     else if(!falta)mostrar("",[],!navigator.onLine||!rede?navigator.onLine?"A pesquisa não respondeu. Tenta daqui a pouco.":"Sem rede para pesquisar.":"Nada encontrado. Se souberes a morada, procura-a e guarda-a em “☆ Favorito” com o nome que quiseres: depois aparece aqui.");
     if(!l.length&&!falta&&rede&&onde.length){const b=el("button","Procurar em todos os países","todos");b.onclick=()=>pesquisar(q,[]);$("lista").append(b)}
     else if($("lista").hidden)mostrar("",[],"À procura…");
@@ -1105,7 +1105,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v24", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v25", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
