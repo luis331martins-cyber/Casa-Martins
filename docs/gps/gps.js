@@ -41,7 +41,7 @@ function abreApp(n,u){
 
 /* ---------- mapa ---------- */
 /* Definições: ficam só neste aparelho. As que faltam usam estas. */
-const DEF={tema:"auto",cor:"azul",vista:"3d",predios:true,grande:false,avisos:true,vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
+const DEF={tema:"auto",cor:"azul",vista:"3d",predios:true,portas:true,grande:false,avisos:true,vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
 /* a bolinha era a escolha de origem antes de haver bonecos em 3D */
 if(!ler("tres",false)){guardar("tres",true);if(def.boneco==="bolinha"){def.boneco="carro";guardar("definicoes",def)}}
@@ -69,7 +69,7 @@ try{
     locale:{"AttributionControl.ToggleAttribution":"Mostrar créditos do mapa"}});
 }catch(e){aviso("Este aparelho não consegue mostrar o mapa. A pesquisa e os botões das outras apps funcionam.",0)}
 
-function estilo(){const n=noite();mapa?.setStyle(MAPA,{diff:false,transformStyle:(a,b)=>vestirMapa(a,b,n)})}
+function estilo(){const n=noite();mapa?.setStyle(MAPA,{diff:false,transformStyle:(a,b)=>vestirMapa(a,b,n,def.portas)})}
 const rever=()=>{if(noite()!==vestida){vestir();estilo()}};
 setInterval(rever,6e4);
 const troco=(c,nivel)=>({type:"Feature",properties:{nivel},geometry:{type:"LineString",coordinates:c}});
@@ -614,6 +614,7 @@ $("definicoes").onchange=e=>{
   def[k]=c.type==="checkbox"?c.checked:c.value;guardar("definicoes",def);vestir();
   velocidade();
   if(k==="predios")predios();
+  if(k==="portas")estilo();
   if(["portagens","autoestradas","barcos"].includes(k))mudouRota=true;
 };
 $("definicoes").onclick=e=>{
