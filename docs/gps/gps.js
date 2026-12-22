@@ -45,7 +45,7 @@ function abreApp(n,u){
 
 /* ---------- mapa ---------- */
 /* Definições: ficam só neste aparelho. As que faltam usam estas. */
-const DEF={tema:"auto",cor:"azul",vista:"3d",mapa:"desenho",paises:["PT"],fotos:true,predios:true,portas:true,grande:false,avisos:true,vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
+const DEF={tema:"auto",cor:"azul",vista:"3d",mapa:"desenho",paises:["PT"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"",ritmo:"1",vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
 /* a bolinha era a escolha de origem antes de haver bonecos em 3D */
 if(!ler("tres",false)){guardar("tres",true);if(def.boneco==="bolinha"){def.boneco="carro";guardar("definicoes",def)}}
@@ -920,10 +920,26 @@ $("verpassos").onclick=()=>abrirPassos($("passos").hidden);
 /* ---------- voz ---------- */
 let voz=ler("voz",true);
 $("voz").setAttribute("aria-pressed",voz);
+/* as vozes em português que o aparelho tem: primeiro as de Portugal */
+function vozes(){
+  const vistas=new Set(), l=[];
+  for(const v of window.speechSynthesis?.getVoices()||[]){const id=v.voiceURI||v.name;if(/^pt/i.test(v.lang)&&!vistas.has(id)){vistas.add(id);l.push({v,id,pt:/^pt[-_]PT/i.test(v.lang)})}}
+  l.sort((a,b)=>b.pt-a.pt);let n=0;
+  for(const x of l){n++;const nome=x.v.name.replace(/\s*\(.*$/,"").trim();x.nome=(!nome||/^(pt[-_]|portugu)/i.test(nome)?`Voz ${n}`:nome)+(/enhanced|premium|melhorad/i.test(x.v.name+x.id)?", melhorada":"")+(x.pt?"":" (Brasil)")}
+  return l;
+}
+function encherVozes(){
+  const l=vozes(), s=$("dqualvoz"), o=(t,v)=>{const e=el("option",t);e.value=v;return e};
+  s.replaceChildren(o(l.length?`Automática: ${l[0].nome}`:"A do aparelho",""),...l.map(x=>o(x.nome,x.id)));
+  s.value=l.some(x=>x.id===def.qualvoz)?def.qualvoz:"";s.disabled=l.length<2;
+  $("dvozes").textContent=l.length>1?"":SO==="apk"&&!l.length?"Para escolher, instala o setup novo no rádio":"Este aparelho só tem uma em português";
+}
+/* o Chrome só sabe as vozes um pouco depois de abrir */
+window.speechSynthesis?.addEventListener?.("voiceschanged",()=>{if($("definicoes").open)encherVozes()});
 function dizer(t){
   if(!voz||!window.speechSynthesis)return;
-  const f=new SpeechSynthesisUtterance(falado(t)), v=speechSynthesis.getVoices();
-  f.lang="pt-PT";f.voice=v.find(x=>/^pt[-_]PT/i.test(x.lang))||v.find(x=>/^pt/i.test(x.lang))||null;
+  const f=new SpeechSynthesisUtterance(falado(t)), v=vozes(), q=v.find(x=>x.id===def.qualvoz)||v[0];
+  f.voice=q?.v||null;f.lang=q?.v.lang.replace("_","-")||"pt-PT";f.rate=+def.ritmo||1;
   speechSynthesis.cancel();speechSynthesis.speak(f);
 }
 function porVoz(v){voz=v;guardar("voz",v);$("voz").setAttribute("aria-pressed",v);if(v)dizer("Voz ligada");else window.speechSynthesis?.cancel()}
@@ -1020,7 +1036,8 @@ async function contarPortas(){
 function encherDef(){
   contarPortas();contarRadares();
   for(const c of campos)c.type==="checkbox"?c.checked=def[c.dataset.d]:c.value=def[c.dataset.d];
-  $("dvoz").checked=voz;
+  $("dvoz").checked=voz;encherVozes();
+  fetch("lista.json").then(r=>r.json()).then(d=>{$("dlista").textContent=`Locais e moradas de ${d.dia.split("-").reverse().join("/")}`}).catch(()=>{});
   for(const b of $("temas").children)b.setAttribute("aria-pressed",b.dataset.t===def.tema);
   for(const k of ["portagens","autoestradas","barcos"])document.querySelector(`[data-d=${k}]`).disabled=!chave;
   $("devitar").hidden=!!chave;$("dtt").textContent=chave?"Ligado":"Desligado";
@@ -1058,6 +1075,7 @@ $("definicoes").onchange=e=>{
   def[k]=c.type==="checkbox"?c.checked:c.value;guardar("definicoes",def);vestir();
   velocidade();
   if(k==="predios"){estilo()}
+  if((k==="qualvoz"||k==="ritmo")&&voz)dizer("Daqui a 200 metros, vira à direita");
   if(k==="vista")virarMapa();
   if(k==="portas")estilo();
   if(k==="radares"){radaresNoMapa();if(eu&&def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}})}
@@ -1136,7 +1154,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v28", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v29", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

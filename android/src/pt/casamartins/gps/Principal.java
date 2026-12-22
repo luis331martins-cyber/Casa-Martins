@@ -29,7 +29,7 @@ public class Principal extends Activity {
   /* O WebView não tem voz: liga a da página à do Android. E esconde o botão "Instalar". */
   static final String PONTE = "(function(){if(!window.speechSynthesis){"
       + "window.SpeechSynthesisUtterance=function(t){this.text=t};"
-      + "window.speechSynthesis={getVoices:function(){return[]},cancel:function(){AndroidVoz.calar()},speak:function(u){AndroidVoz.dizer(String(u.text))}}}"
+      + "window.speechSynthesis={getVoices:function(){return JSON.parse(AndroidVoz.vozes())},cancel:function(){AndroidVoz.calar()},speak:function(u){AndroidVoz.falar(String(u.text),u.voice?u.voice.name:'',u.rate||1)}}}"
       + "if(document.head&&!document.getElementById('apk')){var s=document.createElement('style');s.id='apk';s.textContent='#instalar{display:none!important}';document.head.appendChild(s)}})()";
 
   WebView pagina;
@@ -130,6 +130,26 @@ public class Principal extends Activity {
     if (t != null) voz.speak(t, TextToSpeech.QUEUE_FLUSH, null, "gps");
   }
   class Voz {
+    /* as vozes em português que funcionam sem internet: [{name, lang}] */
+    @JavascriptInterface public String vozes() {
+      org.json.JSONArray l = new org.json.JSONArray();
+      if (vozPronta) try {
+        java.util.TreeMap<String, String> m = new java.util.TreeMap<String, String>();
+        for (android.speech.tts.Voice v : voz.getVoices())
+          if (("pt".equals(v.getLocale().getLanguage()) || "por".equals(v.getLocale().getLanguage())) && !v.isNetworkConnectionRequired() && !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))
+            m.put(v.getName(), v.getLocale().getCountry().startsWith("BR") ? "pt-BR" : "pt-PT");
+        for (java.util.Map.Entry<String, String> e : m.entrySet()) l.put(new org.json.JSONObject().put("name", e.getKey()).put("lang", e.getValue()));
+      } catch (Exception e) { return "[]"; } // há motores de voz que não sabem dizer as vozes que têm
+      return l.toString();
+    }
+    @JavascriptInterface public void falar(String t, String nome, float ritmo) {
+      if (vozPronta) try {
+        voz.setSpeechRate(Math.max(.5f, Math.min(2f, ritmo)));
+        if (nome.length() > 0 && (voz.getVoice() == null || !nome.equals(voz.getVoice().getName())))
+          for (android.speech.tts.Voice v : voz.getVoices()) if (nome.equals(v.getName())) { voz.setVoice(v); break; }
+      } catch (Exception e) { /* fala com a voz que estiver */ }
+      dizer(t);
+    }
     @JavascriptInterface public void dizer(String t) { if (vozPronta) voz.speak(t, TextToSpeech.QUEUE_FLUSH, null, "gps"); else porDizer = t; }
     @JavascriptInterface public void calar() { porDizer = null; if (vozPronta) voz.stop(); }
   }

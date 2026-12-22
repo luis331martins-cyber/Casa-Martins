@@ -53,7 +53,7 @@ def main():
     C=collections.defaultdict(list);E=[];vistos=set();q=2**12
     def mete(n,t,l,x,y,c):E.append((n,t,l,x,y,c))
     juntar=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'juntar.json'),encoding='utf-8'))
-    for r in sorted(pq.read_table(LUG).to_pylist()+[{**a,'s':None} for a in juntar],key=lambda r:-(r['q'] or 0)):
+    for r in sorted(pq.read_table(LUG).to_pylist()+[{**a,'s':None} for a in juntar],key=lambda r:(-(r['q'] or 0),r['n'] or '',r['x'],r['y'])):
         n=re.sub(r'\s+',' ',(r['n'] or '').replace('|',' ')).strip()[:60];c=int((r['q'] or 0)*10)
         if not n or c<2 or r['s']=='permanently_closed' or not re.search(r'\w',n):continue
         k=(simples(n),round(r['x'],3),round(r['y'],3))
@@ -114,7 +114,7 @@ def main():
     lista={};maior=0
     def folha(p,l):
         nonlocal maior
-        ids=list(dict.fromkeys(i for w,i in sorted(l,key=lambda k:(k[0]!=p,-E[k[1]][5]))))
+        ids=list(dict.fromkeys(i for w,i in sorted(l,key=lambda k:(k[0]!=p,-E[k[1]][5],E[k[1]][0],E[k[1]][3],E[k[1]][4]))))
         partida=len(ids)>6000 and len(p)<7
         if partida:
             F=collections.defaultdict(list)
