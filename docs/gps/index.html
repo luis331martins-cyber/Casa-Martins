@@ -149,6 +149,9 @@ dialog{border:0;color:var(--letra);padding:20px;width:min(420px,calc(100% - 32px
 dialog::backdrop{background:#0007}
 dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8px 0}dialog p{color:var(--fraca);font-size:15px}dialog a{color:var(--cor)}
 .folha{max-width:none;margin:auto auto max(var(--b),10px);width:min(560px,calc(100% - 20px));border-radius:32px}
+#dpaises{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 12px 0}#dpaises button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--fundo2);font-size:15px}#dpaises [aria-pressed=true]{background:var(--cor);color:var(--naCor);font-weight:600}
+.todos{display:block;width:100%;min-height:48px;margin:4px 0 12px;border-radius:16px;background:var(--fundo2);color:var(--cor);font-weight:600}
+.meu{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:3px solid #fff;background:#3457f0;color:#fff;box-shadow:0 2px 8px #0006}.meu svg{width:20px;height:20px}.meu.favoritos{background:#c98a00}.meu.trabalho{background:#6741d9}
 .fim{width:100%;min-height:54px;border-radius:22px;background:var(--fundo2);font-weight:600}
 .opcoes{display:grid;gap:10px;margin:16px 0}.opcoes a{display:grid;place-items:center;min-height:56px;border-radius:16px;background:var(--c);color:#fff;text-decoration:none;font-weight:700;font-size:18px}
 #tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 6px}#tipos button{padding:12px 4px 10px;border-radius:16px;background:var(--fundo2);font-weight:600;font-size:15px}#tipos svg{width:60px;height:60px;margin:0 auto 6px;pointer-events:none}
@@ -357,6 +360,10 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <div class="op"><span>Pesquisas recentes<small id="drecentes"></small></span><button data-apaga="recentes">Apagar</button></div>
     </div>
     <p>Para mudar a Casa ou o Trabalho, pesquisa a morada e toca em “Guardar como”, ou toca em “Estou aqui” quando lá estiveres.</p>
+  </section>
+  <section><h2>Países da pesquisa</h2>
+    <div class="grupo"><div id="dpaises" role="group" aria-label="Países onde procurar"></div></div>
+    <p>Só aparecem resultados dos países escolhidos. Menos países, resultados mais certos.</p>
   </section>
   <section><h2>Os teus dados</h2>
     <div class="grupo"><div class="op"><span>Passar para outro aparelho<small id="dleva" role="status">Chave, moradas, boneco e definições</small></span><button id="dcopiar">Copiar</button><button id="dcolar">Colar</button></div></div>

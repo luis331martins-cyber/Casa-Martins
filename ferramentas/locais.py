@@ -4,6 +4,7 @@
   docs/gps/nomes/{abc}.json      o que começa por essas letras: {t:[terras], l:["nome|tipo|terra|lon|lat|certeza"]}; tipo "" é uma rua, "y" uma localidade
   docs/gps/nomes/lista.json      as letras que existem; as que foram partidas (muito comuns) trazem ali só o mais importante
 Dados: Overture Maps, places (Meta, Foursquare, Microsoft e outros; CDLA Permissive 2.0 e Apache 2.0); ruas do INE (CC BY 4.0).
+juntar.json: empresas que faltam nessas listas, com a morada pública (sítio aproximado).
 Uso: locais.py lugares.parquet moradas.parquet docs/gps
   lugares.parquet: n,c,q,m,l,cp,x,y,s (nome, tipo, certeza, morada, terra, código postal, sítio, estado); moradas.parquet: a cópia que portas.py faz"""
 import collections,importlib.util,json,math,os,re,shutil,sys,unicodedata
@@ -43,12 +44,13 @@ def palavras(n):
 def main():
     C=collections.defaultdict(list);E=[];vistos=set();q=2**12
     def mete(n,t,l,x,y,c):E.append((n,t,l,x,y,c))
-    for r in sorted(pq.read_table(LUG).to_pylist(),key=lambda r:-(r['q'] or 0)):
+    juntar=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'juntar.json'),encoding='utf-8'))
+    for r in sorted(pq.read_table(LUG).to_pylist()+[{**a,'s':None} for a in juntar],key=lambda r:-(r['q'] or 0)):
         n=re.sub(r'\s+',' ',(r['n'] or '').replace('|',' ')).strip()[:60];c=int((r['q'] or 0)*10)
         if not n or c<2 or r['s']=='permanently_closed' or not re.search(r'\w',n):continue
         k=(simples(n),round(r['x'],3),round(r['y'],3))
         if any((k[0],round(k[1]+a/1000,3),round(k[2]+b/1000,3)) in vistos for a in(-1,0,1) for b in(-1,0,1)):continue
-        vistos.add(k);t=TIPO.get(r['c'],'z');terra=re.sub(r'^\d{4}(-\d{3})?\s*','',(r['l'] or '').split(',')[0].replace('|',' ').strip())[:40]
+        vistos.add(k);t=TIPO.get(r['c'],'z');terra=(r['l'] if 'cp' not in r else '') or re.sub(r'^\d{4}(-\d{3})?\s*','',(r['l'] or '').split(',')[0].replace('|',' ').strip())[:40]
         mete(n,t,terra,r['x'],r['y'],c)
         px=(r['x']+180)/360*q;py=(1-math.asinh(math.tan(math.radians(r['y'])))/math.pi)/2*q
         if c>=4:C[int(px),int(py)].append([n,t,int(px%1*4096),int(py%1*4096),c,terra])

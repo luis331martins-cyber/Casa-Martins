@@ -1,6 +1,6 @@
 /* Service worker do GPS: guarda só os ficheiros da app. Mapa, moradas e percursos vão sempre à rede.
    Ao mudar ficheiros, sobe a versão. O nome começa por "gps-" para não se misturar com a app da casa. */
-const VERSION="gps-v22";
+const VERSION="gps-v23";
 const SHELL=["./","gps.js","rota.js","bonecos.js","limites.js","icones.js","bonecos3d.js","estilo.js","alertas.js","partilha.js","portas.js","locais.js","radares.js","radares.json","../firebase-config.js","lib/three.module.min.js","lib/maplibre-gl.js","lib/maplibre-gl.css","manifest.json","icons/simbolo7.svg","icons/simbolo7-180.png","icons/simbolo7-192.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
@@ -8,7 +8,7 @@ self.addEventListener("activate",e=>e.waitUntil((async()=>{
   await self.clients.claim();
 })()));
 self.addEventListener("fetch",e=>{
-  if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin||/\.(apk|mobileconfig)/.test(e.request.url))return;
+  if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin||/\.(apk|mobileconfig)|\/sw\.js/.test(e.request.url))return;
   const pagina=e.request.mode==="navigate";
   /* Rede primeiro, para página e código serem sempre da mesma versão; cópia guardada se não houver rede.
      A biblioteca do mapa é grande e não muda: sai logo da cópia. */

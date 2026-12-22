@@ -49,6 +49,8 @@ const GERAIS=new Set("restaurante cafe bar hotel pastelaria farmacia loja escola
 const CURTAS={av:"avenida",tv:"travessa",trav:"travessa",lg:"largo",pct:"praceta",prct:"praceta",pc:"praca",pca:"praca",estr:"estrada",est:"estrada",urb:"urbanizacao",sta:"santa",sto:"santo",qta:"quinta",cc:"calcada",al:"alameda",doutor:"dr",doutora:"dra",engenheiro:"eng",professor:"prof",general:"gen",dom:"d"};
 const simples=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const partes=t=>simples(t).replace(/\b(\w)\.(?=\w\b)/g,"$1").split(/[^a-z0-9]+/).filter(Boolean);
+/* os resultados de fora só servem se tiverem o que se escreveu */
+export const condiz=(q,texto)=>{const n=partes(texto), w=termos(q).filter(t=>!GERAIS.has(t));return w.every(t=>n.some(x=>x.startsWith(t)||parecida(t,x)))};
 export const termos=q=>{const w=partes(q).map(x=>CURTAS[x]||x), b=w.filter(x=>!VAZIAS.has(x));return [...new Set(b.length?b:w)]};
 async function comLetras(t){
   const lista=await ficheiro("nomes/lista.json");if(!lista)return [];
@@ -57,14 +59,23 @@ async function comLetras(t){
   const f=await ficheiro(`nomes/${p}.json`);if(!f)return [];
   return f.l.map(s=>{const [nome,tipo,l,x,y,c]=s.split("|");return {nome,tipo,morada:f.t[l],p:[+x,+y],certeza:+c}});
 }
-/* quanto condiz com o que se escreveu; negativo: não serve */
-function nota(d,w,perto,rua){
-  const n=partes(d.nome), l=partes(d.morada||""), g=d.tipo?simples(LOCAIS[d.tipo][0]):"";let s=0, iguais=0;
+/* iguais, ou com uma só letra trocada, a mais ou a menos (cct = ctt) */
+export function parecida(a,b){
+  if(a===b)return true;if(Math.abs(a.length-b.length)>1||Math.min(a.length,b.length)<3)return false;
+  let i=0;while(i<a.length&&a[i]===b[i])i++;
+  if(a.length===b.length)return a.slice(i+1)===b.slice(i+1)||a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2);
+  return a.length>b.length?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1);
+}
+/* quanto condiz com o que se escreveu; negativo: não serve. zonas: terras escritas na pesquisa; solto: aceita uma letra errada */
+function nota(d,w,perto,rua,zonas,solto){
+  const n=partes(d.nome), l=partes(d.morada||""), g=d.tipo?simples(LOCAIS[d.tipo][0]):"", z=d.tipo==="y"?null:zonas.find(z=>dist(z.p,d.p)<6000);let s=0, iguais=0, naTerra=0;
   for(const t of w){
     if(n.includes(t)){s+=22;iguais++}
     else if(n.some(x=>x.startsWith(t))){s+=15;iguais++}
-    else if(l.some(x=>x.startsWith(t)))s+=16;
-    else if(GERAIS.has(t)&&d.tipo){const sim=g.startsWith(t.slice(0,5));if(sim)iguais++;s+=g.startsWith(t.slice(0,5))?18:-16}
+    else if(l.some(x=>x.startsWith(t))){s+=16;naTerra++}
+    else if(z?.w.includes(t)){s+=9;naTerra++}
+    else if(GERAIS.has(t)&&d.tipo){const sim=g.startsWith(t.slice(0,5));if(sim)iguais++;s+=sim?18:-16}
+    else if(solto&&n.some(x=>parecida(t,x))){s+=9;iguais++}
     else return -1;
   }
   if(!iguais)return -1;
@@ -73,13 +84,20 @@ function nota(d,w,perto,rua){
   if(d.tipo==="y"&&w.length===iguais&&n.filter(x=>!VAZIAS.has(x)).length<=w.length)s+=30;
   else if(d.tipo==="y"&&n[0]===w[0]&&iguais===w.length)s+=14;
   s-=2.5*Math.max(0,n.filter(x=>!VAZIAS.has(x)).length-iguais);
-  return s+Math.min(9,d.certeza)*.8-13*Math.log10(1+dist(perto,d.p)/3000)+40;
+  return s+Math.min(9,d.certeza)*.8-13*Math.log10(1+Math.min(dist(perto,d.p),z&&naTerra?dist(z.p,d.p):1/0)/3000)+40;
 }
 export async function procurar(q,perto,quantos=12){
   const w=termos(q), rua=/^\s*(r|rua)[\s.]/i.test(q);if(!w.length)return [];
-  const fortes=w.filter(t=>!GERAIS.has(t)&&!/^\d+$/.test(t)).sort((a,b)=>b.length-a.length), chaves=(fortes.length?fortes:w).slice(0,2);
-  const l=(await Promise.all([locaisPerto(perto,9000).catch(()=>[]),...chaves.map(t=>comLetras(t))])).flat(), r=[];
-  for(const d of l){const s=nota(d,w,perto,rua);if(s>0)r.push({d,s})}
+  const fortes=w.filter(t=>!GERAIS.has(t)&&!/^\d+$/.test(t)).sort((a,b)=>b.length-a.length), chaves=(fortes.length?fortes:w).slice(0,3);
+  const nomes=(await Promise.all(chaves.map(t=>comLetras(t)))).flat();
+  /* "ctt valongo": procura também em Valongo, e não só à volta de quem conduz */
+  const zonas=w.length<2?[]:nomes.filter(d=>d.tipo==="y").map(d=>({p:d.p,c:d.certeza,w:partes(d.nome).filter(x=>!VAZIAS.has(x))})).filter(z=>z.w.length<w.length&&z.w.every(x=>w.includes(x))).sort((a,b)=>b.w.length-a.w.length||b.c-a.c).filter((z,i,l)=>!i||z.w.join()!==l[0].w.join()||dist(z.p,l[0].p)>15000).slice(0,2);
+  const l=[...nomes,...(await Promise.all([[perto,9000],...zonas.map(z=>[z.p,7000])].map(([p,r])=>locaisPerto(p,r).catch(()=>[])))).flat()];
+  let r=[];
+  for(const solto of [false,true]){
+    r=[];for(const d of l){const s=nota(d,w,perto,rua,zonas,solto);if(s>0)r.push({d,s})}
+    if(r.length)break;
+  }
   r.sort((a,b)=>b.s-a.s);const o=[];
   for(const {d,s} of r){
     const k=simples(d.nome);
