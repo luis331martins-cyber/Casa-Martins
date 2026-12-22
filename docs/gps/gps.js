@@ -88,24 +88,42 @@ function camadaTransito(){
   $("transito").setAttribute("aria-pressed",!!chave&&verTransito);
 }
 /* Números das portas à volta do que se vê; onde os há do INE, escondem-se os do OpenStreetMap, que são os mesmos mas menos */
-let portasFeitas=null, pedidoPortas=0;
+let portasFeitas=null, pedidoPortas=0, minhas=ler("minhas",[])||[];
+/* a tua correção que substitui uma porta do INE ("tapa" é o sítio da porta antiga) */
+const corrigida=p=>minhas.find(m=>dist(m.tapa||m.p,p)<(m.tapa?1:8));
 async function portasNoMapa(){
   if(!mapa||!def.portas||mapa.getZoom()<15.3||!mapa.getLayer("rota"))return;
   const p=mapa.getCenter().toArray();if(portasFeitas&&dist(portasFeitas,p)<250)return;
   const vez=++pedidoPortas;let l;
   try{l=await portasPerto(p,900)}catch(e){return}
   if(vez!==pedidoPortas||!mapa.getLayer("rota")||!def.portas)return;
-  portasFeitas=p;
-  const dados={type:"FeatureCollection",features:l.map(q=>({type:"Feature",properties:{n:q.n},geometry:{type:"Point",coordinates:q.p}}))}, n=noite();
+  portasFeitas=p;listaINE=l;comOSM=false;desenharPortas();
+}
+/* Junta às do INE as que só o OpenStreetMap tem. Os quadrados do mapa podem ainda estar a chegar: repete-se quando ele acaba. */
+let listaINE=[], comOSM=false;
+function desenharPortas(){
+  if(!mapa.getLayer("rota"))return;
+  const l=listaINE.filter(q=>!corrigida(q.p)), n=noite(), osm=mapa.getLayer("portas");
+  if(l.length&&osm){
+    const k=Math.cos(portasFeitas[1]*Math.PI/180), casa=([x,y])=>[Math.floor(x*k*7422),Math.floor(y*7422)], ha=new Set(listaINE.map(q=>casa(q.p).join())), vistos=new Set(); // casas de 15 m
+    for(const f of mapa.querySourceFeatures(osm.source,{sourceLayer:"housenumber"})){
+      const p=f.geometry.coordinates, t=String(f.properties.housenumber), [x,y]=casa(p);if(f.geometry.type!=="Point"||vistos.has(t+x+","+y)||corrigida(p))continue;
+      let perto=false;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)perto||=ha.has(`${x+a},${y+b}`);
+      if(!perto){vistos.add(t+x+","+y);l.push({n:t,p})}
+    }
+  }
+  const dados={type:"FeatureCollection",features:l.map(q=>({type:"Feature",properties:{n:q.n},geometry:{type:"Point",coordinates:q.p}}))};
   if(mapa.getSource("ine"))mapa.getSource("ine").setData(dados);
   else{
     mapa.addSource("ine",{type:"geojson",data:dados,maxzoom:16});
     const poi=mapa.getStyle().layers.find(c=>c.id==="portas"||/^poi_/.test(c.id))?.id;
-    mapa.addLayer({id:"ine",type:"symbol",source:"ine",minzoom:15.5,layout:{"text-field":["get","n"],"text-font":["Noto Sans Bold"],"text-size":["interpolate",["linear"],["zoom"],15.5,11,17,14,19,18],"text-padding":2},
+    /* muito perto mostram-se todos, mesmo que se toquem */
+    mapa.addLayer({id:"ine",type:"symbol",source:"ine",minzoom:15.5,layout:{"text-field":["get","n"],"text-font":["Noto Sans Bold"],"text-size":["interpolate",["linear"],["zoom"],15.5,11,17,14,19,18],"text-padding":["step",["zoom"],2,17,0],"text-allow-overlap":["step",["zoom"],false,17.8,true]},
       paint:{"text-color":n?"#ffd98a":"#8a4b12","text-halo-color":n?"#0d1229":"#fffaf2","text-halo-width":1.6}},poi);
   }
-  if(mapa.getLayer("portas"))mapa.setLayoutProperty("portas","visibility",l.length?"none":"visible");
+  if(osm)mapa.setLayoutProperty("portas","visibility",listaINE.length?"none":"visible");
 }
+mapa?.on("idle",()=>{if(def.portas&&portasFeitas&&listaINE.length&&!comOSM&&mapa.getLayer("ine")){comOSM=true;desenharPortas()}});
 /* Prédios com volume, nos dois mapas; o percurso é desenhado por cima, para nunca ficar tapado */
 function predios(){
   if(!mapa?.getLayer("rota-borda"))return;
@@ -300,7 +318,8 @@ async function portasTT(q,c0,signal){
 }
 /* Morada de um sítio em que se carregou no mapa */
 async function moradaDe(p){
-  try{const m=await portaEm(p);if(m)return {...m,p}}catch(e){}
+  const minha=minhas.find(m=>dist(m.p,p)<12);if(minha)return minha;
+  try{const m=await portaEm(p);if(m)return corrigida(m.p)||{...m,p,porta:m.p}}catch(e){}
   if(chave)try{
     const r=await fetch(`${TT}search/2/reverseGeocode/${p[1].toFixed(6)},${p[0].toFixed(6)}.json?language=pt-PT&radius=100&key=${encodeURIComponent(chave)}`);
     const m=r.ok&&moradaTT((await r.json()).addresses?.[0]?.address||{},p);if(m)return m;
@@ -316,7 +335,7 @@ async function portasINE(q,ruas,u,signal){
   try{
     if(!ruas.length){const v=new URL(u);v.searchParams.set("q",e.resto);const r=await fetch(v,{signal});if(r.ok)ruas=(await r.json()).features}
     const l=await Promise.all(ruas.slice(0,4).map(f=>{const p=f.properties.geocoding||f.properties;return porta(p.street||p.name||"",e.n,f.geometry.coordinates)}));
-    return l.filter(Boolean).reduce((a,d)=>juntar(a,[d]),[]);
+    return l.filter(d=>d&&!corrigida(d.p)).reduce((a,d)=>juntar(a,[d]),[]);
   }catch(x){return []}
 }
 /* junta as listas sem repetir a mesma porta */
@@ -338,7 +357,7 @@ async function pesquisar(q,outra=true){
     if(c===cQ&&!c.signal.aborted)mostrar("",itens,itens.length?"":"Nada encontrado. Experimenta juntar a localidade.");
   }catch(e){
     if(c.signal.aborted)return;
-    const e2=numeroEscrito(q), aqui=e2&&await porta(e2.resto,e2.n,c0,12000).catch(()=>null), nossas=await portas;if(c.signal.aborted)return;const boas=juntar(juntar(minhasDe(q),aqui?[aqui]:[]),nossas);if(boas.length)return mostrar("",boas);
+    const e2=numeroEscrito(q), a2=e2&&await porta(e2.resto,e2.n,c0,12000).catch(()=>null), aqui=a2&&!corrigida(a2.p)?a2:null, nossas=await portas;if(c.signal.aborted)return;const boas=juntar(juntar(minhasDe(q),aqui?[aqui]:[]),nossas);if(boas.length)return mostrar("",boas);
     if(outra&&navigator.onLine){clearTimeout(tQ);tQ=setTimeout(()=>pesquisar(q,false),1200);return}
     mostrar("",[],navigator.onLine?"A pesquisa não respondeu. Tenta daqui a pouco.":"Sem rede para pesquisar.")}
 }
@@ -363,7 +382,26 @@ const FAV={casa:"Casa",trabalho:"Trabalho"};
 $("atalhos").onclick=e=>{
   const b=e.target.closest("button"), k=b?.dataset.a;if(b?.dataset.p)return perto(b);if(!k)return;
   const d=ler(k,null);if(d)return abrir({...d,nome:FAV[k]},false);
-  aviso(`Pesquisa a morada e toca em “Guardar como ${FAV[k]}”.`);$("q").focus();
+  definirFav=k;$("fvtit").textContent=`Onde fica: ${FAV[k]}?`;$("dfav").showModal();
+};
+let definirFav=null;
+$("fvaqui").onclick=()=>{$("dfav").close();guardarAqui(definirFav)};
+$("fvprocura").onclick=()=>{$("dfav").close();aviso(`Pesquisa a morada e toca em “Guardar como ${FAV[definirFav]}”.`);$("q").focus()};
+/* Guarda o sítio onde estás agora */
+const seiOnde=()=>{if(eu&&eu.prec<=60)return true;aviso(eu?"A localização ainda não está certa. Espera um pouco.":"Ainda sem a tua localização.");return false};
+async function guardarAqui(k){
+  if(!seiOnde())return;
+  const p=eu.p, velho=ler(k,null);if(velho&&dist(velho.p,p)>30&&!confirm(`Já tens ${FAV[k]} guardado noutro sítio. Trocar para aqui?`))return;
+  const m=await moradaDe(p);
+  guardar(k,{nome:FAV[k],morada:m?[m.nome,m.morada].filter(Boolean).join(", "):"",p});
+  encherDef();aviso(`${FAV[k]}: guardado onde estás.`);
+}
+$("aqui").onclick=async e=>{
+  const k=e.target.closest("button")?.dataset.aqui;if(!k)return;$("dreportar").close();
+  if(k!=="numero")return guardarAqui(k);
+  if(viagem)return aviso("Termina primeiro a viagem.");
+  if(!seiOnde())return;
+  const p=eu.p, m=await moradaDe(p);abrir({nome:"Ponto no mapa",morada:"",...m,p},false);corrigir(p,"Fica no sítio onde estás.");
 };
 $("accoes").onclick=e=>{
   const k=e.target.dataset.g;if(!k)return;
@@ -372,7 +410,7 @@ $("accoes").onclick=e=>{
 };
 
 /* ---------- moradas corrigidas por ti (ficam só neste aparelho): número no mapa e primeiras na pesquisa ---------- */
-let minhas=ler("minhas",[])||[], placas=[], corr=null;
+let placas=[], corr=null;
 const simples=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function minhasDe(q){const t=simples(q).split(/[\s,]+/).filter(Boolean);return minhas.filter(d=>{const m=simples(d.nome+" "+d.morada);return t.every(x=>/^\d/.test(x)?m.split(/[\s,]+/).includes(x):m.includes(x))})}
 const verPlacas=()=>{const v=mapa.getZoom()>=14.5;placas.forEach(m=>m.getElement().hidden=!v)};
@@ -402,14 +440,15 @@ $("maqui").onclick=()=>{
 };
 $("mmapa").onclick=()=>{$("dcorrigir").close();mapa?.easeTo({center:destino.p,zoom:18,pitch:0,padding:margens()});aviso("Arrasta o alfinete vermelho para a porta certa.",8000)};
 pontoFim?.on("dragend",()=>{const l=pontoFim.getLngLat();if(viagem)pontoFim.setLngLat(destino.p);else corrigir([l.lng,l.lat],"O alfinete fica no sítio novo.")});
-$("fcorrigir").onsubmit=e=>{
+$("fcorrigir").onsubmit=async e=>{
   e.preventDefault();const m=partir($("novamorada").value);if(!m.nome||!corr)return;
-  const {d:velho,p}=corr, n={...m,p}, k=favDe(velho);
+  const {d:velho,p}=corr, k=favDe(velho), antes=minhas.find(x=>dist(x.p,velho.p)<5);corr=null;
+  const tapa=velho.porta&&dist(velho.porta,velho.p)<20&&velho.porta||antes?.tapa||(await portaEm(p,15).catch(()=>null))?.p, n={...m,p,...tapa&&{tapa}};
   const outra=x=>dist(x.p,velho.p)>5&&dist(x.p,p)>5;
   minhas=[n,...minhas.filter(outra)].slice(0,200);guardar("minhas",minhas);
   for(const f of Object.keys(FAV)){const g=ler(f,null);if(f===k||g&&dist(g.p,velho.p)<5)guardar(f,{nome:FAV[f],morada:[m.nome,m.morada].filter(Boolean).join(", "),p})}
   guardar("recentes",ler("recentes",[]).filter(outra));
-  corr=null;$("dcorrigir").close();pintarPlacas();
+  $("dcorrigir").close();pintarPlacas();if(portasFeitas)desenharPortas();
   abrir(k?ler(k,null):n,!k);aviso("Morada corrigida.");
 };
 
@@ -734,7 +773,8 @@ $("definicoes").onclick=e=>{
     const s=b.dataset.boneco?"[data-boneco="+(def.boneco=b.dataset.boneco)+"]":"[data-cb="+(def.corBoneco=b.dataset.cb)+"]";
     guardar("definicoes",def);encherBonecos();pintarEu();retrato();document.querySelector(s).focus({preventScroll:true});return;
   }
-  const k=e.target.dataset.apaga;if(k){guardar(k,k==="recentes"||k==="alertas"||k==="minhas"?[]:null);if(k==="minhas"){minhas=[];pintarPlacas()}if(k==="alertas"){alertas=[];pintarMarcas()}encherDef()}};
+  if(e.target.dataset.fixa)return guardarAqui(e.target.dataset.fixa);
+  const k=e.target.dataset.apaga;if(k){guardar(k,k==="recentes"||k==="alertas"||k==="minhas"?[]:null);if(k==="minhas"){minhas=[];pintarPlacas();if(portasFeitas)desenharPortas()}if(k==="alertas"){alertas=[];pintarMarcas()}encherDef()}};
 $("ouvir").onclick=()=>{if(voz)dizer("Daqui a 200 metros, vira à direita");else{$("dvoz").checked=true;porVoz(true)}};
 $("dabrir").onclick=()=>{$("definicoes").close();abrirTransito()};
 
@@ -782,7 +822,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v13", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v14", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

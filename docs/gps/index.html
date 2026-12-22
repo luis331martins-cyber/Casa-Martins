@@ -165,6 +165,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 #definicoes h1{grid-column:2;font-size:17px;font-weight:600}
 #fdef{justify-self:end;min-height:44px;padding:0 4px;color:var(--cor);font-weight:600}
 #definicoes section{padding:10px 16px 8px}
+#dreportar h2{font-size:17px;margin:14px 0 0}#dreportar .mais{margin:8px 0 14px}#dfav .mais{margin:14px 0}
 #definicoes h2{font-size:15px;font-weight:600;color:var(--fraca);margin:0;padding:0 16px 6px}
 #definicoes p{margin:6px 16px 0;font-size:14px}
 .grupo{background:var(--fundo);border-radius:12px;padding-left:16px}
@@ -334,8 +335,8 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   </section>
   <section><h2>Locais e avisos</h2>
     <div class="grupo">
-    <div class="op"><span>Casa<small id="dcasa"></small></span><button data-apaga="casa">Apagar</button></div>
-    <div class="op"><span>Trabalho<small id="dtrabalho"></small></span><button data-apaga="trabalho">Apagar</button></div>
+    <div class="op"><span>Casa<small id="dcasa"></small></span><button data-fixa="casa">Estou aqui</button><button data-apaga="casa">Apagar</button></div>
+    <div class="op"><span>Trabalho<small id="dtrabalho"></small></span><button data-fixa="trabalho">Estou aqui</button><button data-apaga="trabalho">Apagar</button></div>
     <div class="op"><span>Polícia partilhada com a casa<small id="dfamilia"></small></span><button id="dligar">Ligar</button></div>
     <div class="op"><span>Moradas que corrigiste<small id="dminhas"></small></span><button data-apaga="minhas">Apagar</button></div>
     <div class="op"><span>Avisos que marcaste<small id="dalertas"></small></span><button data-apaga="alertas">Apagar</button></div>
@@ -349,6 +350,11 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <form method="dialog"><button class="fim">Fechar</button></form></dialog>
 <dialog id="dreportar" class="cartao folha" aria-labelledby="rtit"><h1 id="rtit">O que há aqui?</h1>
   <div id="tipos"></div><p>A Polícia aparece a toda a casa, durante uma hora, com o teu nome. O resto fica só no teu mapa.</p>
+  <h2>Guardar o sítio onde estou</h2>
+  <div id="aqui" class="mais"><button data-aqui="casa">Casa</button><button data-aqui="trabalho">Trabalho</button><button data-aqui="numero">Pôr número</button></div>
+  <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
+<dialog id="dfav" class="cartao" aria-labelledby="fvtit"><h1 id="fvtit"></h1>
+  <div class="mais"><button id="fvaqui">Estou lá agora</button><button id="fvprocura">Pesquisar</button></div>
   <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
 <dialog id="dcorrigir" class="cartao" aria-labelledby="titcorrigir"><h1 id="titcorrigir">Corrigir a morada</h1>
   <form id="fcorrigir"><label for="novamorada">Rua, número e terra</label><input id="novamorada" autocomplete="off" required>
