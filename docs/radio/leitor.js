@@ -8,7 +8,8 @@ const ESPERA=15000, PAUSAS=[1000,3000,8000,15000,30000];
 
 let hls=null, radio=null, quer=false, lista=[], indice=0, procurou=false, tocou=false, voltas=0, vez=0, relogio=0;
 let mudou=()=>{}, outros=async()=>[];
-/* estados: "parada", "ligar", "tocar", "semrede", "erro", "toque" (o browser pede um toque) */
+/* estados: "parada", "ligar", "tocar", "semrede", "erro", "toque" (o browser pede um toque),
+   "pausa" (o telemóvel calou-a: chamada, outra app, auscultadores tirados) */
 export let estado="parada";
 const por=e=>{estado=e;mudou(e,radio)};
 export const ligar=o=>{mudou=o.mudou;outros=o.outros};
@@ -39,9 +40,11 @@ const biblioteca=()=>window.Hls?Promise.resolve():pedidoHls||=new Promise((ok,ma
   s.onerror=()=>{pedidoHls=null;s.remove();mal()};document.head.append(s);
 });
 
-export function tocar(r){radio=r;quer=true;voltas=0;recomecar()}
+/* no iPhone: som contínuo, que o GPS pode baixar enquanto fala */
+const sessao=nativo?null:navigator.audioSession;
+export function tocar(r){try{if(sessao)sessao.type="playback"}catch(e){}radio=r;quer=true;voltas=0;recomecar()}
 export function parar(){quer=false;vez++;calar();por("parada")}
-export const alternar=()=>quer&&estado!=="erro"&&estado!=="toque"?parar():radio&&tocar(radio);
+export const alternar=()=>quer&&estado!=="erro"&&estado!=="toque"&&estado!=="pausa"?parar():radio&&tocar(radio);
 
 function recomecar(){lista=maneiras(radio.u);indice=0;procurou=false;por("ligar");tentar()}
 async function tentar(){
@@ -77,7 +80,7 @@ async function tentar(){
   });
 }
 function falhou(v){
-  if(v!==vez||!quer)return;
+  if(v!==vez||!quer||estado==="pausa")return;
   if(tocou){ /* estava a tocar e caiu: começa outra vez pelo mesmo endereço */
     vez++;largar();voltas=Math.max(voltas,1);por(navigator.onLine?"ligar":"semrede");
     const w=vez;relogio=setTimeout(()=>{if(w===vez&&quer)tentar()},PAUSAS[0]);return;
@@ -98,9 +101,19 @@ aud.addEventListener("playing",aTocar);
 aud.addEventListener("waiting",()=>aEspera(vez));
 aud.addEventListener("ended",()=>falhou(vez));
 aud.addEventListener("error",()=>{if(aud.getAttribute("src")&&!hls)falhou(vez)});
-/* pausa que veio do telemóvel (chamada, auscultadores tirados) */
-aud.addEventListener("pause",()=>{if(quer&&tocou&&!aud.ended&&!aud.error&&aud.paused)parar()});
-addEventListener("online",()=>{if(quer&&estado!=="tocar"){voltas=Math.max(voltas,1);recomecar()}});
+/* Pausa que veio do telemóvel: não larga a emissão, para o próprio telemóvel a poder retomar ("playing" outra vez).
+   No iPhone sabe-se quando a interrupção acaba (chamada, voz do GPS); tirar os auscultadores não é interrupção e não retoma. */
+let interrompida=false;
+aud.addEventListener("pause",()=>{
+  if(!quer||!tocou||aud.ended||aud.error||!aud.paused)return;
+  clearTimeout(relogio);tocou=false;interrompida=sessao?.state==="interrupted";por("pausa");
+});
+sessao?.addEventListener?.("statechange",()=>{
+  if(!quer||estado!=="pausa")return;
+  if(sessao.state==="interrupted")interrompida=true;
+  else if(sessao.state==="active"&&interrompida){interrompida=false;const v=vez;aud.play().catch(()=>{if(v===vez&&quer&&estado==="pausa")recomecar()})}
+});
+addEventListener("online",()=>{if(quer&&estado!=="tocar"&&estado!=="pausa"){voltas=Math.max(voltas,1);recomecar()}});
 
 /* o que o serviço do Android conta; n é a tentativa a que diz respeito */
 export const comandos={};

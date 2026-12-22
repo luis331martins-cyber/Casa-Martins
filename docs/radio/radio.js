@@ -1,6 +1,6 @@
 import {PORTUGAL} from "./portugal.js";
 import * as leitor from "./leitor.js";
-const VERSAO="radio-v2";
+const VERSAO="radio-v3";
 const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const ler=(k,d)=>{try{return JSON.parse(localStorage.getItem("radio:"+k))??d}catch(e){return d}};
@@ -71,7 +71,7 @@ function saltar(d){
 }
 const alternar=()=>agora?leitor.alternar():saltar(1);
 
-const DIZER={parada:"Parada",ligar:"A ligar…",tocar:"Em direto",semrede:"Sem internet. Volta a tocar quando houver rede.",erro:"Esta emissão não está a responder.",toque:"Toca em ▶ para ouvir"};
+const DIZER={parada:"Parada",ligar:"A ligar…",tocar:"Em direto",semrede:"Sem internet. Volta a tocar quando houver rede.",erro:"Esta emissão não está a responder.",toque:"Toca em ▶ para ouvir",pausa:"Em pausa"};
 function pintarAgora(){
   const e=leitor.estado, soa=e==="tocar"||e==="ligar"||e==="semrede";
   document.documentElement.dataset.estado=e;

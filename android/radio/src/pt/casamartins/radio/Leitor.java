@@ -36,19 +36,20 @@ public class Leitor extends Service {
   WifiManager.WifiLock wifi;
   AudioManager audio;
   int n;
-  boolean aTocar, pronto;
+  boolean aTocar, pronto, temFoco;
+  float volume = 1; // baixa enquanto outra app fala; guarda-se para uma emissão que comece nessa altura
   String nome = "", sobre = "", logo = "";
   Bitmap imagem;
 
   final AudioManager.OnAudioFocusChangeListener foco = new AudioManager.OnAudioFocusChangeListener() {
     @Override public void onAudioFocusChange(int f) {
-      if (f == AudioManager.AUDIOFOCUS_LOSS) { Principal.contar("parou", n); parar(); }
-      else if (som == null || !pronto) return;
-      else if (f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) som.setVolume(0, 0);          // chamada: em direto não há pausa, só silêncio
-      else if (f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) som.setVolume(.2f, .2f); // o Rumo está a falar
-      else som.setVolume(1, 1);
+      if (f == AudioManager.AUDIOFOCUS_LOSS) { temFoco = false; Principal.contar("parou", n); parar(); } // outra app de música
+      else if (f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) porVolume(0);          // chamada: em direto não há pausa, só silêncio
+      else if (f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) porVolume(.2f); // o Rumo ou outro GPS a falar; a partir do Android 8 é o próprio Android que baixa e volta a subir
+      else porVolume(1);
     }
   };
+  void porVolume(float v) { volume = v; if (som != null && pronto) som.setVolume(v, v); }
   /* auscultadores tirados ou Bluetooth do carro desligado: não desata a tocar no altifalante */
   final BroadcastReceiver solto = new BroadcastReceiver() {
     @Override public void onReceive(Context c, Intent i) { if (aTocar) { Principal.contar("parou", n); parar(); } }
@@ -98,7 +99,9 @@ public class Leitor extends Service {
   void abrir(String endereco) {
     fechar();
     final int v = n;
-    if (audio.requestAudioFocus(foco, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { Principal.contar("parou", v); parar(); return; }
+    /* Pede o som só uma vez: ao religar a meio de uma instrução ou chamada, não o tira a quem está a falar */
+    if (!temFoco) { volume = 1; temFoco = audio.requestAudioFocus(foco, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED; }
+    if (!temFoco) { Principal.contar("parou", v); parar(); return; }
     if (wifi != null) wifi.acquire();
     mostrar(PlaybackState.STATE_BUFFERING);
     final MediaPlayer m = som = new MediaPlayer();
@@ -106,7 +109,7 @@ public class Leitor extends Service {
     m.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
     m.setOnPreparedListener(new MediaPlayer.OnPreparedListener() { @Override public void onPrepared(MediaPlayer x) {
       if (x != som) return;
-      pronto = true; x.start(); mostrar(PlaybackState.STATE_PLAYING); Principal.contar("tocou", v);
+      pronto = true; x.setVolume(volume, volume); x.start(); mostrar(PlaybackState.STATE_PLAYING); Principal.contar("tocou", v);
     } });
     m.setOnErrorListener(new MediaPlayer.OnErrorListener() { @Override public boolean onError(MediaPlayer x, int q, int e) { caiu(x, v); return true; } });
     m.setOnCompletionListener(new MediaPlayer.OnCompletionListener() { @Override public void onCompletion(MediaPlayer x) { caiu(x, v); } });
@@ -126,7 +129,7 @@ public class Leitor extends Service {
   void parar() {
     fechar(); aTocar = false;
     if (wifi != null && wifi.isHeld()) wifi.release();
-    audio.abandonAudioFocus(foco);
+    audio.abandonAudioFocus(foco); temFoco = false;
     mostrar(PlaybackState.STATE_PAUSED);
     stopForeground(false);
   }

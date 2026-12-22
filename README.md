@@ -46,6 +46,8 @@ mostrador, pesquisa, país e género, e desligar sozinho.
 - As portuguesas estão em [`docs/radio/portugal.js`](docs/radio/portugal.js) (endereços da lista M3UPT). As do mundo vêm do Radio Browser, grátis e sem chave, que
   recebe o que pesquisas e, para as rádios dele, a que ouves. Favoritas e ouvidas ficam só no aparelho.
 - Se um endereço falhar, a app tenta os outros da mesma rádio e depois procura no Radio Browser; se a emissão cair, volta a ligar.
+- **Com o GPS**: enquanto o Rumo (ou outro GPS) fala, a rádio baixa e depois sobe sozinha; numa chamada cala-se e retoma. No Android trata disso o serviço do APK;
+  no iPhone é o iOS que decide, com `navigator.audioSession`.
 - O browser e o iPhone recusam emissões `http`. O APK toca-as e mostra mais algumas regionais.
 - **APK**: código em [`android/radio`](android/radio), cria-se com `android/criar.sh saida.apk radio`. Precisa sempre da mesma chave (`sintonia-chave.p12`): sem ela, uma versão nova
   só instala depois de apagar a antiga. A chave nunca vai para o repositório. O que muda no site chega ao APK sem instalar outra vez.
