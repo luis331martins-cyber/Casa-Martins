@@ -61,6 +61,8 @@ async function comLetras(t){
 }
 /* iguais, ou com uma só letra trocada, a mais ou a menos (cct = ctt) */
 export function parecida(a,b){
+  if(Math.min(a.length,b.length)<3)return a===b;
+  [a,b]=[a,b].map(x=>x.replace(/([a-z])\1/g,"$1"));
   if(a===b)return true;if(Math.abs(a.length-b.length)>1||Math.min(a.length,b.length)<3)return false;
   let i=0;while(i<a.length&&a[i]===b[i])i++;
   if(a.length===b.length)return a.slice(i+1)===b.slice(i+1)||a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2);
@@ -70,12 +72,13 @@ export function parecida(a,b){
 function nota(d,w,perto,rua,zonas,solto){
   const n=partes(d.nome), l=partes(d.morada||""), g=d.tipo?simples(LOCAIS[d.tipo][0]):"", z=d.tipo==="y"?null:zonas.find(z=>dist(z.p,d.p)<6000);let s=0, iguais=0, naTerra=0;
   for(const t of w){
-    if(n.includes(t)){s+=22;iguais++}
+    if(n.includes(t)){s+=GERAIS.has(t)?22:28;iguais++}
     else if(n.some(x=>x.startsWith(t))){s+=15;iguais++}
     else if(l.some(x=>x.startsWith(t))){s+=16;naTerra++}
     else if(z?.w.includes(t)){s+=9;naTerra++}
     else if(GERAIS.has(t)&&d.tipo){const sim=g.startsWith(t.slice(0,5));if(sim)iguais++;s+=sim?18:-16}
     else if(solto&&n.some(x=>parecida(t,x))){s+=9;iguais++}
+    else if(solto&&l.some(x=>parecida(t,x))){s+=7;naTerra++}
     else return -1;
   }
   if(!iguais)return -1;
