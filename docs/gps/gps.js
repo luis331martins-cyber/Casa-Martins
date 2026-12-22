@@ -149,7 +149,7 @@ function predios(){
     "fill-extrusion-opacity":.9,"fill-extrusion-vertical-gradient":true}},"rota-borda");
 }
 if(mapa){
-  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"OSRM/FOSSGIS · Photon · Nominatim · TomTom · Portas: INE (CC BY 4.0)"}),"bottom-left");
+  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"OSRM/FOSSGIS · Photon · Nominatim · TomTom · Portas: INE (CC BY 4.0) · Radares: ANSR"}),"bottom-left");
   estilo();
   mapa.on("style.load",()=>{
     const cs=mapa.getStyle().layers;
@@ -408,12 +408,46 @@ $("mapa").addEventListener("pointerdown",()=>{$("lista").hidden=true;aPesquisar(
 const FAV={casa:"Casa",trabalho:"Trabalho"};
 $("atalhos").onclick=e=>{
   const b=e.target.closest("button"), k=b?.dataset.a;if(b?.dataset.p)return perto(b);if(!k)return;
+  if(k==="favoritos"){pintarFavoritos();return $("dfavoritos").showModal()}
   const d=ler(k,null);if(d)return abrir({...d,nome:FAV[k]},false);
   definirFav=k;$("fvtit").textContent=`Onde fica: ${FAV[k]}?`;$("dfav").showModal();
 };
 let definirFav=null;
 $("fvaqui").onclick=()=>{$("dfav").close();guardarAqui(definirFav)};
 $("fvprocura").onclick=()=>{$("dfav").close();aviso(`Pesquisa a morada e toca em “Guardar como ${FAV[definirFav]}”.`);$("q").focus()};
+/* ---------- favoritos: os locais que quiseres, com o nome que lhes deres ---------- */
+let favoritos=ler("favoritos",[]), porNome=null;
+const favEm=p=>favoritos.find(f=>dist(f.p,p)<15);
+function pintarFavoritos(){
+  $("lfav").replaceChildren(...favoritos.map(f=>{
+    const l=el("div",null,"fila"), b=linha(f), n=el("button","Mudar"), x=el("button","Apagar");
+    b.onclick=()=>{$("dfavoritos").close();abrir(f,false)};
+    n.setAttribute("aria-label",`Mudar o nome de ${f.nome}`);n.onclick=()=>darNome(f);
+    x.className="apagar";x.setAttribute("aria-label",`Apagar ${f.nome}`);x.onclick=()=>{if(confirm(`Apagar ${f.nome} dos favoritos?`)){favoritos=favoritos.filter(y=>y!==f);guardarFavoritos()}};
+    l.append(b,n,x);return l;
+  }));
+  $("semfav").hidden=!!favoritos.length;
+}
+function guardarFavoritos(){guardar("favoritos",favoritos);pintarFavoritos();pintarEstrela()}
+function pintarEstrela(){const f=destino&&favEm(destino.p);$("favoritar").textContent=f?"★ Nos favoritos":"☆ Guardar nos favoritos";$("favoritar").setAttribute("aria-pressed",!!f)}
+function darNome(f){porNome=f;$("nomefav").value=f.nome==="Ponto no mapa"?"":f.nome;$("dnome").showModal();$("nomefav").select()}
+$("fnome").onsubmit=e=>{
+  e.preventDefault();const nome=$("nomefav").value.trim();if(!nome||!porNome)return;
+  const n={nome,morada:porNome.morada||"",p:porNome.p}, i=favoritos.indexOf(porNome);
+  favoritos=i<0?[...favoritos,n].slice(-100):favoritos.with?favoritos.with(i,n):favoritos.map((x,j)=>j===i?n:x);
+  porNome=null;guardarFavoritos();$("dnome").close();aviso(`${nome}: guardado nos favoritos.`);
+};
+$("nfechar").onclick=()=>$("dnome").close();
+$("favoritar").onclick=()=>{
+  if(!destino)return;const f=favEm(destino.p);
+  if(f){if(confirm(`Tirar ${f.nome} dos favoritos?`)){favoritos=favoritos.filter(y=>y!==f);guardarFavoritos()}return}
+  darNome({nome:destino.nome,morada:destino.nome==="Ponto no mapa"?destino.morada:[destino.nome,destino.morada].filter(Boolean).join(", "),p:destino.p});
+};
+async function favoritoAqui(){
+  if(!seiOnde())return;const p=eu.p, m=await moradaDe(p);
+  darNome({nome:m?.nome||"",morada:m?[m.nome,m.morada].filter(Boolean).join(", "):"",p});
+}
+$("favaqui").onclick=favoritoAqui;
 /* Guarda o sítio onde estás agora */
 const seiOnde=()=>{if(eu&&eu.prec<=60)return true;aviso(eu?"A localização ainda não está certa. Espera um pouco.":"Ainda sem a tua localização.");return false};
 async function guardarAqui(k){
@@ -425,6 +459,7 @@ async function guardarAqui(k){
 }
 $("aqui").onclick=async e=>{
   const k=e.target.closest("button")?.dataset.aqui;if(!k)return;$("dreportar").close();
+  if(k==="favorito")return favoritoAqui();
   if(k!=="numero")return guardarAqui(k);
   if(viagem)return aviso("Termina primeiro a viagem.");
   if(!seiOnde())return;
@@ -439,7 +474,7 @@ $("accoes").onclick=e=>{
 /* ---------- moradas corrigidas por ti (ficam só neste aparelho): número no mapa e primeiras na pesquisa ---------- */
 let placas=[], corr=null;
 const simples=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-function minhasDe(q){const t=simples(q).split(/[\s,]+/).filter(Boolean);return minhas.filter(d=>{const m=simples(d.nome+" "+d.morada);return t.every(x=>/^\d/.test(x)?m.split(/[\s,]+/).includes(x):m.includes(x))})}
+function minhasDe(q){const t=simples(q).split(/[\s,]+/).filter(Boolean);return [...minhas,...favoritos].filter(d=>{const m=simples(d.nome+" "+d.morada);return t.every(x=>/^\d/.test(x)?m.split(/[\s,]+/).includes(x):m.includes(x))})}
 const verPlacas=()=>{const v=mapa.getZoom()>=14.5;placas.forEach(m=>m.getElement().hidden=!v)};
 function pintarPlacas(){
   if(!mapa)return;placas.forEach(m=>m.remove());
@@ -474,6 +509,7 @@ $("fcorrigir").onsubmit=async e=>{
   const outra=x=>dist(x.p,velho.p)>5&&dist(x.p,p)>5;
   minhas=[n,...minhas.filter(outra)].slice(0,200);guardar("minhas",minhas);
   for(const f of Object.keys(FAV)){const g=ler(f,null);if(f===k||g&&dist(g.p,velho.p)<5)guardar(f,{nome:FAV[f],morada:[m.nome,m.morada].filter(Boolean).join(", "),p})}
+  if(favoritos.some(f=>dist(f.p,velho.p)<5)){favoritos=favoritos.map(f=>dist(f.p,velho.p)<5?{...f,morada:[m.nome,m.morada].filter(Boolean).join(", "),p}:f);guardarFavoritos()}
   guardar("recentes",ler("recentes",[]).filter(outra));
   $("dcorrigir").close();pintarPlacas();if(portasFeitas)desenharPortas();
   abrir(k?ler(k,null):n,!k);aviso("Morada corrigida.");
@@ -552,13 +588,17 @@ function avisarMeus(){
 /* Radares fixos: com ou sem percurso, acima de 18 km/h, e com mais antecedência quanto mais depressa */
 function avisarRadar(seus){
   if(!def.radares||eu.vel<5||!radares.permitido(eu.p))return;
-  const longe=Math.max(300,Math.min(900,eu.vel*25));
+  const base=Math.max(300,Math.min(900,eu.vel*25));
   for(const r of radares.lista()){
-    if(Math.abs(r.p[1]-eu.p[1])>.02)continue;
-    const d=dist(eu.p,r.p), c="r"+r.p;
+    if(Math.abs(r.p[1]-eu.p[1])>.08)continue;
+    /* velocidade média nos dois sentidos: só se conhece uma das pontas, por isso conta-se o troço todo */
+    const d=dist(eu.p,r.p), c="r"+r.p, zona=r.m&&!r.s, longe=zona?r.m+400:base;
     if(d>longe*2){if(ditos.get(c)<Date.now())ditos.delete(c);continue}
-    if(d>longe||d<15||ditos.has(c)||desvio(rumo(eu.p,r.p),eu.rumo)>30||seus.some(a=>a.tipo==="radar"&&dist(a.p,r.p)<120))continue;
-    ditos.set(c,Date.now()+6e4);aviso(`Radar a ${metros(d)}${r.v?`, limite ${r.v}`:""}`,8000);dizer(`Radar daqui a ${metrosFalados(d)}${r.v?`. O limite é ${r.v}`:""}`);return;
+    if(d>longe||d<15||ditos.has(c)||desvio(rumo(eu.p,r.p),eu.rumo)>(zona?45:30)||!radares.paraMim(r,eu.rumo)||seus.some(a=>a.tipo==="radar"&&dist(a.p,r.p)<120))continue;
+    ditos.set(c,Date.now()+6e4);
+    if(r.m){const km=(r.m/1000).toLocaleString("pt-PT",{maximumFractionDigits:1});
+      aviso(`Velocidade média: ${r.e}, ${km} km, limite ${r.v}`,9000);dizer(zona?`Zona de velocidade média na ${r.e}. O limite é ${r.v}`:`Radar de velocidade média daqui a ${metrosFalados(d)}, durante ${km} quilómetros. O limite é ${r.v}`);return}
+    aviso(`Radar a ${metros(d)}${r.v?`, limite ${r.v}`:""}`,8000);dizer(`Radar daqui a ${metrosFalados(d)}${r.v?`. O limite é ${r.v}`:""}`);return;
   }
 }
 async function radaresNoMapa(){
@@ -572,9 +612,10 @@ async function radaresNoMapa(){
   mapa.addLayer({id:"radares",type:"symbol",source:"radares",minzoom:10,layout:{"icon-image":"radar","icon-size":["interpolate",["linear"],["zoom"],10,.4,15,.75],"icon-allow-overlap":true}});
 }
 let desenhoRadar=null;
+radares.prontos.then(()=>{radaresNoMapa();contarRadares()});
 function contarRadares(){
   const e=radares.estado();
-  $("dradares").textContent=eu&&!radares.permitido(eu.p)?"Só em Portugal e Espanha":e?`${e.n} na tua região, lista de ${new Date(e.t).toLocaleDateString("pt-PT")}`:"A lista ainda não chegou";
+  $("dradares").textContent=eu&&!radares.permitido(eu.p)?"Só em Portugal e Espanha":e.oficiais?`${e.oficiais} oficiais${e.outros?` e mais ${e.outros} na tua região`:""}`:"A lista ainda não chegou";
 }
 
 /* ---------- ligação à casa ---------- */
@@ -628,7 +669,7 @@ if(ler("familia","")){const tenta=()=>casa.ligado()||ligarCasa().then(n=>{if(!n)
 function abrir(d,lembrar=true){
   limpar();$("q").blur();destino=d;porCentrar(false);
   if(lembrar)guardar("recentes",[d,...ler("recentes",[]).filter(x=>dist(x.p,d.p)>20)].slice(0,8));
-  $("nome").textContent=d.nome;$("morada").textContent=d.morada||"";$("painel").hidden=false;$("painel").scrollTop=0;velocidade();document.body.classList.add("destino");
+  $("nome").textContent=d.nome;$("morada").textContent=d.morada||"";pintarEstrela();$("painel").hidden=false;$("painel").scrollTop=0;velocidade();document.body.classList.add("destino");
   if(mapa){pontoFim.setLngLat(d.p).addTo(mapa);mapa.easeTo({center:d.p,zoom:14,padding:margens()})}
   porModo(modo);
 }
@@ -848,7 +889,7 @@ $("definicoes").onclick=e=>{
   const k=e.target.dataset.apaga;if(k){guardar(k,k==="recentes"||k==="alertas"||k==="minhas"?[]:null);if(k==="minhas"){minhas=[];pintarPlacas();if(portasFeitas)desenharPortas()}if(k==="alertas"){alertas=[];pintarMarcas()}encherDef()}};
 $("ouvir").onclick=()=>{if(voz)dizer("Daqui a 200 metros, vira à direita");else{$("dvoz").checked=true;porVoz(true)}};
 /* Levar os teus dados para outro aparelho, ou guardá-los antes de instalar outra vez */
-const LEVA=["tomtom","verTransito","casa","trabalho","minhas","alertas","recentes","definicoes","modo"];
+const LEVA=["tomtom","verTransito","casa","trabalho","favoritos","minhas","alertas","recentes","definicoes","modo"];
 $("dcopiar").onclick=async()=>{
   const o={};for(const k of LEVA){const v=ler(k,null);if(v!=null)o[k]=v}
   const t="RUMO1:"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))));
@@ -909,7 +950,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v18", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v19", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

@@ -154,6 +154,10 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 #tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 6px}#tipos button{padding:12px 4px 10px;border-radius:16px;background:var(--fundo2);font-weight:600;font-size:15px}#tipos svg{width:60px;height:60px;margin:0 auto 6px;pointer-events:none}
 #dtransito label{display:block;font-weight:600}
 #dtransito #tver{display:flex;align-items:center;justify-content:space-between;min-height:52px}
+#lfav{margin-top:8px}#dfavoritos .mais{margin:14px 0 10px}.fila{display:flex;align-items:center;gap:4px}.fila+.fila{border-top:1px solid var(--linha)}.fila .res{flex:1;min-width:0;min-height:56px}
+.fila>button:not(.res){min-width:44px;min-height:48px;padding:0 6px;color:var(--cor);font-size:15px}.fila>.apagar:not(.res){color:var(--mau,#c5221f)}[data-tema=escuro] .fila>.apagar:not(.res){color:#ff8a80}
+#nomefav{width:100%;margin:14px 0 6px;min-height:50px;padding:0 14px;border:0;border-radius:12px;background:var(--fundo2);color:inherit;font:inherit;font-size:17px}
+#favoritar[aria-pressed=true]{color:var(--cor)}#aqui{flex-wrap:wrap}
 .escolha{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.escolha.tres{grid-template-columns:repeat(3,1fr)}
 .escolha button{min-height:64px;padding:8px;border-radius:18px;background:var(--fundo2);border:3px solid transparent;font-weight:600;font-size:15px;line-height:1.2}
 .escolha [aria-pressed=true]{border-color:var(--cor)}.escolha svg{display:block;width:100%;height:auto;border-radius:11px;margin-bottom:7px}.escolha b{display:block;font-size:22px;color:var(--cor)}
@@ -243,6 +247,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <div id="atalhos">
     <button data-a="casa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.500 12 4l9 7.500M6 10v10h12V10"/></svg>Casa</button>
     <button data-a="trabalho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V4h6v4M3 13h18"/></svg>Trabalho</button>
+    <button data-a="favoritos" style="--c:#c98a00"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.700 5.700 6.300.800-4.600 4.300 1.200 6.200-5.600-3.100L6.400 20l1.200-6.200L3 9.500l6.300-.800Z"/></svg>Favoritos</button>
     <button data-p="amenity:fuel" style="--c:#e8590c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V5h9v15M3.500 20h12M7.500 8.500h4M14 11h2.500v5.500a1.500 1.500 0 0 0 3 0V9L17 6.500"/></svg>Combustível</button>
     <button data-p="amenity:charging_station" style="--c:#0ca678"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 6 13.500h5L10.500 21 18 10.500h-5Z"/></svg>Carregar</button>
     <button data-p="amenity:parking" style="--c:#1c7ed6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.500 19V5h5a4.200 4.200 0 0 1 0 8.500h-5"/></svg>Parques</button>
@@ -272,6 +277,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <button id="seguir" disabled>Ir</button>
   <p class="legenda">Com trânsito, ou no ecrã do carro, abrir em:</p>
   <div id="apps"></div>
+  <div class="mais"><button id="favoritar" aria-pressed="false">☆ Guardar nos favoritos</button></div>
   <div id="accoes"><button data-g="casa">Guardar como Casa</button><button data-g="trabalho">Guardar como Trabalho</button></div>
   <div class="mais"><button id="corrigir">Corrigir a morada ou o número</button></div>
   <div class="mais"><button id="verpassos" disabled aria-expanded="false">Ver passos</button></div>
@@ -318,7 +324,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <label class="op"><span>Avisar do que marcaste no mapa</span><input type="checkbox" data-d="meus"></label>
     <div class="op"><span>Experimentar a voz</span><button id="ouvir">Ouvir</button></div>
     </div>
-    <p>Os radares vêm do OpenStreetMap: podem faltar alguns, e os móveis não aparecem.</p>
+    <p>Os oficiais vêm da ANSR (novembro de 2026), com os de velocidade média. Os outros vêm do OpenStreetMap: podem faltar alguns. Os móveis não aparecem.</p>
   </section>
   <section><h2>Velocidade</h2>
     <div class="grupo">
@@ -363,13 +369,19 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 <dialog id="dreportar" class="cartao folha" aria-labelledby="rtit"><h1 id="rtit">O que há aqui?</h1>
   <div id="tipos"></div><p>A Polícia aparece a toda a casa, durante uma hora, com o teu nome. O resto fica só no teu mapa.</p>
   <h2>Guardar o sítio onde estou</h2>
-  <div id="aqui" class="mais"><button data-aqui="casa">Casa</button><button data-aqui="trabalho">Trabalho</button><button data-aqui="numero">Pôr número</button></div>
+  <div id="aqui" class="mais"><button data-aqui="casa">Casa</button><button data-aqui="trabalho">Trabalho</button><button data-aqui="favorito">Favorito</button><button data-aqui="numero">Pôr número</button></div>
   <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
 <dialog id="dvista" class="cartao folha" aria-labelledby="vtit"><h1 id="vtit">Vista do mapa</h1>
   <div class="escolha" role="group" aria-label="Fundo"><button data-mapa="desenho"><svg viewBox="0 0 80 56" aria-hidden="true"><rect width="80" height="56" fill="#f8f3ea"/><path d="M0 0h26v18H0Z" fill="#d5e8c8"/><path d="M58 34h22v22H50Z" fill="#9fd8e0"/><path d="M-4 44 34 22 84 12" stroke="#dfbf83" stroke-width="11" fill="none"/><path d="M-4 44 34 22 84 12" stroke="#ffe9b8" stroke-width="8" fill="none"/><path d="m34 22 8 38" stroke="#fff" stroke-width="7"/></svg>Mapa</button><button data-mapa="sat"><svg viewBox="0 0 80 56" aria-hidden="true"><rect width="80" height="56" fill="#4b5d3a"/><path d="M0 0h30v20H0Z" fill="#2f4a2b"/><path d="M52 32h28v24H46Z" fill="#7a6a48"/><path d="M-4 44 34 22 84 12" stroke="#8d8f90" stroke-width="7" fill="none"/><path d="m34 22 8 38" stroke="#8d8f90" stroke-width="5"/><path d="M46 24h9v7h-9ZM58 21h8v7h-8ZM14 42h9v8h-9ZM26 46h8v7h-8Z" fill="#c4683f"/></svg>Satélite</button></div>
   <div class="escolha tres" role="group" aria-label="Posição"><button data-vista="3d"><b>3D</b>Inclinado</button><button data-vista="2d"><b>2D</b>De cima</button><button data-vista="norte"><b>N</b>Norte em cima</button></div>
   <p id="nvista" role="status"></p>
   <form method="dialog"><button class="fim">Voltar ao mapa</button></form></dialog>
+<dialog id="dfavoritos" class="cartao folha" aria-labelledby="ftit"><h1 id="ftit">Favoritos</h1>
+  <div id="lfav"></div><p id="semfav">Ainda não tens favoritos. Pesquisa um local e toca em “Guardar nos favoritos”, ou guarda o sítio onde estás.</p>
+  <div class="mais"><button id="favaqui">Guardar o sítio onde estou</button></div>
+  <form method="dialog"><button class="fim">Voltar ao mapa</button></form></dialog>
+<dialog id="dnome" class="cartao" aria-labelledby="ntit"><h1 id="ntit">Que nome lhe dás?</h1>
+  <form id="fnome"><input id="nomefav" required maxlength="40" autocomplete="off" enterkeyhint="done" aria-labelledby="ntit" placeholder="Ginásio, Avós, Escola…"><div class="mais"><button type="button" id="nfechar">Cancelar</button><button>Guardar</button></div></form></dialog>
 <dialog id="dfav" class="cartao" aria-labelledby="fvtit"><h1 id="fvtit"></h1>
   <div class="mais"><button id="fvaqui">Estou lá agora</button><button id="fvprocura">Pesquisar</button></div>
   <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
