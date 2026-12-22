@@ -3,3 +3,7 @@ firebase-debug*.log
 firestore-debug.log
 ui-debug.log
 .DS_Store
+*.p12
+*.jks
+*.apk
+!docs/gps/GPS.apk

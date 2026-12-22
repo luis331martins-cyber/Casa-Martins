@@ -17,7 +17,8 @@ export function tempo(s){
 }
 
 const LADO={left:"à esquerda",right:"à direita","slight left":"ligeiramente à esquerda","slight right":"ligeiramente à direita","sharp left":"tudo à esquerda","sharp right":"tudo à direita"};
-const SETA={left:"↰",right:"↱","slight left":"↖","slight right":"↗","sharp left":"↙","sharp right":"↘",uturn:"↶",straight:"↑"};
+const SETA={left:"vira-esq",right:"vira-dir","slight left":"leve-esq","slight right":"leve-dir","sharp left":"tudo-esq","sharp right":"tudo-dir",uturn:"volta",straight:"frente"};
+const para2=(nome,mod)=>mod.includes("left")?nome+"-esq":mod.includes("right")?nome+"-dir":"frente";
 const artigo=n=>/^(rua|avenida|travessa|estrada|praça|rotunda|alameda|calçada|via|ponte|circular|auto-?estrada|azinhaga|a\d|n\d|en\d|ic\d|ip\d|er\d|em\d)/i.test(n)?"a ":/^(largo|beco|caminho|viaduto|túnel|pátio|jardim|eixo|bairro|campo)/i.test(n)?"o ":"";
 /* Passo do OSRM → {seta, texto} */
 export function frase(p){
@@ -26,19 +27,19 @@ export function frase(p){
   const rua=nome?artigo(nome)+nome:"", para=rua?` para ${rua}`:"";
   const dir=p.destinations?` (direção ${p.destinations.split(":").pop().trim()})`:"";
   const meia=mod==="uturn";
-  let seta=SETA[mod]||"↑", texto;
+  let seta=SETA[mod]||"frente", texto;
   switch(m.type){
-    case "depart": seta="●";texto=rua?`Segue por ${nome}`:"Começa o percurso";break;
-    case "arrive": seta="⚑";texto=lado?`Chegaste. O destino fica ${mod.includes("left")?"à esquerda":"à direita"}`:"Chegaste ao destino";break;
+    case "depart": seta="partida";texto=rua?`Segue por ${nome}`:"Começa o percurso";break;
+    case "arrive": seta="chegada";texto=lado?`Chegaste. O destino fica ${mod.includes("left")?"à esquerda":"à direita"}`:"Chegaste ao destino";break;
     case "roundabout": case "rotary": case "exit roundabout": case "exit rotary":
-      seta="↻";texto=(m.exit?`Na rotunda, sai na ${m.exit}.ª saída`:"Sai da rotunda")+para+dir;break;
-    case "merge": texto=`Entra na via${para}${dir}`;break;
-    case "on ramp": texto=`Toma o acesso${lado?" "+lado:""}${para}${dir}`;break;
-    case "off ramp": texto=`Sai${lado?" "+lado:""}${para}${dir}`;break;
-    case "fork": texto=(lado?`Mantém-te ${mod.includes("left")?"à esquerda":"à direita"}`:"Segue em frente")+para+dir;break;
+      seta="rotunda";texto=(m.exit?`Na rotunda, sai na ${m.exit}.ª saída`:"Sai da rotunda")+para+dir;break;
+    case "merge": seta="entra";texto=`Entra na via${para}${dir}`;break;
+    case "on ramp": seta=para2("leve",mod);texto=`Toma o acesso${lado?" "+lado:""}${para}${dir}`;break;
+    case "off ramp": seta=para2("sai",mod);texto=`Sai${lado?" "+lado:""}${para}${dir}`;break;
+    case "fork": seta=para2("mantem",mod);texto=(lado?`Mantém-te ${mod.includes("left")?"à esquerda":"à direita"}`:"Segue em frente")+para+dir;break;
     default: texto=(meia?"Faz inversão de marcha":lado?`Vira ${lado}`:"Segue em frente")+para+dir;
   }
-  return {seta,texto};
+  return {seta,texto,saida:seta==="rotunda"&&m.exit||0};
 }
 
 /* Texto do ecrã → texto para dizer em voz alta */
@@ -63,7 +64,7 @@ export function preparar(r){
   return {pts,cum,total,distancia:r.distance,duracao:r.duration,passos};
 }
 /* Resposta do TomTom → a mesma rota, com as demoras de trânsito e os troços onde estão */
-const SETA_TT=[[/ARRIVE|WAYPOINT/,"⚑"],[/ROUNDABOUT/,"↻"],[/UTURN/,"↶"],[/SHARP_LEFT/,"↙"],[/SHARP_RIGHT/,"↘"],[/TURN_LEFT/,"↰"],[/TURN_RIGHT/,"↱"],[/LEFT/,"↖"],[/RIGHT|EXIT/,"↗"],[/DEPART/,"●"]];
+const SETA_TT=[[/^ARRIVE|WAYPOINT/,"chegada"],[/ROUNDABOUT_CROSS/,"rotunda-frente"],[/ROUNDABOUT_RIGHT/,"rotunda-dir"],[/ROUNDABOUT_LEFT/,"rotunda-esq"],[/ROUNDABOUT_BACK/,"rotunda-volta"],[/UTURN/,"volta"],[/FERRY/,"barco"],[/SHARP_LEFT/,"tudo-esq"],[/SHARP_RIGHT/,"tudo-dir"],[/TURN_LEFT/,"vira-esq"],[/TURN_RIGHT/,"vira-dir"],[/KEEP_LEFT/,"mantem-esq"],[/KEEP_RIGHT/,"mantem-dir"],[/BEAR_LEFT/,"leve-esq"],[/BEAR_RIGHT/,"leve-dir"],[/EXIT_LEFT/,"sai-esq"],[/EXIT/,"sai-dir"],[/ENTER_|RAMP/,"entra"],[/DEPART/,"partida"]];
 export function prepararTomTom(r){
   const pts=r.legs.flatMap(l=>l.points).map(p=>[p.longitude,p.latitude]), cum=[0];
   for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
@@ -72,12 +73,13 @@ export function prepararTomTom(r){
   if(!ins.length)throw new Error("sem instruções");
   const passos=ins.map((i,k)=>{
     const f=ins[k+1]||{routeOffsetInMeters:s.lengthInMeters,travelTimeInSeconds:s.travelTimeInSeconds};
-    return {seta:(SETA_TT.find(([e])=>e.test(i.maneuver))||[0,"↑"])[1],texto:i.message.replace(/\.$/,""),em:i.routeOffsetInMeters*escala,t:i.travelTimeInSeconds,
+    return {seta:(SETA_TT.find(([e])=>e.test(i.maneuver))||[0,"frente"])[1],saida:i.roundaboutExitNumber||0,texto:i.message.replace(/\.$/,""),em:i.routeOffsetInMeters*escala,t:i.travelTimeInSeconds,
       dist:f.routeOffsetInMeters-i.routeOffsetInMeters,dur:f.travelTimeInSeconds-i.travelTimeInSeconds};
   });
   const transito=(r.sections||[]).filter(x=>x.sectionType==="TRAFFIC").map(x=>({de:x.startPointIndex,ate:x.endPointIndex,em:cum[x.startPointIndex],fim:cum[x.endPointIndex],
     nivel:x.magnitudeOfDelay||0,atraso:x.delayInSeconds||0,tipo:x.simpleCategory}));
-  return {pts,cum,total,distancia:s.lengthInMeters,duracao:s.travelTimeInSeconds,passos,transito,atraso:s.trafficDelayInSeconds||0};
+  return {pts,cum,total,distancia:s.lengthInMeters,duracao:s.travelTimeInSeconds,passos,transito,atraso:s.trafficDelayInSeconds||0,
+    limites:(r.sections||[]).filter(x=>x.sectionType==="SPEED_LIMIT"&&x.maxSpeedLimitInKmh).map(x=>({de:cum[x.startPointIndex],ate:cum[x.endPointIndex],kmh:x.maxSpeedLimitInKmh}))};
 }
 export const nomeTransito=t=>({JAM:"Trânsito",ROAD_WORK:"Obras",ROAD_CLOSURE:"Estrada cortada"})[t.tipo]||"Demora";
 
