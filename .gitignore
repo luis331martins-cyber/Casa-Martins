@@ -7,3 +7,4 @@ ui-debug.log
 *.jks
 *.apk
 !docs/gps/GPS.apk
+!docs/radio/Sintonia.apk

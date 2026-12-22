@@ -37,6 +37,20 @@ App separada, com ícone próprio: <https://luis331martins-cyber.github.io/Casa-
 - Os números das portas em Portugal (`docs/gps/portas/`) são moradas do INE, licença CC BY 4.0, via OpenAddresses e Overture Maps. Para atualizar: [`ferramentas/portas.py`](ferramentas/portas.py).
 - Ao mudar ficheiros, sobe a versão em [`docs/gps/sw.js`](docs/gps/sw.js) e em `VERSAO`, em [`docs/gps/gps.js`](docs/gps/gps.js): é assim que o botão **Atualizar** sabe que há uma nova.
 
+## Sintonia, a rádio (`docs/radio/`)
+
+App separada, com ícone próprio: <https://luis331martins-cyber.github.io/Casa-Martins/radio/>. Rádios portuguesas e de todo o mundo, favoritas num
+mostrador, pesquisa, país e género, e desligar sozinho.
+
+- **Instalar**, como no Rumo: botão **Instalar** na app. No iPhone descarrega `Sintonia.mobileconfig`; no Android, `Sintonia.apk`.
+- As portuguesas estão em [`docs/radio/portugal.js`](docs/radio/portugal.js) (endereços da lista M3UPT). As do mundo vêm do Radio Browser, grátis e sem chave, que
+  recebe o que pesquisas e, para as rádios dele, a que ouves. Favoritas e ouvidas ficam só no aparelho.
+- Se um endereço falhar, a app tenta os outros da mesma rádio e depois procura no Radio Browser; se a emissão cair, volta a ligar.
+- O browser e o iPhone recusam emissões `http`. O APK toca-as e mostra mais algumas regionais.
+- **APK**: código em [`android/radio`](android/radio), cria-se com `android/criar.sh saida.apk radio`. Precisa sempre da mesma chave (`sintonia-chave.p12`): sem ela, uma versão nova
+  só instala depois de apagar a antiga. A chave nunca vai para o repositório. O que muda no site chega ao APK sem instalar outra vez.
+- Ao mudar ficheiros, sobe a versão em [`docs/radio/sw.js`](docs/radio/sw.js) e em `VERSAO`, em [`docs/radio/radio.js`](docs/radio/radio.js).
+
 ## Contas e código da casa
 
 - Cada pessoa entra com **nome de utilizador e PIN de 6 números**. Por trás é uma conta de e-mail do

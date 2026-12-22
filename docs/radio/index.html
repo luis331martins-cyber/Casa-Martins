@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-PT" data-estado="parada">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sintonia</title>
+<meta name="description" content="Rádios de Portugal e do mundo, em direto.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/radio.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/radio-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sintonia">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d3b3a">
+<style>
+/* Um rádio antigo: vidro do mostrador verde-petróleo, letras de olho mágico e agulha vermelha. O resto fica calado. */
+:root{color-scheme:light dark;--fundo:#edf2f0;--peca:#fff;--letra:#10201f;--fraca:#50625f;--linha:#d3dedb;--cor:#0d5a56;--naCor:#fff;
+  --vidro:#0d3b3a;--luz:#c4f0d2;--luzFraca:#86b5a3;--agulha:#ff5a3c;
+  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:max(env(safe-area-inset-left,0px),16px);--r:max(env(safe-area-inset-right,0px),16px)}
+@media(prefers-color-scheme:dark){:root{--fundo:#0a1716;--peca:#132624;--letra:#e8f2ee;--fraca:#9db3ad;--linha:#24403c;--cor:#8fdcb4;--naCor:#06211b}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fundo);color:var(--letra);font:17px/1.35 -apple-system,system-ui,Roboto,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:calc(var(--b) + 112px)}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--agulha);outline-offset:2px}
+h1,h2,p{margin:0}
+.meio{max-width:1100px;margin:auto;padding-left:var(--l);padding-right:var(--r)}
+
+header{background:var(--vidro);color:var(--luz);padding-top:var(--t)}
+.cima{display:flex;align-items:center;gap:4px;min-height:56px}
+h1{font-size:20px;font-weight:650;flex:1}
+.cima button{min-height:44px;min-width:44px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px}
+.cima svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mostrador{position:relative;max-width:1100px;margin:auto}
+#escala{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 50%;position:relative;
+  -webkit-mask:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000);mask:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000)}
+#escala::-webkit-scrollbar{display:none}
+#escala button{flex:none;min-width:104px;height:104px;padding:14px 14px 40px;color:var(--luzFraca);white-space:nowrap;
+  font-family:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;font-size:21px;font-weight:500;
+  background:repeating-linear-gradient(90deg,var(--luzFraca) 0 1px,#0000 1px 10px) 50% 100%/101px 12px repeat-x,linear-gradient(var(--luz),var(--luz)) 50% calc(100% - 0px)/2px 28px no-repeat}
+#escala button.atual{color:var(--luz);font-weight:650}
+#agulha{position:absolute;left:50%;bottom:0;width:3px;height:44px;margin-left:-1.5px;border-radius:2px 2px 0 0;background:var(--agulha);opacity:.55;pointer-events:none;transition:opacity .3s,height .3s}
+[data-estado=tocar] #agulha{opacity:1;height:52px;box-shadow:0 0 14px var(--agulha)}
+[data-estado=ligar] #agulha{animation:procurar 1s ease-in-out infinite alternate}
+@keyframes procurar{from{transform:translateX(-9px)}to{transform:translateX(9px)}}
+
+#ferramentas{position:sticky;top:0;z-index:2;background:var(--fundo);padding-top:max(var(--t),12px);padding-bottom:10px}
+#busca{display:flex;align-items:center;background:var(--peca);border:1px solid var(--linha);border-radius:12px;padding-left:14px}
+#busca:focus-within{border-color:var(--cor)}
+#q{flex:1;min-width:0;height:48px;border:0;background:none;outline:0;-webkit-appearance:none}
+#q::-webkit-search-cancel-button{display:none}
+#q::placeholder{color:var(--fraca);opacity:1}
+#limpar{width:48px;height:48px;font-size:22px;color:var(--fraca)}
+nav{display:flex;gap:22px;margin-top:4px}
+nav button{min-height:44px;color:var(--fraca);font-weight:600;border-bottom:3px solid #0000}
+nav button[aria-pressed=true]{color:var(--letra);border-color:var(--agulha)}
+#filtros{display:flex;flex-direction:column;gap:10px;padding-top:6px}
+#pais{height:46px;border:1px solid var(--linha);border-radius:12px;background:var(--peca);padding:0 12px;max-width:340px;width:100%}
+#generos{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--r)*-1) 0 calc(var(--l)*-1);padding:3px var(--r) 3px var(--l)}
+#generos::-webkit-scrollbar{display:none}
+#generos button{flex:none;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--linha);background:var(--peca)}
+#generos button[aria-pressed=true]{background:var(--cor);border-color:var(--cor);color:var(--naCor)}
+
+section{padding-top:14px}
+h2{font-size:19px;font-weight:650;padding:8px 0}
+.grelha{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));column-gap:28px}
+.radio{display:flex;align-items:center;border-bottom:1px solid var(--linha);min-width:0}
+.abrir{flex:1;min-width:0;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 0}
+.textos{min-width:0;display:block}
+.textos strong,.textos small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.textos strong{font-weight:600}.textos small{color:var(--fraca);font-size:14px}
+.abrir.atual strong{color:var(--cor);font-weight:750}
+.logo{flex:none;position:relative;width:52px;height:52px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:var(--vidro);color:var(--luz);font-weight:650}
+.logo.tem{background:#fff;color:#0000}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:3px}
+.fav{flex:none;width:48px;height:48px;display:grid;place-items:center;color:var(--fraca)}
+.fav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.fav[aria-pressed=true]{color:var(--agulha)}.fav[aria-pressed=true] svg{fill:currentColor}
+.cheio{min-height:48px;padding:0 20px;border-radius:12px;background:var(--cor);color:var(--naCor);font-weight:600}
+.recado{padding:28px 0;display:grid;gap:16px;justify-items:start}.recado p{max-width:34em}
+.pe{padding:18px 0}.espera{color:var(--fraca)}
+footer{padding-top:22px;padding-bottom:22px;color:var(--fraca);font-size:14px}footer a{color:inherit}
+
+#leitor{position:fixed;z-index:3;left:0;right:0;bottom:0;background:var(--vidro);color:var(--luz);padding-bottom:var(--b)}
+#leitor .meio{display:flex;align-items:center;gap:4px;min-height:84px}
+#leitor .textos{flex:1;padding-left:10px}#leitor .textos small{color:var(--luzFraca);white-space:normal;line-height:1.25}
+#leitor .fav{color:var(--luzFraca)}#leitor .fav[aria-pressed=true]{color:var(--agulha)}
+.salto{width:44px;height:52px;display:grid;place-items:center}.salto svg{width:26px;height:26px;fill:currentColor}
+#tocar{flex:none;width:58px;height:58px;border-radius:50%;background:var(--luz);color:var(--vidro);display:grid;place-items:center}
+#tocar svg{width:28px;height:28px;fill:currentColor}
+#tocar .ii{display:none}
+:is([data-estado=tocar],[data-estado=ligar],[data-estado=semrede]) #tocar .ii{display:block}
+:is([data-estado=tocar],[data-estado=ligar],[data-estado=semrede]) #tocar .vv{display:none}
+@media(max-width:430px){#leitor #antes{display:none}}
+#aviso{position:fixed;z-index:4;left:16px;right:16px;bottom:calc(var(--b) + 98px);margin:auto;width:fit-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:12px;background:var(--letra);color:var(--fundo)}
+
+dialog{border:0;border-radius:18px;padding:22px;width:min(420px,calc(100vw - 32px));background:var(--peca);color:var(--letra)}
+dialog::backdrop{background:#0009}
+dialog h2{padding:0 0 12px;font-size:21px}dialog p{margin-bottom:14px}dialog ol{margin:0 0 16px;padding-left:1.3em}dialog li{margin-bottom:8px}
+dialog .cheio{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:14px}
+.quadro{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quadro button,.fechar{min-height:50px;border-radius:12px;border:1px solid var(--linha);width:100%}
+.quadro #semtempo{grid-column:1/-1}.fechar{margin-top:10px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="cima meio"><h1>Sintonia</h1>
+    <button id="instalar" type="button" hidden>Instalar</button>
+    <button id="dormir" type="button"><span id="dormirt"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button></div>
+  <div id="mostrador"><div id="escala" role="group" aria-label="Mostrador"></div><i id="agulha"></i></div>
+</header>
+<div id="ferramentas"><div class="meio">
+  <form id="busca" role="search"><input id="q" type="search" placeholder="Procurar uma rádio" aria-label="Procurar uma rádio" autocomplete="off" enterkeyhint="search"><button id="limpar" type="button" aria-label="Limpar" hidden>×</button></form>
+  <nav aria-label="Listas"><button type="button" data-sep="favoritas">Favoritas</button><button type="button" data-sep="portugal">Portugal</button><button type="button" data-sep="mundo">Mundo</button></nav>
+</div></div>
+<div id="filtros" class="meio" hidden><select id="pais" aria-label="País"></select><div id="generos" role="group" aria-label="Género"></div></div>
+<main id="conteudo" class="meio"></main>
+<footer class="meio"><span id="versao"></span>. Rádios do mundo: <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>. Portuguesas: <a href="https://github.com/LITUATUI/M3UPT" target="_blank" rel="noopener">M3UPT</a>.</footer>
+
+<div id="leitor" role="region" aria-label="A tocar" hidden><div class="meio">
+  <span id="llogo"></span><div class="textos"><strong id="lnome"></strong><small id="lestado" role="status"></small></div>
+  <span id="lfav"></span>
+  <button id="antes" class="salto" type="button" aria-label="Rádio anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
+  <button id="tocar" type="button" aria-label="Tocar"><svg class="vv" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="ii" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5h11v11h-11z"/></svg></button>
+  <button id="depois" class="salto" type="button" aria-label="Rádio seguinte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg></button>
+</div></div>
+<div id="aviso" role="status" hidden></div>
+
+<dialog id="tempos" aria-labelledby="ttempos"><h2 id="ttempos">Desligar sozinho</h2>
+  <div class="quadro"><button type="button" data-min="15">15 minutos</button><button type="button" data-min="30">30 minutos</button><button type="button" data-min="45">45 minutos</button><button type="button" data-min="60">1 hora</button><button type="button" data-min="0" id="semtempo">Não desligar</button></div>
+  <button type="button" class="fechar" data-fechar>Fechar</button></dialog>
+
+<dialog id="comoinstalar" aria-labelledby="ititulo"><h2 id="ititulo">Instalar a Sintonia</h2>
+  <div id="ios"><a class="cheio" href="Sintonia.mobileconfig">Descarregar o setup do iPhone</a>
+    <ol><li>Abre esta página no Safari e toca no botão de cima.</li><li>Toca em Permitir.</li><li>Abre Definições, toca em “Perfil descarregado” e depois em Instalar.</li></ol>
+    <p>Também dá sem setup: Partilhar, “Adicionar ao ecrã principal”.</p></div>
+  <div id="android"><a class="cheio" href="Sintonia.apk" download>Descarregar o setup Android</a>
+    <ol><li>Abre o ficheiro descarregado.</li><li>Se o Android pedir, deixa o browser instalar apps desta origem.</li><li>Toca em Instalar e aceita as notificações, para teres os botões com o ecrã bloqueado.</li></ol></div>
+  <div id="pc"><p>No Chrome ou no Edge, carrega no ícone de instalar, à direita na barra do endereço.</p><p>No telemóvel, abre esta mesma página e toca em Instalar.</p></div>
+  <button type="button" class="fechar" data-fechar>Fechar</button></dialog>
+<script type="module" src="radio.js"></script>
+</body>
+</html>
