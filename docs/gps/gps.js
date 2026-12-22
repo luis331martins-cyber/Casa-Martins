@@ -665,7 +665,7 @@ $("instalar").onclick=async()=>{
   const passos=ios?["Abre esta página no Safari.","Toca em Partilhar (o quadrado com a seta para cima). Se não o vires, está no menu ⋯.","Escolhe “Adicionar ao ecrã principal” e toca em Adicionar."]
     :/Android/.test(navigator.userAgent)?["Abre esta página no Chrome.","Toca no menu ⋮, no canto de cima.","Escolhe “Instalar app” ou “Adicionar ao ecrã principal”."]
     :["Abre esta página no Chrome ou no Edge.","Carrega no ícone de instalar, à direita na barra do endereço."];
-  $("setup").hidden=!/Android/.test(navigator.userAgent);$("ipassos").replaceChildren(...passos.map(t=>el("li",t)));$("comoinstalar").showModal();
+  $("setupios").hidden=SO!=="ios";$("setup").hidden=!/Android/.test(navigator.userAgent);$("ipassos").replaceChildren(...passos.map(t=>el("li",t)));$("comoinstalar").showModal();
 };
 
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
