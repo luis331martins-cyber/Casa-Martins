@@ -670,3 +670,39 @@ $("instalar").onclick=async()=>{
 };
 
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+/* ---------- atualizar ---------- */
+/* igual à versão em sw.js: sobem as duas juntas */
+const VERSAO="gps-v10", nrVersao=v=>v.replace("gps-v","");
+$("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
+async function publicada(){
+  const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
+  const v=/VERSION="(gps-v\d+)"/.exec(await r.text())?.[1];if(!v)throw new Error("versao");return v;
+}
+/* Instala os ficheiros novos todos e só depois recarrega, para não misturar versões */
+async function atualizar(){
+  const r=await navigator.serviceWorker?.getRegistration();
+  if(r){
+    await r.update();const n=r.installing||r.waiting;
+    if(n&&n.state!=="activated")await new Promise((ok,mal)=>{const t=setTimeout(()=>mal(new Error("tempo")),45000);const ve=()=>{if(n.state==="activated"){clearTimeout(t);ok()}else if(n.state==="redundant"){clearTimeout(t);mal(new Error("falhou"))}};n.addEventListener("statechange",ve);ve()});
+  }
+  location.reload();
+}
+async function porAtualizar(b,estado){
+  b.disabled=true;estado("A atualizar…");
+  try{await atualizar()}catch(e){estado("Não consegui atualizar. Vê se tens rede e tenta outra vez.");b.disabled=false}
+}
+$("datualizar").onclick=async()=>{
+  const b=$("datualizar"), estado=t=>{$("dversao").textContent=t};b.disabled=true;estado("A procurar…");
+  try{
+    if(await publicada()===VERSAO){estado(`Versão ${nrVersao(VERSAO)}. Já tens a mais recente.`);b.disabled=false;return}
+  }catch(e){estado("Não consegui ver se há versão nova. Vê se tens rede.");b.disabled=false;return}
+  porAtualizar(b,estado);
+};
+$("novidade").onclick=()=>porAtualizar($("novidade"),t=>{$("novidade").textContent=t});
+let vistoEm=0;
+async function haNova(){
+  if(document.hidden||Date.now()-vistoEm<6e5)return;
+  vistoEm=Date.now();try{$("novidade").hidden=await publicada()===VERSAO}catch(e){vistoEm=0}
+}
+setTimeout(haNova,3000);document.addEventListener("visibilitychange",haNova);setInterval(haNova,36e5);

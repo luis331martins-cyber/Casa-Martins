@@ -58,6 +58,7 @@ button:disabled{opacity:.45;cursor:default}
 #atalhos button{flex:none;width:78px;padding:2px 0 4px;font-size:13px;font-weight:600;text-align:center}
 #atalhos svg{display:block;width:52px;height:52px;margin:0 auto 6px;padding:13px;border-radius:18px;background:var(--c,var(--cor));color:#fff;pointer-events:none}
 #atalhos [data-a] svg{color:var(--naCor)}
+#novidade{min-height:50px;margin-top:12px;border-radius:18px;background:var(--cor);color:var(--naCor);font-weight:600}.pesquisa #novidade{display:none}
 #instalar{align-self:center;min-height:44px;margin:6px 0 -8px;padding:0 14px;font-size:16px;color:var(--cor)}
 #lista{margin-top:10px;overflow:auto;max-height:min(52vh,420px)}
 #lista h2{font-size:15px;font-weight:600;color:var(--fraca);margin:0;padding:8px 0 2px}
@@ -244,6 +245,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <button data-p="shop:supermarket" style="--c:#7048e8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.500L8 15h9.500L20 7.500H6.500"/><circle cx="9" cy="19" r="1.300"/><circle cx="16.500" cy="19" r="1.300"/></svg>Compras</button>
   </div>
   <div id="lista" hidden></div>
+  <button id="novidade" hidden>Há uma versão nova. Atualizar</button>
   <button id="instalar" hidden>Instalar a app</button>
 </div>
 <div id="lado">
@@ -278,6 +280,9 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 </dialog>
 <dialog id="definicoes" class="cartao" aria-labelledby="dtit">
   <header><h1 id="dtit">Definições</h1><button id="fdef">Pronto</button></header>
+  <section><h2>A app</h2>
+    <div class="grupo"><div class="op"><span>Atualizar a app<small id="dversao" role="status"></small></span><button id="datualizar">Atualizar</button></div></div>
+  </section>
   <section><h2>Aspeto</h2>
     <div class="grupo">
     <div class="op larga"><div id="temas" class="seg" role="group" aria-label="Claro ou escuro"><button data-t="auto">Automático</button><button data-t="claro">Claro</button><button data-t="escuro">Escuro</button></div></div>

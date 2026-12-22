@@ -34,7 +34,7 @@ App separada, com ícone próprio: <https://luis331martins-cyber.github.io/Casa-
 - **Trânsito** (opcional): botão do semáforo no mapa. Precisa de uma chave grátis do TomTom, que cada um cola no seu aparelho; não a ponhas no
   repositório, que é público. Com ela, os percursos de carro contam com as demoras e são revistos de 3 em 3 minutos.
 - A localização só funciona com a app aberta no ecrã.
-- Ao mudar ficheiros, sobe a versão em [`docs/gps/sw.js`](docs/gps/sw.js).
+- Ao mudar ficheiros, sobe a versão em [`docs/gps/sw.js`](docs/gps/sw.js) e em `VERSAO`, em [`docs/gps/gps.js`](docs/gps/gps.js): é assim que o botão **Atualizar** sabe que há uma nova.
 
 ## Contas e código da casa
 
