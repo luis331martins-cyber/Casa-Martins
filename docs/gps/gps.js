@@ -7,7 +7,7 @@ import {dist,rumo,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progre
 import {BONECOS,NOMES,CORES} from "./bonecos.js";
 import {vestirMapa,satelite,continente} from "./estilo.js";
 import {TIPOS,sinal} from "./alertas.js";
-import * as casa from "./partilha.js";
+import * as casa from "./conta.js";
 import {icone} from "./icones.js";
 import {limiteOSM} from "./limites.js";
 /* Serviços abertos, sem chave nem conta: mapa (OpenFreeMap), moradas (Photon) e percursos (OSRM da FOSSGIS) */
@@ -21,8 +21,10 @@ const TT_MAPA=(o,escuro)=>`${TT}maps/orbis/traffic/${o}/raster/tile/{z}/{x}/{y}?
 const LISBOA=[-9.14,38.72];
 
 const $=id=>document.getElementById(id);
+const LISTAS=["favoritos","minhas","alertas","recentes"], NA_CONTA=["tomtom","verTransito","casa","trabalho","definicoes",...LISTAS];
+let aReceber=false, primeiraVez=false, tEnviar=0, aEnviar=false;
 const ler=(k,d)=>{try{return JSON.parse(localStorage.getItem("gps:"+k))??d}catch(e){return d}};
-const guardar=(k,v)=>{try{localStorage.setItem("gps:"+k,JSON.stringify(v))}catch(e){}if(/^(casa|trabalho|favoritos)$/.test(k))setTimeout(marcarMeus)};
+const guardar=(k,v)=>{try{localStorage.setItem("gps:"+k,JSON.stringify(v))}catch(e){}if(/^(casa|trabalho|favoritos)$/.test(k))setTimeout(marcarMeus);if(NA_CONTA.includes(k))mudou(k)};
 const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
 
 let chave=ler("tomtom",""), verTransito=ler("verTransito",true);
@@ -45,7 +47,7 @@ function abreApp(n,u){
 }
 
 /* ---------- mapa ---------- */
-/* Definições: ficam só neste aparelho. As que faltam usam estas. */
+/* Definições: ficam neste aparelho e na conta, se houver. As que faltam usam estas. */
 const DEF={tema:"auto",cor:"azul",vista:"3d",mapa:"desenho",paises:["PT"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"g:rui",ritmo:"1",vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
 if(!def.qualvoz)def.qualvoz=DEF.qualvoz;
@@ -546,7 +548,7 @@ $("limpar").onclick=()=>{limpar();$("q").focus()};
 $("cancelar").onclick=()=>{limpar();$("q").blur()};
 $("mapa").addEventListener("pointerdown",()=>{$("lista").hidden=true;aPesquisar(false);$("q").blur()});
 
-/* ---------- Casa e Trabalho (ficam só neste aparelho) ---------- */
+/* ---------- Casa e Trabalho ---------- */
 const FAV={casa:"Casa",trabalho:"Trabalho"};
 $("atalhos").onclick=e=>{
   const b=e.target.closest("button"), k=b?.dataset.a;if(b?.dataset.p)return perto(b);if(!k)return;
@@ -614,7 +616,7 @@ $("accoes").onclick=e=>{
   aviso(`Guardado como ${FAV[k]}.`);
 };
 
-/* ---------- moradas corrigidas por ti (ficam só neste aparelho): número no mapa e primeiras na pesquisa ---------- */
+/* ---------- moradas corrigidas por ti: número no mapa e primeiras na pesquisa ---------- */
 let placas=[], corr=null;
 const simples=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function minhasDe(q){const t=simples(q).split(/[\s,]+/).filter(Boolean);return [...minhas,...favoritos].filter(d=>{const m=simples(d.nome+" "+d.morada);return t.every(x=>/^\d/.test(x)?m.split(/[\s,]+/).includes(x):m.includes(x))})}
@@ -704,7 +706,7 @@ function pintarMarcas(){
   marcas=!mapa?[]:todos().filter(a=>TIPOS[a.tipo]).map(a=>{
     const b=el("button",null,"marca");b.innerHTML=sinal(a.tipo);b.setAttribute("aria-label",TIPOS[a.tipo][0]+", apagar");
     b.onclick=e=>{e.stopPropagation();const n=TIPOS[a.tipo][0];
-      if(a.id){if(confirm(`${n}: ${a.meu?"marcaste tu":"marcado por "+a.nome}, ${haQuanto(a.t)}. Já não está lá? Apaga para todos.`))casa.apagar(a.id).catch(()=>aviso("Não consegui apagar. Vê se tens rede."));return}
+      if(a.id){if(confirm(`${n}: ${a.meu?"marcado aqui":"marcado noutro aparelho teu"}, ${haQuanto(a.t)}. Já não está lá? Apaga em todos os aparelhos.`))casa.apagar(a.id).catch(()=>aviso("Não consegui apagar. Vê se tens rede."));return}
       if(confirm(`Apagar “${n}” do mapa?`)){alertas=alertas.filter(x=>x!==a);guardar("alertas",alertas);pintarMarcas()}};
     return new maplibregl.Marker({element:b}).setLngLat(a.p).addTo(mapa)});
 }
@@ -766,52 +768,124 @@ function contarRadares(){
   $("dradares").textContent=eu&&!radares.permitido(eu.p)?"Só em Portugal e Espanha":e.oficiais?`${e.oficiais} oficiais${e.outros?` e mais ${e.outros} na tua região`:""}`:"A lista ainda não chegou";
 }
 
-/* ---------- ligação à casa ---------- */
+/* ---------- a tua conta: os mesmos dados em todos os aparelhos ---------- */
+/* Listas juntam-se quando se entra; no resto vale o que está na conta */
+/* dependem da força, do ecrã e das vozes de cada aparelho */
+const DO_APARELHO=["predios","grande","tam","qualvoz"];
+const paraConta=(k,v)=>k==="definicoes"&&v?Object.fromEntries(Object.entries(v).filter(([x])=>!DO_APARELHO.includes(x))):v;
+const MOSTRAR={
+  tomtom:v=>{chave=v||"";queixa=0;camadaTransito();verSat();numerosTT();$("transito").setAttribute("aria-pressed",!!chave&&verTransito)},
+  verTransito:v=>{verTransito=v!==false;camadaTransito();$("transito").setAttribute("aria-pressed",!!chave&&verTransito)},
+  favoritos:v=>{favoritos=v||[];pintarFavoritos();pintarEstrela()},
+  minhas:v=>{minhas=v||[];pintarPlacas();if(portasFeitas)desenharPortas()},
+  alertas:v=>{alertas=v||[];pintarMarcas()},
+  definicoes:v=>{const antes=JSON.stringify([def.tema,def.mapa,def.portas]);def={...def,...v};vestir();if(JSON.stringify([def.tema,def.mapa,def.portas])!==antes)estilo();virarMapa();pintarEu();retrato();pintarPaises();radaresNoMapa();velocidade()}
+};
+function daConta(k,v){
+  if(k==="definicoes")v={...def,...v};
+  if(JSON.stringify(ler(k,null))===JSON.stringify(v))return;
+  aReceber=true;guardar(k,v);aReceber=false;MOSTRAR[k]?.(v);
+  if($("definicoes").open)encherDef();
+}
+/* o que mudou aqui e a conta ainda não tem; fica guardado para quando houver rede */
+const porEnviar=()=>new Set(ler("porEnviar",[]));
+function mudou(k){
+  if(aReceber||!ler("conta",null))return;
+  guardar("porEnviar",[...porEnviar().add(k)]);clearTimeout(tEnviar);tEnviar=setTimeout(enviar,700);
+}
+async function enviar(){
+  const l=[...porEnviar()];if(!l.length||!casa.ligado()||primeiraVez||aEnviar)return;
+  aEnviar=true;const o=Object.fromEntries(l.map(k=>[k,paraConta(k,ler(k,null))]));
+  try{
+    await casa.escrever(o);
+    guardar("porEnviar",[...porEnviar()].filter(k=>!(k in o)||JSON.stringify(paraConta(k,ler(k,null)))!==JSON.stringify(o[k])));
+  }catch(e){}
+  aEnviar=false;if(porEnviar().size){clearTimeout(tEnviar);tEnviar=setTimeout(enviar,5000)}
+}
+function receberDados(o){
+  if(primeiraVez){
+    for(const k of NA_CONTA){
+      const meu=ler(k,null), dela=o[k];
+      if(LISTAS.includes(k)&&meu?.length){
+        const junto=[...dela||[],...meu.filter(x=>!(dela||[]).some(y=>dist(x.p,y.p)<15&&(x.tipo||"")===(y.tipo||"")))];
+        if(junto.length!==(dela||[]).length)guardar("porEnviar",[...porEnviar().add(k)]);
+        daConta(k,k==="recentes"?junto.slice(0,8):junto);
+      }else if(dela!=null&&dela!=="")daConta(k,dela);
+      else if(meu!=null&&meu!=="")guardar("porEnviar",[...porEnviar().add(k)]);
+    }
+    primeiraVez=false;enviar();return;
+  }
+  const fica=porEnviar();for(const k of NA_CONTA)if(k in o&&!fica.has(k))daConta(k,o[k]);
+}
 let conhecidos=null, porMarcar=null;
-function receber(l){
+function receberAvisos(l){
   daCasa=l;pintarMarcas();
-  /* os que chegam de novo, a menos de 15 km, dizem-se logo */
+  /* os que chegam de novo de outro aparelho, a menos de 15 km, dizem-se logo */
   for(const a of l){
-    if(conhecidos&&!conhecidos.has(a.id)&&!a.meu&&eu&&dist(eu.p,a.p)<15000){const d=dist(eu.p,a.p);aviso(`${a.nome} marcou ${TIPOS[a.tipo]?.[0].toLowerCase()||"um aviso"} a ${metros(d)} daqui`,8000);dizer(`${a.nome} marcou polícia a ${metrosFalados(d)} daqui`,["marcaram",daqui(d)])}
+    if(conhecidos&&!conhecidos.has(a.id)&&!a.meu&&eu&&dist(eu.p,a.p)<15000){const d=dist(eu.p,a.p);aviso(`Marcaram ${TIPOS[a.tipo]?.[0].toLowerCase()||"um aviso"} a ${metros(d)} daqui`,8000);dizer(`Marcaram polícia a ${metrosFalados(d)} daqui`,["marcaram",daqui(d)])}
     if(a.meu&&!ditos.has(a.id)&&Date.now()-a.t<6e4)ditos.set(a.id,Date.now()+3e5);
   }
   conhecidos=new Set(l.map(a=>a.id));
 }
 setInterval(()=>{if(daCasa.some(a=>Date.now()-a.t>=casa.DURA)){daCasa=daCasa.filter(a=>Date.now()-a.t<casa.DURA);pintarMarcas()}},3e4);
-async function ligarCasa(){
-  conhecidos=null;
-  const n=await casa.ligar(receber,()=>{daCasa=[];pintarMarcas()});
-  if(n)guardar("familia",n);return n;
-}
-const porqueCasa=e=>e.message==="casa"||e.code==="permission-denied"?"Esta conta ainda não está numa casa. Entra primeiro na app Casa Martins.":/invalid|wrong|not-found/.test(e.code||"")?"O nome de utilizador ou o PIN não estão certos.":e.code==="auth/too-many-requests"?"Demasiadas tentativas. Espera uns minutos.":"Não consegui ligar. Vê se tens rede e tenta outra vez.";
+let aLigar=null;
+const ligarConta=()=>aLigar||=(async()=>{
+  conhecidos=null;let espera=[], pronto=false;
+  const c=await casa.ligar({dados:o=>pronto?receberDados(o):espera.push(o),avisos:receberAvisos,cair:()=>{daCasa=[];pintarMarcas()}});
+  if(!c)return null;
+  const velha=ler("conta",null);
+  if(velha?.uid!==c.uid){
+    /* outra conta neste aparelho: não misturar os dados de uma com os da outra sem perguntar */
+    const outra=ler("ultimaConta",null);
+    if(outra&&outra!==c.uid&&NA_CONTA.some(k=>LISTAS.includes(k)?ler(k,[])?.length:/casa|trabalho|tomtom/.test(k)&&ler(k,null))&&!confirm("Este aparelho tem dados de outra conta. Juntá-los a esta?")){
+      aReceber=true;for(const k of NA_CONTA)if(k!=="definicoes"&&k!=="verTransito"){const v=LISTAS.includes(k)?[]:null;guardar(k,v);MOSTRAR[k]?.(v)}aReceber=false;
+    }
+    guardar("porEnviar",[]);primeiraVez=true;
+  }
+  guardar("conta",c);guardar("ultimaConta",c.uid);
+  pronto=true;espera.forEach(receberDados);if(!primeiraVez)enviar();
+  return c;
+})().finally(()=>aLigar=null);
+const porqueConta=e=>{const c=e.code||"";return e.message==="casa"?"Esse e-mail já é da app Casa Martins. Cria a conta do Rumo com outro e-mail ou só com um nome."
+  :/email-already/.test(c)?"Já existe uma conta com esse nome. Se é tua, toca em Entrar.":/weak-password/.test(c)?"A palavra-passe tem de ter pelo menos 6 letras ou números.":/invalid-email|missing-email/.test(c)?"Esse e-mail ou nome não serve. Usa só letras, números e pontos."
+  :/invalid|wrong|not-found|missing-password/.test(c)?"O nome ou a palavra-passe não estão certos. Se ainda não tens conta, toca em Criar conta.":c==="auth/too-many-requests"?"Demasiadas tentativas. Espera uns minutos.":"Não consegui ligar. Vê se tens rede e tenta outra vez."};
 async function marcarPolicia(o){
   try{
-    if(!casa.ligado()&&!await ligarCasa()){porMarcar=o;return pedirConta()}
+    if(!casa.ligado()&&!await ligarConta()){porMarcar=o;return pedirConta()}
     const foi=casa.marcar("policia",o.p,o.rumo).then(()=>true);
     const r=await Promise.race([foi,new Promise(r=>setTimeout(()=>r(false),8000))]);
-    aviso(r?"Polícia marcada. A casa já vê no mapa.":"Sem rede. Segue quando a ligação voltar, se deixares a app aberta.",7000);
-  }catch(e){aviso(porqueCasa(e),8000)}
+    aviso(r?"Polícia marcada. Aparece em todos os aparelhos com a tua conta.":"Sem rede. Segue quando a ligação voltar, se deixares a app aberta.",7000);
+  }catch(e){aviso(porqueConta(e),8000)}
 }
 function pedirConta(){$("cerro").textContent="";$("cpin").value="";$("dconta").showModal()}
-$("fconta").onsubmit=async e=>{
-  e.preventDefault();const b=$("cok");if(b.disabled)return;b.disabled=true;$("cerro").textContent="";
+async function abrirConta(nova){
+  const b=[$("cok"),$("cnova")];if(b[0].disabled||!$("fconta").reportValidity())return;b.forEach(x=>x.disabled=true);$("cerro").textContent="Um momento…";
   try{
-    await casa.entrar($("cnome").value,$("cpin").value);$("cpin").value="";
-    await ligarCasa();$("dconta").close();encherDef();
-    const o=porMarcar;porMarcar=null;if(o)marcarPolicia(o);else aviso("Ligado à casa.");
-  }catch(x){$("cerro").textContent=porqueCasa(x)}
-  b.disabled=false;
+    await casa.entrar($("cnome").value,$("cpin").value,nova);$("cpin").value="";
+    await ligarConta();$("dconta").close();encherDef();
+    const o=porMarcar;porMarcar=null;if(o)marcarPolicia(o);else aviso(nova?"Conta criada. Entra com ela no outro aparelho.":"Entraste. Os teus dados estão a chegar.",7000);
+  }catch(x){$("cerro").textContent=porqueConta(x)}
+  b.forEach(x=>x.disabled=false);
+}
+$("fconta").onsubmit=e=>{e.preventDefault();abrirConta(false)};
+$("cnova").onclick=()=>abrirConta(true);
+$("cesqueci").onclick=async()=>{
+  const q=$("cnome").value.trim();
+  if(!q.includes("@")){$("cerro").textContent=q?"As contas só com nome não têm como recuperar a palavra-passe.":"Escreve primeiro o teu e-mail.";return}
+  try{await casa.recuperar(q);$("cerro").textContent="Se houver conta com esse e-mail, chega lá uma mensagem para escolheres outra palavra-passe."}catch(e){$("cerro").textContent=porqueConta(e)}
 };
 $("cfechar").onclick=()=>$("dconta").close();
 $("dconta").addEventListener("close",()=>{if(!casa.ligado())porMarcar=null});
 $("dligar").onclick=async()=>{
-  if(ler("familia","")){
-    if(!confirm("Deixar de partilhar neste aparelho? Se usas a app da casa neste mesmo browser, também sai de lá."))return;
-    guardar("familia","");daCasa=[];pintarMarcas();encherDef();return casa.sair().catch(()=>{});
+  if(ler("conta",null)){
+    if(porEnviar().size&&casa.ligado())await Promise.race([enviar(),new Promise(r=>setTimeout(r,4000))]);
+    if(!confirm(porEnviar().size?"Há mudanças que ainda não chegaram à conta. Sair mesmo assim? Ficam só neste aparelho.":"Sair da conta neste aparelho? O que tens guardado continua aqui e na conta."))return;
+    localStorage.removeItem("gps:conta");daCasa=[];pintarMarcas();encherDef();return casa.sair().catch(()=>{});
   }
-  try{if(await ligarCasa())encherDef();else{porMarcar=null;pedirConta()}}catch(e){aviso(porqueCasa(e),8000)}
+  try{if(await ligarConta())encherDef();else{porMarcar=null;pedirConta()}}catch(e){pedirConta();$("cerro").textContent=porqueConta(e)}
 };
-if(ler("familia","")){const tenta=()=>casa.ligado()||ligarCasa().then(n=>{if(!n)guardar("familia","")}).catch(()=>{});tenta();addEventListener("online",tenta);setInterval(tenta,6e4)}
+{const tenta=()=>{if(ler("conta",null)&&!casa.ligado())ligarConta().then(c=>{if(!c)localStorage.removeItem("gps:conta")}).catch(()=>{});else enviar()};
+localStorage.removeItem("gps:familia");tenta();addEventListener("online",tenta);setInterval(tenta,6e4)}
 
 /* ---------- destino e percurso ---------- */
 /* Os locais trazem só a terra: a rua e o número vêm da porta mais perto */
@@ -1060,7 +1134,7 @@ function encherDef(){
   for(const k of ["casa","trabalho"]){const d=ler(k,null);$("d"+k).textContent=d?d.morada||"Guardado":"Por definir";document.querySelector(`[data-apaga=${k}]`).disabled=!d}
   $("dminhas").textContent=minhas.length?`${minhas.length} no mapa`:"Nenhuma";document.querySelector("[data-apaga=minhas]").disabled=!minhas.length;
   $("dalertas").textContent=alertas.length?`${alertas.length} no mapa`:"Nenhum";document.querySelector("[data-apaga=alertas]").disabled=!alertas.length;
-  const fam=ler("familia","");$("dfamilia").textContent=fam?`Ligado como ${fam}`:"Desligado";$("dligar").textContent=fam?"Desligar":"Ligar";
+  const cta=ler("conta",null);$("dcontanome").textContent=cta?`Entraste como ${cta.nome}`:"Tudo igual no telemóvel e no rádio";$("dligar").textContent=cta?"Sair":"Entrar";
   const n=ler("recentes",[]).length;$("drecentes").textContent=n?`${n} ${n===1?"guardada":"guardadas"}`:"Nenhuma";document.querySelector("[data-apaga=recentes]").disabled=!n;
 }
 /* o teu boneco é o botão do menu */
@@ -1170,7 +1244,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v31", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v32", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

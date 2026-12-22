@@ -176,7 +176,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 #dconta label,#dcorrigir label{display:block;font-weight:600;margin-top:12px}#cerro{min-height:21px;color:var(--erro)}
 #tchave,#dconta input,#dcorrigir input{width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2);font-size:16px}
 #testado{min-height:21px}#testado.erro{color:var(--erro)}
-.lado{display:flex;gap:8px}.lado button{flex:1;min-height:48px;border-radius:12px;background:var(--fundo2);font-weight:600}
+.lado{display:flex;gap:8px}.lado+.lado{margin-top:8px}.lado button{flex:1;min-height:48px;border-radius:12px;background:var(--fundo2);font-weight:600}
 .lado #tguardar,#cok,#iok{background:var(--cor);color:var(--naCor)}
 #iok{width:100%;min-height:48px;border-radius:12px;font-weight:600}
 #definicoes{width:min(620px,100%);max-width:none;max-height:none;height:calc(100% - var(--t) - 12px);margin:auto auto 0;padding:0;border-radius:14px 14px 0 0;background:var(--grupo)}
@@ -307,6 +307,10 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 </dialog>
 <dialog id="definicoes" class="cartao" aria-labelledby="dtit">
   <header><h1 id="dtit">Definições</h1></header>
+  <section><h2>A tua conta</h2>
+    <div class="grupo"><div class="op"><span>Conta do Rumo<small id="dcontanome"></small></span><button id="dligar">Entrar</button></div></div>
+    <p>Guarda a Casa, o Trabalho, os favoritos, as pesquisas, as moradas corrigidas, os avisos, as definições e a chave do TomTom. As fotografias e a voz ficam em cada aparelho.</p>
+  </section>
   <section><h2>A app</h2>
     <div class="grupo"><div class="op"><span>Rumo<small id="dversao" role="status"></small><small id="dlista"></small></span><button id="datualizar">Atualizar</button></div></div>
   </section>
@@ -367,7 +371,6 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <div class="grupo">
     <div class="op"><span>Casa<small id="dcasa"></small></span><button data-fixa="casa">Estou aqui</button><button data-apaga="casa">Apagar</button></div>
     <div class="op"><span>Trabalho<small id="dtrabalho"></small></span><button data-fixa="trabalho">Estou aqui</button><button data-apaga="trabalho">Apagar</button></div>
-    <div class="op"><span>Polícia partilhada com a casa<small id="dfamilia"></small></span><button id="dligar">Ligar</button></div>
     <div class="op"><span>Moradas que corrigiste<small id="dminhas"></small></span><button data-apaga="minhas">Apagar</button></div>
     <div class="op"><span>Avisos que marcaste<small id="dalertas"></small></span><button data-apaga="alertas">Apagar</button></div>
     <div class="op"><span>Pesquisas recentes<small id="drecentes"></small></span><button data-apaga="recentes">Apagar</button></div>
@@ -387,7 +390,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <div class="opcoes" id="players"></div>
   <form method="dialog"><button class="fim">Fechar</button></form></dialog>
 <dialog id="dreportar" class="cartao folha" aria-labelledby="rtit"><h1 id="rtit">O que há aqui?</h1>
-  <div id="tipos"></div><p>A Polícia aparece a toda a casa, durante uma hora, com o teu nome. O resto fica só no teu mapa.</p>
+  <div id="tipos"></div><p>A Polícia aparece em todos os aparelhos com a tua conta, durante uma hora. O resto fica só no teu mapa.</p>
   <h2>Guardar o sítio onde estou</h2>
   <div id="aqui" class="mais"><button data-aqui="casa">Casa</button><button data-aqui="trabalho">Trabalho</button><button data-aqui="favorito">Favorito</button><button data-aqui="numero">Pôr número</button></div>
   <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
@@ -410,17 +413,19 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <div class="mais"><button type="button" id="maqui">Estou lá agora</button><button type="button" id="mmapa">Acertar no mapa</button></div>
   <p id="mnota" role="status"></p>
   <div class="lado"><button type="button" id="mfechar">Cancelar</button><button id="mok">Guardar</button></div></form></dialog>
-<dialog id="dconta" class="cartao" aria-labelledby="ctit"><h1 id="ctit">Ligar à casa</h1>
-  <p>Usa o nome de utilizador e o PIN da app Casa Martins. Só é preciso uma vez em cada aparelho.</p>
-  <form id="fconta"><label for="cnome">Nome de utilizador</label><input id="cnome" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
-  <label for="cpin">PIN</label><input id="cpin" type="password" inputmode="numeric" autocomplete="current-password" required>
+<dialog id="dconta" class="cartao" aria-labelledby="ctit"><h1 id="ctit">Conta do Rumo</h1>
+  <p>Cria a conta uma vez e entra com ela em cada aparelho. Não é a da app Casa Martins.</p>
+  <form id="fconta"><label for="cnome">E-mail ou nome</label><input id="cnome" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+  <label for="cpin">Palavra-passe</label><input id="cpin" type="password" autocomplete="current-password" minlength="6" required>
   <p id="cerro" class="erro" role="status"></p>
-  <div class="lado"><button type="button" id="cfechar">Fechar</button><button id="cok">Ligar</button></div></form></dialog>
+  <div class="lado"><button type="button" id="cnova">Criar conta</button><button id="cok">Entrar</button></div>
+  <div class="lado"><button type="button" id="cesqueci">Esqueci-me</button><button type="button" id="cfechar">Fechar</button></div>
+  <p>Com e-mail podes recuperar a palavra-passe. Só com nome, não.</p></form></dialog>
 <dialog id="dtransito" class="cartao" aria-labelledby="ttitulo">
   <h1 id="ttitulo">Trânsito em tempo real</h1>
   <label id="tver" hidden><input id="tmapa" type="checkbox"> Mostrar no mapa</label>
   <div id="tcomo"><p>Usa o TomTom, com uma chave tua (grátis e sem cartão):</p>
-  <ol><li>Cria conta em <a href="https://my.tomtom.com" target="_blank" rel="noopener">my.tomtom.com</a>.</li><li>Em Keys, abre API &amp; SDK Keys e copia a chave.</li><li>Cola-a aqui. Fica só neste aparelho.</li></ol></div>
+  <ol><li>Cria conta em <a href="https://my.tomtom.com" target="_blank" rel="noopener">my.tomtom.com</a>.</li><li>Em Keys, abre API &amp; SDK Keys e copia a chave.</li><li>Cola-a aqui. Fica neste aparelho e na tua conta, se entrares.</li></ol></div>
   <label for="tchave">Chave do TomTom</label>
   <input id="tchave" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
   <p id="testado" role="status"></p>
