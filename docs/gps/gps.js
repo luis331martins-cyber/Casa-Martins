@@ -123,7 +123,12 @@ if(mapa){
   $("bussola").onclick=()=>{porCentrar(false);mapa.easeTo({bearing:0,pitch:0,padding:{top:0,bottom:0,left:0,right:0},center:eu?.p||mapa.getCenter(),duration:500})};
   /* Toque demorado: escolher um ponto do mapa como destino */
   let t0;const largar=()=>clearTimeout(t0);
-  const escolher=l=>{if(!viagem)abrir({nome:"Ponto no mapa",morada:`${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}`,p:[l.lng,l.lat]},false)};
+  const escolher=async l=>{
+    if(viagem)return;
+    const d={nome:"Ponto no mapa",morada:`${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}`,p:[l.lng,l.lat]};abrir(d,false);
+    const m=await moradaDe(d.p);if(!m)return;
+    Object.assign(d,m);if(destino===d&&!viagem){$("nome").textContent=d.nome;$("morada").textContent=d.morada}
+  };
   mapa.on("touchstart",e=>{largar();if(e.points.length===1)t0=setTimeout(()=>escolher(e.lngLat),600)});
   for(const n of ["touchend","touchcancel","touchmove","move"])mapa.on(n,largar);
   mapa.on("contextmenu",e=>{largar();escolher(e.lngLat)});
@@ -258,6 +263,30 @@ function local(f){
   const p=f.properties.geocoding||f.properties, rua=[p.street,p.housenumber].filter(Boolean).join(" "), nome=p.name||rua||p.city||"Local";
   return {nome,morada:[...new Set([p.name&&rua,p.postcode,p.district,p.city,p.county,p.country==="Portugal"?"":p.country])].filter(x=>x&&x!==nome).slice(0,3).join(", "),p:f.geometry.coordinates};
 }
+/* Números de porta: o OpenStreetMap tem poucos fora das cidades; com a chave, pergunta-se ao TomTom */
+function moradaTT(a,p){
+  const nome=[a.streetName||a.street,a.streetNumber].filter(Boolean).join(" ");
+  return nome&&{nome,morada:[...new Set([a.extendedPostalCode||a.postalCode,a.municipalitySubdivision,a.municipality,a.countryCode==="PT"?"":a.country])].filter(Boolean).slice(0,3).join(", "),p};
+}
+async function portasTT(q,c0,signal){
+  const u=new URL(`${TT}search/2/geocode/${encodeURIComponent(q)}.json`);
+  for(const [k,v] of Object.entries({key:chave,language:"pt-PT",limit:3,lat:c0[1].toFixed(2),lon:c0[0].toFixed(2)}))u.searchParams.set(k,v);
+  try{
+    const r=await fetch(u,{signal:AbortSignal.any?AbortSignal.any([signal,AbortSignal.timeout(6000)]):signal});if(!r.ok)return [];
+    return (await r.json()).results.filter(x=>x.address?.streetNumber).map(x=>moradaTT(x.address,[x.position.lon,x.position.lat])).filter(Boolean);
+  }catch(e){return []}
+}
+/* Morada de um sítio em que se carregou no mapa */
+async function moradaDe(p){
+  if(chave)try{
+    const r=await fetch(`${TT}search/2/reverseGeocode/${p[1].toFixed(6)},${p[0].toFixed(6)}.json?language=pt-PT&radius=100&key=${encodeURIComponent(chave)}`);
+    const m=r.ok&&moradaTT((await r.json()).addresses?.[0]?.address||{},p);if(m)return m;
+  }catch(e){}
+  try{
+    const r=await fetch(`https://photon.komoot.io/reverse?lon=${p[0].toFixed(6)}&lat=${p[1].toFixed(6)}&radius=0.1&limit=1&lang=default`);
+    const f=r.ok&&(await r.json()).features[0];return f?{...local(f),p}:null;
+  }catch(e){return null}
+}
 async function pesquisar(q,outra=true){
   cQ?.abort();const c=cQ=new AbortController();
   const u=new URL(outra?MORADAS:MORADAS2);u.searchParams.set("q",q);u.searchParams.set("limit","7");
@@ -267,12 +296,14 @@ async function pesquisar(q,outra=true){
   const c0=eu?.p||ultimo||LISBOA;
   if(outra){u.searchParams.set("lon",c0[0].toFixed(2));u.searchParams.set("lat",c0[1].toFixed(2))}
   else u.searchParams.set("viewbox",[c0[0]-.5,c0[1]+.5,c0[0]+.5,c0[1]-.5].map(x=>x.toFixed(2)).join());
+  const portas=chave&&/\p{L}.*\d/u.test(q)?portasTT(q,c0,c.signal):[];
   try{
     const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);
-    const itens=(await r.json()).features.map(local);
+    const deles=(await r.json()).features.map(local), nossas=await portas, itens=[...nossas,...deles.filter(d=>!nossas.some(n=>dist(n.p,d.p)<15))];
     if(c===cQ&&!c.signal.aborted)mostrar("",itens,itens.length?"":"Nada encontrado. Experimenta juntar a localidade.");
   }catch(e){
     if(c.signal.aborted)return;
+    const nossas=await portas;if(c.signal.aborted)return;if(nossas.length)return mostrar("",nossas);
     if(outra&&navigator.onLine){clearTimeout(tQ);tQ=setTimeout(()=>pesquisar(q,false),1200);return}
     mostrar("",[],navigator.onLine?"A pesquisa não respondeu. Tenta daqui a pouco.":"Sem rede para pesquisar.")}
 }
@@ -673,7 +704,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v11", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v12", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
