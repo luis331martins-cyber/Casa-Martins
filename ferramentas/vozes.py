@@ -5,7 +5,7 @@ Vozes feitas por computador: Piper pt_PT-tugão (CC0) e Supertonic 3 (OpenRAIL-M
 Uso: vozes.py pasta_dos_modelos docs/gps/vozes voz [voz ...]
   pasta: tugao.onnx(.json) de huggingface.co/rhasspy/piper-voices; st/onnx e st/voice_styles de huggingface.co/Supertone/supertonic-3
   precisa de piper-tts, onnxruntime, numpy e ffmpeg"""
-import concurrent.futures as cf,json,os,struct,subprocess,sys,unicodedata
+import json,os,struct,subprocess,sys,unicodedata
 import numpy as np,onnxruntime as ort
 VOZES={'rui':'tugao','ines':'F2','marta':'F4'}
 RITMOS={'normal':1,'devagar':.85,'depressa':1.2}
@@ -60,27 +60,27 @@ def apara(w,sr):
     w=w[max(0,v[0]-int(.03*sr)):v[-1]+int(.06*sr)].copy();f=int(.008*sr);w[:f]*=np.linspace(0,1,f);w[-f:]*=np.linspace(1,0,f)
     w=w*.13/np.sqrt(np.mean(w**2));m=np.abs(w).max();return w*(.95/m if m>.95 else 1)
 def mp3(a):
-    w,sr,r=a
-    for vez in range(4):  # o ffmpeg às vezes bloqueia; repete-se
-      try:return subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(sr),'-ac','1','-i','-','-af',f'atempo={r}','-ar','24000','-b:a','32k','-map_metadata','-1','-write_xing','0','-f','mp3','-'],input=w.astype('<f4').tobytes(),stdout=subprocess.PIPE,check=True,timeout=40).stdout
-      except subprocess.TimeoutExpired:
-        if vez==3:raise
+    w,sr,r=a;return subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(sr),'-ac','1','-i','-','-af',f'atempo={r}','-ar','24000','-b:a','32k','-map_metadata','-1','-write_xing','0','-f','mp3','-'],input=w.astype('<f4').tobytes(),stdout=subprocess.PIPE,check=True,timeout=15).stdout
 def main():
     os.makedirs(sys.argv[2],exist_ok=True)
     for voz in sys.argv[3:]:
-        f=Piper() if VOZES[voz]=='tugao' else Supertonic(VOZES[voz]);W={};mau=[]
+        f=Piper() if VOZES[voz]=='tugao' else Supertonic(VOZES[voz]);W={};M={};mau=[]
         for k,t in F.items():
             melhor=None
             for s in range(6):
                 w,sr=f(t,s);w=apara(w,sr);d=len(w)/sr;esp=.37+len(t)*.031 if VOZES[voz]=="tugao" else .04+len(t)*.051;erro=abs(np.log(max(d,.01)/esp))
-                if melhor is None or erro<melhor[0]:melhor=(erro,w,sr,d)
+                if melhor is None or erro<melhor[0]:
+                    # converte-se logo: há sons que bloqueiam o ffmpeg, e então tenta-se outra leitura da frase
+                    try:m=[mp3((w,sr,x)) for x in RITMOS.values()]
+                    except (subprocess.TimeoutExpired,subprocess.CalledProcessError) as x:print('não converteu:',k,s,type(x).__name__,flush=True);continue
+                    melhor=(erro,len(w)/sr,m)
                 if erro<.45:break
-            W[k]=melhor[1:3]
-            if melhor[0]>=.45:mau.append((k,round(melhor[3],2)))
-        for r,x in RITMOS.items():
-            with cf.ThreadPoolExecutor(4) as e:M=list(e.map(mp3,[(w,sr,x) for w,sr in W.values()]))
-            ix={};p=0
-            for k,m in zip(W,M):ix[k]=[p,len(m)];p+=len(m)
-            j=json.dumps(ix,separators=(',',':')).encode();open(f'{sys.argv[2]}/{voz}-{r}.bin','wb').write(struct.pack('<I',len(j))+j+b''.join(M))
-        print(voz,len(W),'frases;',round(sum(len(w)/sr for w,sr in W.values())),'s;',p//1000,'KB; duração estranha:',mau,flush=True)
+            if melhor is None:raise SystemExit(f'{voz}: nenhuma leitura de "{t}" serviu')
+            W[k],M[k]=melhor[1:]
+            if melhor[0]>=.45:mau.append((k,round(melhor[1],2)))
+        for i,r in enumerate(RITMOS):
+            ix={};p=0;B=[m[i] for m in M.values()]
+            for k,m in zip(M,B):ix[k]=[p,len(m)];p+=len(m)
+            j=json.dumps(ix,separators=(',',':')).encode();open(f'{sys.argv[2]}/{voz}-{r}.bin','wb').write(struct.pack('<I',len(j))+j+b''.join(B))
+        print(voz,len(W),'frases;',round(sum(W.values())),'s;',p//1000,'KB; duração estranha:',mau,flush=True)
 if __name__=='__main__':main()
