@@ -2,6 +2,7 @@ import {dist,rumo,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progre
 import {BONECOS,NOMES,CORES} from "./bonecos.js";
 import {vestirMapa} from "./estilo.js";
 import {TIPOS,sinal} from "./alertas.js";
+import * as casa from "./partilha.js";
 import {icone} from "./icones.js";
 import {limiteOSM} from "./limites.js";
 /* Serviços abertos, sem chave nem conta: mapa (OpenFreeMap), moradas (Photon) e percursos (OSRM da FOSSGIS) */
@@ -322,35 +323,89 @@ if(Ouvido){
 $("musica").onclick=()=>$("dmusica").showModal();
 $("players").onclick=()=>$("dmusica").close();
 
-/* ---------- avisos marcados por ti (ficam só neste aparelho) ---------- */
+/* ---------- avisos marcados: os teus ficam neste aparelho; a Polícia vai para a casa toda, durante uma hora ---------- */
+let daCasa=[];
+const chaveDe=a=>a.id||a.t, todos=()=>[...alertas,...daCasa.filter(a=>Date.now()-a.t<casa.DURA)];
 let alertas=ler("alertas",[])||[], marcas=[], ditos=new Map();
 function pintarMarcas(){
   marcas.forEach(m=>m.remove());
-  marcas=!mapa?[]:alertas.map(a=>{
+  marcas=!mapa?[]:todos().filter(a=>TIPOS[a.tipo]).map(a=>{
     const b=el("button",null,"marca");b.innerHTML=sinal(a.tipo);b.setAttribute("aria-label",TIPOS[a.tipo][0]+", apagar");
-    b.onclick=e=>{e.stopPropagation();if(confirm(`Apagar “${TIPOS[a.tipo][0]}” do mapa?`)){alertas=alertas.filter(x=>x!==a);guardar("alertas",alertas);pintarMarcas()}};
+    b.onclick=e=>{e.stopPropagation();const n=TIPOS[a.tipo][0];
+      if(a.id){if(confirm(`${n}: ${a.meu?"marcaste tu":"marcado por "+a.nome}, ${haQuanto(a.t)}. Já não está lá? Apaga para todos.`))casa.apagar(a.id).catch(()=>aviso("Não consegui apagar. Vê se tens rede."));return}
+      if(confirm(`Apagar “${n}” do mapa?`)){alertas=alertas.filter(x=>x!==a);guardar("alertas",alertas);pintarMarcas()}};
     return new maplibregl.Marker({element:b}).setLngLat(a.p).addTo(mapa)});
 }
 pintarMarcas();
+const haQuanto=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"agora mesmo":`há ${m} min`};
 for(const [k,[n]] of Object.entries(TIPOS)){const b=el("button");b.innerHTML=sinal(k);b.append(n);b.dataset.r=k;$("tipos").append(b)}
 let onde=null;
 $("reportar").onclick=()=>{if(!eu)return aviso("Ainda sem a tua localização.");onde={p:eu.p,rumo:eu.rumo};$("dreportar").showModal()};
 $("tipos").onclick=e=>{
   const k=e.target.closest("button")?.dataset.r;if(!k)return;
-  const a={tipo:k,...onde,t:Date.now()};ditos.set(a,Date.now()+3e5);
+  if(k==="policia"){$("dreportar").close();return marcarPolicia(onde)}
+  const a={tipo:k,...onde,t:Date.now()};ditos.set(chaveDe(a),Date.now()+3e5);
   alertas=[...alertas,a].slice(-200);guardar("alertas",alertas);pintarMarcas();$("dreportar").close();aviso(`${TIPOS[k][0]}: marcado aqui.`);
 };
 /* Avisa quando te aproximas, uma vez por passagem. Se o marcaste em andamento, só no mesmo sentido. */
 function avisarMeus(){
   if(!def.meus||!eu||eu.rumo==null)return;
-  const longe=Math.max(150,Math.min(600,eu.vel*18)), desvio=(a,b)=>Math.abs((a-b+540)%360-180);
-  for(const a of alertas){
-    const d=dist(eu.p,a.p);
-    if(d>longe*2){if(ditos.get(a)<Date.now())ditos.delete(a);continue}
-    if(d>longe||d<15||ditos.has(a)||desvio(rumo(eu.p,a.p),eu.rumo)>40||(a.rumo!=null&&desvio(a.rumo,eu.rumo)>60))continue;
-    ditos.set(a,Date.now()+6e4);aviso(`${TIPOS[a.tipo][0]} a ${metros(d)}`,7000);dizer(`${TIPOS[a.tipo][1]} daqui a ${metrosFalados(d)}`);return;
+  const perto=Math.max(150,Math.min(600,eu.vel*18)), desvio=(a,b)=>Math.abs((a-b+540)%360-180);
+  for(const a of todos()){
+    if(!TIPOS[a.tipo])continue;
+    const d=dist(eu.p,a.p), c=chaveDe(a), pol=a.tipo==="policia", longe=pol?Math.max(400,perto*1.6):perto;
+    if(d>longe*2){if(ditos.get(c)<Date.now())ditos.delete(c);continue}
+    if(d>longe||d<15||ditos.has(c)||desvio(rumo(eu.p,a.p),eu.rumo)>40||(!pol&&a.rumo!=null&&desvio(a.rumo,eu.rumo)>60))continue;
+    ditos.set(c,Date.now()+6e4);aviso(`${TIPOS[a.tipo][0]} a ${metros(d)}`,7000);dizer(`${TIPOS[a.tipo][1]} daqui a ${metrosFalados(d)}`);return;
   }
 }
+
+/* ---------- ligação à casa ---------- */
+let conhecidos=null, porMarcar=null;
+function receber(l){
+  daCasa=l;pintarMarcas();
+  /* os que chegam de novo, a menos de 15 km, dizem-se logo */
+  for(const a of l){
+    if(conhecidos&&!conhecidos.has(a.id)&&!a.meu&&eu&&dist(eu.p,a.p)<15000){const d=dist(eu.p,a.p);aviso(`${a.nome} marcou ${TIPOS[a.tipo]?.[0].toLowerCase()||"um aviso"} a ${metros(d)} daqui`,8000);dizer(`${a.nome} marcou polícia a ${metrosFalados(d)} daqui`)}
+    if(a.meu&&!ditos.has(a.id)&&Date.now()-a.t<6e4)ditos.set(a.id,Date.now()+3e5);
+  }
+  conhecidos=new Set(l.map(a=>a.id));
+}
+setInterval(()=>{if(daCasa.some(a=>Date.now()-a.t>=casa.DURA)){daCasa=daCasa.filter(a=>Date.now()-a.t<casa.DURA);pintarMarcas()}},3e4);
+async function ligarCasa(){
+  conhecidos=null;
+  const n=await casa.ligar(receber,()=>{daCasa=[];pintarMarcas()});
+  if(n)guardar("familia",n);return n;
+}
+const porqueCasa=e=>e.message==="casa"||e.code==="permission-denied"?"Esta conta ainda não está numa casa. Entra primeiro na app Casa Martins.":/invalid|wrong|not-found/.test(e.code||"")?"O nome de utilizador ou o PIN não estão certos.":e.code==="auth/too-many-requests"?"Demasiadas tentativas. Espera uns minutos.":"Não consegui ligar. Vê se tens rede e tenta outra vez.";
+async function marcarPolicia(o){
+  try{
+    if(!casa.ligado()&&!await ligarCasa()){porMarcar=o;return pedirConta()}
+    const foi=casa.marcar("policia",o.p,o.rumo).then(()=>true);
+    const r=await Promise.race([foi,new Promise(r=>setTimeout(()=>r(false),8000))]);
+    aviso(r?"Polícia marcada. A casa já vê no mapa.":"Sem rede. Segue quando a ligação voltar, se deixares a app aberta.",7000);
+  }catch(e){aviso(porqueCasa(e),8000)}
+}
+function pedirConta(){$("cerro").textContent="";$("cpin").value="";$("dconta").showModal()}
+$("fconta").onsubmit=async e=>{
+  e.preventDefault();const b=$("cok");if(b.disabled)return;b.disabled=true;$("cerro").textContent="";
+  try{
+    await casa.entrar($("cnome").value,$("cpin").value);$("cpin").value="";
+    await ligarCasa();$("dconta").close();encherDef();
+    const o=porMarcar;porMarcar=null;if(o)marcarPolicia(o);else aviso("Ligado à casa.");
+  }catch(x){$("cerro").textContent=porqueCasa(x)}
+  b.disabled=false;
+};
+$("cfechar").onclick=()=>$("dconta").close();
+$("dconta").addEventListener("close",()=>{if(!casa.ligado())porMarcar=null});
+$("dligar").onclick=async()=>{
+  if(ler("familia","")){
+    if(!confirm("Deixar de partilhar neste aparelho? Se usas a app da casa neste mesmo browser, também sai de lá."))return;
+    guardar("familia","");daCasa=[];pintarMarcas();encherDef();return casa.sair().catch(()=>{});
+  }
+  try{if(await ligarCasa())encherDef();else{porMarcar=null;pedirConta()}}catch(e){aviso(porqueCasa(e),8000)}
+};
+if(ler("familia","")){const tenta=()=>casa.ligado()||ligarCasa().then(n=>{if(!n)guardar("familia","")}).catch(()=>{});tenta();addEventListener("online",tenta);setInterval(tenta,6e4)}
 
 /* ---------- destino e percurso ---------- */
 function abrir(d,lembrar=true){
@@ -513,6 +568,7 @@ function encherDef(){
   $("devitar").hidden=!!chave;$("dtt").textContent=chave?"Ligado":"Desligado";
   for(const k of ["casa","trabalho"]){const d=ler(k,null);$("d"+k).textContent=d?d.morada||"Guardado":"Por definir";document.querySelector(`[data-apaga=${k}]`).disabled=!d}
   $("dalertas").textContent=alertas.length?`${alertas.length} no mapa`:"Nenhum";document.querySelector("[data-apaga=alertas]").disabled=!alertas.length;
+  const fam=ler("familia","");$("dfamilia").textContent=fam?`Ligado como ${fam}`:"Desligado";$("dligar").textContent=fam?"Desligar":"Ligar";
   const n=ler("recentes",[]).length;$("drecentes").textContent=n?`${n} ${n===1?"guardada":"guardadas"}`:"Nenhuma";document.querySelector("[data-apaga=recentes]").disabled=!n;
 }
 function encherBonecos(){

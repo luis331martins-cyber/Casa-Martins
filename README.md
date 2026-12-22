@@ -25,7 +25,7 @@ firestore.rules           ← regras de segurança do Firestore
 App separada, com ícone próprio: <https://luis331martins-cyber.github.io/Casa-Martins/gps/>. Mapa, pesquisa de moradas, percurso
 (carro, a pé, bicicleta) e botões para abrir o destino no Google Maps, Waze ou Apple Maps, que são os que aparecem no CarPlay e no Android Auto.
 
-- Não usa o Firebase nem contas; os destinos recentes ficam só no aparelho.
+- Os destinos recentes e os avisos marcados ficam só no aparelho. A exceção é a **Polícia**: partilha-se com a casa durante uma hora, com a conta da app da casa (`households/{código}/files`, com `file:"gps"`).
 - Serviços gratuitos sem chave: OpenFreeMap (mapa), Photon e, se falhar, Nominatim (moradas; recebem a zona aproximada) e OSRM da FOSSGIS (percursos;
   recebe a posição e o destino), Overpass (limites de velocidade; recebe a zona por onde passas). Não têm trânsito; esse vem do TomTom.
 - **Ir** segue o percurso na própria app, com voz do aparelho e velocímetro. Casa e Trabalho ficam guardados só no aparelho.

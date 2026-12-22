@@ -148,10 +148,11 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 #tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 6px}#tipos button{padding:12px 4px 10px;border-radius:16px;background:var(--fundo2);font-weight:600;font-size:15px}#tipos svg{width:60px;height:60px;margin:0 auto 6px;pointer-events:none}
 #dtransito label{display:block;font-weight:600}
 #dtransito #tver{display:flex;align-items:center;justify-content:space-between;min-height:52px}
-#tchave{width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2);font-size:16px}
+#dconta label{display:block;font-weight:600;margin-top:12px}#cerro{min-height:21px;color:var(--erro)}
+#tchave,#dconta input{width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2);font-size:16px}
 #testado{min-height:21px}#testado.erro{color:var(--erro)}
 .lado{display:flex;gap:8px}.lado button{flex:1;min-height:48px;border-radius:12px;background:var(--fundo2);font-weight:600}
-.lado #tguardar,#iok{background:var(--cor);color:var(--naCor)}
+.lado #tguardar,#cok,#iok{background:var(--cor);color:var(--naCor)}
 #iok{width:100%;min-height:48px;border-radius:12px;font-weight:600}
 #definicoes{width:min(620px,100%);max-width:none;max-height:none;height:calc(100% - var(--t) - 12px);margin:auto auto 0;padding:0 0 calc(var(--b) + 20px);border-radius:14px 14px 0 0;background:var(--grupo)}
 #definicoes header{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:54px;padding:0 16px;background:var(--grupo)}
@@ -319,10 +320,11 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <div class="op"><span>Trânsito do TomTom<small id="dtt"></small></span><button id="dabrir">Mudar</button></div>
     </div>
   </section>
-  <section><h2>Locais</h2>
+  <section><h2>Locais e avisos</h2>
     <div class="grupo">
     <div class="op"><span>Casa<small id="dcasa"></small></span><button data-apaga="casa">Apagar</button></div>
     <div class="op"><span>Trabalho<small id="dtrabalho"></small></span><button data-apaga="trabalho">Apagar</button></div>
+    <div class="op"><span>Polícia partilhada com a casa<small id="dfamilia"></small></span><button id="dligar">Ligar</button></div>
     <div class="op"><span>Avisos que marcaste<small id="dalertas"></small></span><button data-apaga="alertas">Apagar</button></div>
     <div class="op"><span>Pesquisas recentes<small id="drecentes"></small></span><button data-apaga="recentes">Apagar</button></div>
     </div>
@@ -333,8 +335,14 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <div class="opcoes" id="players"><a href="https://open.spotify.com" target="_blank" rel="noopener" style="--c:#1db954">Spotify</a><a href="https://music.apple.com" target="_blank" rel="noopener" style="--c:#fa2d48">Apple Music</a><a href="https://music.youtube.com" target="_blank" rel="noopener" style="--c:#e00000">YouTube Music</a></div>
   <form method="dialog"><button class="fim">Fechar</button></form></dialog>
 <dialog id="dreportar" class="cartao folha" aria-labelledby="rtit"><h1 id="rtit">O que há aqui?</h1>
-  <div id="tipos"></div><p>Fica marcado só no teu mapa. O GPS avisa-te quando voltares a passar.</p>
+  <div id="tipos"></div><p>A Polícia aparece a toda a casa, durante uma hora, com o teu nome. O resto fica só no teu mapa.</p>
   <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
+<dialog id="dconta" class="cartao" aria-labelledby="ctit"><h1 id="ctit">Ligar à casa</h1>
+  <p>Usa o nome de utilizador e o PIN da app Casa Martins. Só é preciso uma vez em cada aparelho.</p>
+  <form id="fconta"><label for="cnome">Nome de utilizador</label><input id="cnome" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+  <label for="cpin">PIN</label><input id="cpin" type="password" inputmode="numeric" autocomplete="current-password" required>
+  <p id="cerro" class="erro" role="status"></p>
+  <div class="lado"><button type="button" id="cfechar">Fechar</button><button id="cok">Ligar</button></div></form></dialog>
 <dialog id="dtransito" class="cartao" aria-labelledby="ttitulo">
   <h1 id="ttitulo">Trânsito em tempo real</h1>
   <label id="tver" hidden><input id="tmapa" type="checkbox"> Mostrar no mapa</label>

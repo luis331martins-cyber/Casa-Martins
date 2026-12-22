@@ -1,5 +1,6 @@
 /* Avisos que se podem marcar no mapa: [nome, como se diz, cor, desenho] */
 export const TIPOS={
+  policia:["Polícia","Polícia","#1b3a8f",'<path d="M24 9.500 35.500 14v9.500q0 9-11.500 15-11.500-6-11.500-15V14Z" fill="#fff"/><path d="m24 16 2.300 4.900 5.300.7-3.900 3.700 1 5.300L24 28l-4.700 2.600 1-5.300-3.900-3.700 5.300-.7Z" fill="#1b3a8f"/>'],
   radar:["Radar","Radar","#1c7ed6",'<rect x="13" y="14" width="22" height="15" rx="3.500" fill="#fff"/><circle cx="24" cy="21.500" r="4.600" fill="#1c7ed6"/><path d="M24 29v7M18.500 36h11" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'],
   perigo:["Perigo","Perigo","#f08c00",'<path d="M24 12 37 34H11Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M24 20v6" stroke="#f08c00" stroke-width="3.500" stroke-linecap="round"/><circle cx="24" cy="31" r="2" fill="#f08c00"/>'],
   buraco:["Buraco","Buraco na estrada","#7a5230",'<ellipse cx="24" cy="26" rx="14" ry="7" fill="#2b1c10" stroke="#fff" stroke-width="3"/><path d="m14 15 4 4M34 15l-4 4M24 12v5" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'],
