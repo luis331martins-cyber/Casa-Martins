@@ -1,0 +1,101 @@
+/* Contas da rota e frases das manobras (sem ecrã nem rede, para se poderem testar) */
+const R=6371008.8, rad=Math.PI/180;
+/* Pontos sempre em [lon, lat] */
+export function dist(a,b){
+  const dy=(b[1]-a[1])*rad, dx=(b[0]-a[0])*rad;
+  const h=Math.sin(dy/2)**2+Math.cos(a[1]*rad)*Math.cos(b[1]*rad)*Math.sin(dx/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+export function rumo(a,b){
+  const x=(b[0]-a[0])*Math.cos((a[1]+b[1])/2*rad), y=b[1]-a[1];
+  return (Math.atan2(x,y)/rad+360)%360;
+}
+export const metros=m=>m<1000?`${m<100?Math.round(m/5)*5:Math.round(m/10)*10} m`:`${(m/1000).toFixed(m<1e5?1:0).replace(".",",")} km`;
+export function tempo(s){
+  const m=Math.max(1,Math.round(s/60));
+  return m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?` ${m%60} min`:""}`;
+}
+
+const LADO={left:"à esquerda",right:"à direita","slight left":"ligeiramente à esquerda","slight right":"ligeiramente à direita","sharp left":"tudo à esquerda","sharp right":"tudo à direita"};
+const SETA={left:"↰",right:"↱","slight left":"↖","slight right":"↗","sharp left":"↙","sharp right":"↘",uturn:"↶",straight:"↑"};
+const artigo=n=>/^(rua|avenida|travessa|estrada|praça|rotunda|alameda|calçada|via|ponte|circular|auto-?estrada|azinhaga|a\d|n\d|en\d|ic\d|ip\d|er\d|em\d)/i.test(n)?"a ":/^(largo|beco|caminho|viaduto|túnel|pátio|jardim|eixo|bairro|campo)/i.test(n)?"o ":"";
+/* Passo do OSRM → {seta, texto} */
+export function frase(p){
+  const m=p.maneuver, mod=m.modifier||"straight", lado=LADO[mod];
+  const nome=p.name&&p.ref&&!p.name.includes(p.ref)?`${p.name} (${p.ref})`:p.name||p.ref||"";
+  const rua=nome?artigo(nome)+nome:"", para=rua?` para ${rua}`:"";
+  const dir=p.destinations?` (direção ${p.destinations.split(":").pop().trim()})`:"";
+  const meia=mod==="uturn";
+  let seta=SETA[mod]||"↑", texto;
+  switch(m.type){
+    case "depart": seta="●";texto=rua?`Segue por ${nome}`:"Começa o percurso";break;
+    case "arrive": seta="⚑";texto=lado?`Chegaste. O destino fica ${mod.includes("left")?"à esquerda":"à direita"}`:"Chegaste ao destino";break;
+    case "roundabout": case "rotary": case "exit roundabout": case "exit rotary":
+      seta="↻";texto=(m.exit?`Na rotunda, sai na ${m.exit}.ª saída`:"Sai da rotunda")+para+dir;break;
+    case "merge": texto=`Entra na via${para}${dir}`;break;
+    case "on ramp": texto=`Toma o acesso${lado?" "+lado:""}${para}${dir}`;break;
+    case "off ramp": texto=`Sai${lado?" "+lado:""}${para}${dir}`;break;
+    case "fork": texto=(lado?`Mantém-te ${mod.includes("left")?"à esquerda":"à direita"}`:"Segue em frente")+para+dir;break;
+    default: texto=(meia?"Faz inversão de marcha":lado?`Vira ${lado}`:"Segue em frente")+para+dir;
+  }
+  return {seta,texto};
+}
+
+/* Texto do ecrã → texto para dizer em voz alta */
+const ORDEM=["","primeira","segunda","terceira","quarta","quinta","sexta","sétima","oitava"];
+export const falado=t=>t.replace(/(\d+)\.ª/g,(x,n)=>ORDEM[n]||n).replace(/\s*\([^)]*\)/g,"");
+export const metrosFalados=m=>m<950?`${Math.max(50,Math.round(m/50)*50)} metros`:(k=>`${String(k).replace(".",",")} ${k===1?"quilómetro":"quilómetros"}`)(Math.round(m/500)/2);
+/* Quando avisar: 1 = "daqui a…", 2 = é agora, 0 = ainda não. Mais depressa, mais cedo. */
+export const altura=(ate,vel)=>ate<Math.max(25,vel*5)?2:ate<Math.max(120,vel*25)?1:0;
+
+/* Resposta do OSRM → rota com as distâncias acumuladas já feitas */
+export function preparar(r){
+  const pts=r.geometry.coordinates, cum=[0];
+  for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
+  const total=cum[cum.length-1];
+  /* as distâncias do OSRM e as nossas diferem um pouco: acerta-se à mesma escala */
+  const escala=r.distance?total/r.distance:1;
+  let d=0,t=0;const passos=[];
+  for(const p of r.legs.flatMap(l=>l.steps)){
+    passos.push({...frase(p),em:d,t,dist:p.distance,dur:p.duration});
+    d+=p.distance*escala;t+=p.duration;
+  }
+  return {pts,cum,total,distancia:r.distance,duracao:r.duration,passos};
+}
+/* Ponto da rota mais perto de p. Procura primeiro perto de onde ia, para não saltar
+   para outro troço quando a rota passa duas vezes na mesma rua. */
+export function colar(rota,p,antes=null){
+  const {pts,cum}=rota, kx=Math.cos(p[1]*rad)*R*rad, ky=R*rad;
+  const procura=(de,ate)=>{
+    let melhor=null;
+    for(let i=0;i<pts.length-1;i++){
+      if(cum[i+1]<de||cum[i]>ate)continue;
+      const ax=(pts[i][0]-p[0])*kx, ay=(pts[i][1]-p[1])*ky, bx=(pts[i+1][0]-p[0])*kx, by=(pts[i+1][1]-p[1])*ky;
+      const vx=bx-ax, vy=by-ay, n=vx*vx+vy*vy;
+      const u=n?Math.max(0,Math.min(1,-(ax*vx+ay*vy)/n)):0;
+      const fora=Math.hypot(ax+u*vx,ay+u*vy);
+      if(!melhor||fora<melhor.fora)melhor={fora,em:cum[i]+u*(cum[i+1]-cum[i]),i,
+        ponto:[pts[i][0]+u*(pts[i+1][0]-pts[i][0]),pts[i][1]+u*(pts[i+1][1]-pts[i][1])],rumo:n?rumo(pts[i],pts[i+1]):0};
+    }
+    return melhor;
+  };
+  if(antes!=null){const perto=procura(antes-60,antes+1000);if(perto&&perto.fora<40)return perto}
+  return procura(-1,Infinity)||{fora:dist(pts[0],p),em:0,i:0,ponto:pts[0],rumo:0};
+}
+/* Quanto falta e qual é a próxima manobra, estando a "em" metros do início */
+export function progresso(rota,em){
+  const {passos,total,duracao}=rota;
+  let k=passos.findIndex(p=>p.em>em+3);
+  if(k<0)k=passos.length-1;
+  const prox=passos[k], act=passos[Math.max(0,k-1)];
+  const troco=prox.em-act.em, feito=troco>0?Math.max(0,Math.min(1,(em-act.em)/troco)):1;
+  return {prox,ate:Math.max(0,prox.em-em),faltaDist:Math.max(0,total-em),faltaTempo:Math.max(0,duracao-act.t-act.dur*feito)};
+}
+/* Ligações que abrem as outras apps já com o destino */
+export function ligacoes([lon,lat],modo){
+  const ll=`${lat.toFixed(6)},${lon.toFixed(6)}`;
+  const l=[["Google Maps",`https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=${{car:"driving",foot:"walking",bike:"bicycling"}[modo]}`]];
+  if(modo==="car")l.push(["Waze",`https://waze.com/ul?ll=${ll}&navigate=yes`]);
+  if(modo!=="bike")l.push(["Apple Maps",`https://maps.apple.com/?daddr=${ll}&dirflg=${modo==="car"?"d":"w"}`]);
+  return l;
+}

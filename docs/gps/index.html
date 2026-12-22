@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>GPS</title>
+<meta name="description" content="Mapa, pesquisa de moradas e percursos.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/gps.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/gps-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GPS">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b2420" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+:root{color-scheme:light dark;--fundo:#fff;--fundo2:#eef1ee;--letra:#17201b;--fraca:#5b6861;--linha:#dde3de;--cor:#1f6b4a;--naCor:#fff;--erro:#b3261e;
+  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+@media (prefers-color-scheme:dark){:root{--fundo:#1b2420;--fundo2:#2a352f;--letra:#eef3ef;--fraca:#a5b3ab;--linha:#35423b;--cor:#7fd0a6;--naCor:#0d1f16;--erro:#ffb4ab}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{font:17px/1.35 -apple-system,system-ui,Roboto,sans-serif;color:var(--letra);background:var(--fundo2)}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+#mapa{position:absolute;inset:0}
+.cartao{background:var(--fundo);border-radius:16px;box-shadow:0 2px 14px #0003}
+#topo{position:absolute;z-index:3;top:calc(var(--t) + 10px);left:calc(var(--l) + 10px);right:calc(var(--r) + 10px)}
+#caixa{display:flex;align-items:center;min-height:52px;padding-left:16px}
+#q{flex:1;min-width:0;height:52px;border:0;background:none;outline:0;font-size:17px;-webkit-appearance:none}
+#caixa:focus-within{outline:3px solid var(--cor)}
+#q::-webkit-search-cancel-button{display:none}
+#limpar{width:52px;height:52px;font-size:20px;color:var(--fraca)}
+#lista{margin-top:8px;overflow:auto;max-height:min(52vh,420px)}
+#lista h2{font-size:14px;font-weight:600;color:var(--fraca);margin:0;padding:12px 16px 4px}
+.res{display:flex;gap:12px;width:100%;text-align:left;padding:11px 16px;align-items:baseline}
+.res+.res{border-top:1px solid var(--linha)}
+.res span{flex:1;min-width:0}.res b{display:block;font-weight:600}
+.res small,.res i{color:var(--fraca);font-size:14px;font-style:normal}
+.res i{white-space:nowrap}
+.nota{margin:0;padding:14px 16px;color:var(--fraca)}
+#painel{position:absolute;z-index:2;left:calc(var(--l) + 10px);right:calc(var(--r) + 10px);bottom:calc(var(--b) + 10px);padding:16px;max-height:60vh;overflow:auto}
+.cab{display:flex;gap:12px;align-items:flex-start}
+.cab div{flex:1;min-width:0}
+.cab h1{font-size:20px;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.cab p{margin:2px 0 0;color:var(--fraca);font-size:15px}
+.fechar{width:44px;height:44px;margin:-8px -8px 0 0;font-size:20px;color:var(--fraca)}
+#modos{display:flex;background:var(--fundo2);border-radius:12px;padding:3px;margin:14px 0 12px}
+#modos button{flex:1;min-height:42px;border-radius:10px;font-size:16px}
+#modos [aria-pressed=true]{background:var(--fundo);font-weight:600;box-shadow:0 1px 4px #0002}
+#resumo{margin:0 0 12px;min-height:26px;font-size:16px;color:var(--fraca)}
+#resumo b{font-size:22px;color:var(--letra);margin-right:6px}
+#resumo.erro{color:var(--erro)}
+.legenda{margin:0 0 6px;font-size:15px;color:var(--fraca)}
+#apps{display:flex;gap:8px}
+#apps a{flex:1;display:grid;place-items:center;min-height:50px;padding:4px 6px;border-radius:12px;background:var(--fundo2);text-decoration:none;color:inherit;font-weight:600;font-size:16px;text-align:center;line-height:1.15}
+#seguir{width:100%;min-height:58px;border-radius:29px;background:var(--cor);color:var(--naCor);font-size:22px;font-weight:700;margin-bottom:14px}
+#accoes,.mais{display:flex;gap:8px;margin-top:8px}
+#accoes button,.mais button,#parar{flex:1;min-height:48px;border-radius:12px;background:var(--fundo2);font-weight:600;font-size:16px}
+button:disabled{opacity:.45;cursor:default}
+#passos{list-style:none;margin:12px 0 0;padding:0}
+#passos li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--linha)}
+#passos span{flex:1}#passos b{width:26px;text-align:center;font-size:20px;line-height:1.1}#passos i{font-style:normal;color:var(--fraca);white-space:nowrap}
+#manobra{position:absolute;z-index:3;top:calc(var(--t) + 10px);left:calc(var(--l) + 10px);right:calc(var(--r) + 10px);display:flex;gap:14px;align-items:center;padding:14px 18px;background:var(--cor);color:var(--naCor)}
+#manobra b{font-size:44px;line-height:1;min-width:46px;text-align:center}
+#manobra strong{display:block;font-size:26px;line-height:1.1}
+#manobra span{font-size:18px}
+#viagem{position:absolute;z-index:2;left:calc(var(--l) + 10px);right:calc(var(--r) + 10px);bottom:calc(var(--b) + 10px);display:flex;align-items:center;gap:12px;padding:12px 12px 12px 18px}
+#viagem div{flex:1}#viagem strong{display:block;font-size:28px;line-height:1.15}#viagem span{color:var(--fraca);font-size:15px}
+#parar{flex:0 0 auto;padding:0 22px}
+#eu{position:absolute;z-index:1;right:calc(var(--r) + 10px);bottom:calc(var(--baixo,0px) + var(--b) + 58px);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:var(--cor)}
+#eu[aria-pressed=true]{background:var(--cor);color:var(--naCor)}
+#atalhos{display:flex;gap:8px;margin-top:8px}
+#lista:not([hidden])~#instalar{display:none}
+#atalhos button{min-height:44px;padding:0 18px;font-weight:600;font-size:16px}
+#vel{position:absolute;z-index:1;left:calc(var(--l) + 10px);bottom:calc(var(--baixo,0px) + var(--b) + 58px);width:76px;height:76px;border-radius:50%;display:grid;place-content:center;text-align:center;font-size:12px;color:var(--fraca);line-height:1.1}
+#vel strong{display:block;font-size:30px;line-height:1;color:var(--letra);font-variant-numeric:tabular-nums}
+#voz{width:48px;height:48px;border-radius:12px;background:var(--fundo2);display:grid;place-items:center}
+#voz[aria-pressed=true] .sem,#voz[aria-pressed=false] .com{display:none}
+#instalar{margin-top:8px;min-height:44px;padding:0 18px;font-weight:600;font-size:16px;color:var(--cor)}
+#comoinstalar{border:0;color:var(--letra);padding:20px;width:min(420px,calc(100% - 32px))}
+#comoinstalar::backdrop{background:#0008}
+#comoinstalar h1{font-size:20px;margin:0}#comoinstalar ol{padding-left:22px}#comoinstalar li{margin:8px 0}#comoinstalar p{color:var(--fraca);font-size:15px}
+#iok{width:100%;min-height:48px;border-radius:12px;background:var(--cor);color:var(--naCor);font-weight:600}
+.destino #atalhos,.destino #instalar{display:none}
+#aviso{pointer-events:none;position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--t) + 78px);width:max-content;max-width:calc(100% - 40px);padding:11px 16px;font-size:16px}
+.ponto{width:22px;height:22px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 6px #0006}
+.ponto.seta{width:44px;height:44px;border:0;border-radius:0;box-shadow:none;background:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><path d="M22 4 37 38 22 31 7 38Z" fill="%231a73e8" stroke="white" stroke-width="3.5" stroke-linejoin="round"/></svg>')}
+.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{bottom:calc(var(--baixo,0px) + var(--b))}
+.maplibregl-ctrl-attrib{color:#333;max-width:calc(100vw - 20px)}
+.emviagem #aviso{top:calc(var(--t) + 170px)}
+/* Ao largo (rádio do carro, tablet, telemóvel deitado): painéis numa coluna à esquerda e o mapa livre à direita */
+@media (min-width:640px) and (orientation:landscape){
+  #topo,#painel,#manobra,#viagem{right:auto;width:min(400px,46vw)}
+  #painel{max-height:calc(100vh - var(--t) - var(--b) - 92px)}
+  #vel{left:calc(var(--l) + min(420px,48vw))}
+  .maplibregl-ctrl-bottom-right,#eu,#vel,.maplibregl-ctrl-bottom-left{--baixo:0px}
+  .maplibregl-ctrl-bottom-left{left:min(420px,48vw)}
+}
+</style>
+</head>
+<body>
+<div id="mapa"></div>
+<div id="topo">
+  <div id="caixa" class="cartao">
+    <input id="q" type="search" placeholder="Para onde?" aria-label="Pesquisar morada ou local" autocomplete="off" autocorrect="off" enterkeyhint="search">
+    <button id="limpar" aria-label="Limpar pesquisa" hidden>✕</button>
+  </div>
+  <div id="atalhos"><button class="cartao" data-a="casa">Casa</button><button class="cartao" data-a="trabalho">Trabalho</button></div>
+  <div id="lista" class="cartao" hidden></div>
+  <button id="instalar" class="cartao" hidden>Instalar a app</button>
+</div>
+<button id="eu" class="cartao" aria-label="Centrar em mim" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button>
+<section id="painel" class="cartao" hidden aria-label="Destino">
+  <div class="cab"><div><h1 id="nome"></h1><p id="morada"></p></div><button id="fechar" class="fechar" aria-label="Fechar destino">✕</button></div>
+  <div id="modos" role="group" aria-label="Como vais">
+    <button data-m="car">Carro</button><button data-m="foot">A pé</button><button data-m="bike">Bicicleta</button>
+  </div>
+  <p id="resumo" role="status"></p>
+  <button id="seguir" disabled>Ir</button>
+  <p class="legenda">Com trânsito, ou no ecrã do carro, abrir em:</p>
+  <div id="apps"></div>
+  <div id="accoes"><button data-g="casa">Guardar como Casa</button><button data-g="trabalho">Guardar como Trabalho</button></div>
+  <div class="mais"><button id="verpassos" disabled aria-expanded="false">Ver passos</button></div>
+  <ol id="passos" hidden></ol>
+</section>
+<div id="manobra" class="cartao" hidden aria-live="polite"><b id="mseta"></b><div><strong id="mdist"></strong><span id="mtexto"></span></div></div>
+<div id="vel" class="cartao" hidden><strong id="kmh">0</strong>km/h</div>
+<div id="viagem" class="cartao" hidden><div><strong id="vtempo"></strong><span id="vresto"></span></div><button id="voz" aria-label="Voz" aria-pressed="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="com" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="sem" d="m16 9 5 6M21 9l-5 6"/></svg></button><button id="parar">Terminar</button></div>
+<dialog id="comoinstalar" class="cartao" aria-labelledby="ititulo">
+  <h1 id="ititulo">Instalar o GPS</h1><ol id="ipassos"></ol>
+  <p>No CarPlay ou Android Auto não se instala nada: escolhe o destino no telemóvel e abre-o no Waze, Google Maps ou Apple Maps.</p>
+  <form method="dialog"><button id="iok">Percebi</button></form>
+</dialog>
+<div id="aviso" class="cartao" role="status" hidden></div>
+<script src="lib/maplibre-gl.js"></script>
+<script type="module" src="gps.js"></script>
+</body>
+</html>

@@ -1,0 +1,310 @@
+import {dist,metros,tempo,preparar,colar,progresso,ligacoes,falado,metrosFalados,altura} from "./rota.js";
+/* Serviços abertos, sem chave nem conta: mapa (OpenFreeMap), moradas (Photon) e percursos (OSRM da FOSSGIS) */
+const MAPA=escuro=>`https://tiles.openfreemap.org/styles/${escuro?"fiord":"liberty"}`;
+const MORADAS="https://photon.komoot.io/api/";
+const MORADAS2="https://nominatim.openstreetmap.org/search"; // só quando a primeira falha
+const PERCURSO={car:"routed-car/route/v1/driving",foot:"routed-foot/route/v1/foot",bike:"routed-bike/route/v1/bike"};
+const LISBOA=[-9.14,38.72];
+
+const $=id=>document.getElementById(id);
+const ler=(k,d)=>{try{return JSON.parse(localStorage.getItem("gps:"+k))??d}catch(e){return d}};
+const guardar=(k,v)=>{try{localStorage.setItem("gps:"+k,JSON.stringify(v))}catch(e){}};
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+
+let eu=null;            // {p:[lon,lat], prec, rumo, vel}
+let destino=null;       // {nome, morada, p}
+let modo=ler("modo","car");if(!PERCURSO[modo])modo="car";
+let rota=null, viagem=null, centrar=true, pediu=0;
+
+/* ---------- avisos ---------- */
+let tAviso;
+function aviso(t,ms=5000){$("aviso").textContent=t;$("aviso").hidden=false;clearTimeout(tAviso);if(ms)tAviso=setTimeout(()=>$("aviso").hidden=true,ms)}
+
+/* ---------- mapa ---------- */
+const escuro=matchMedia("(prefers-color-scheme:dark)");
+const largo=matchMedia("(min-width:640px) and (orientation:landscape)");
+const ultimo=ler("onde",null);
+let mapa=null;
+try{
+  mapa=new maplibregl.Map({container:"mapa",center:ultimo||LISBOA,zoom:ultimo?14:6,attributionControl:false,
+    locale:{"AttributionControl.ToggleAttribution":"Mostrar créditos do mapa"}});
+}catch(e){aviso("Este aparelho não consegue mostrar o mapa. A pesquisa e os botões das outras apps funcionam.",0)}
+
+/* Nomes em português (ou como se escrevem no local), em vez de inglês */
+function emPortugues(_,estilo){
+  for(const c of estilo.layers)if(c.type==="symbol"&&/name/.test(JSON.stringify(c.layout?.["text-field"]||"")))
+    c.layout["text-field"]=["coalesce",["get","name:pt"],["get","name"]];
+  return estilo;
+}
+const geo=()=>({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:rota?rota.pts:[]}});
+if(mapa){
+  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"Percursos: OSRM/FOSSGIS · Moradas: Photon, Nominatim"}),"bottom-left");
+  const estilo=()=>mapa.setStyle(MAPA(escuro.matches),{diff:false,transformStyle:emPortugues});
+  estilo();escuro.addEventListener("change",estilo);
+  mapa.on("style.load",()=>{
+    const cs=mapa.getStyle().layers;
+    /* por cima de todas as estradas (a ordem muda de estilo para estilo) e por baixo dos nomes que vêm depois */
+    const estrada=cs.findLastIndex(c=>c["source-layer"]==="transportation"), antes=cs[estrada+1]?.id, tinta={"line-cap":"round","line-join":"round"};
+    mapa.addSource("rota",{type:"geojson",data:geo()});
+    mapa.addLayer({id:"rota-borda",type:"line",source:"rota",layout:tinta,paint:{"line-color":"#fff","line-width":11}},antes);
+    mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":"#1a73e8","line-width":7}},antes);
+  });
+  /* Os créditos aparecem abertos e recolhem-se para o ⓘ */
+  setTimeout(()=>{const a=document.querySelector(".maplibregl-ctrl-attrib");a?.classList.remove("maplibregl-compact-show");a?.removeAttribute("open")},6000);
+  let falhou=false;
+  mapa.on("error",()=>{if(!falhou&&!mapa.isStyleLoaded()){falhou=true;aviso("O mapa não carregou. Vê se tens rede.")}});
+  mapa.on("dragstart",()=>porCentrar(false));
+  /* Toque demorado: escolher um ponto do mapa como destino */
+  let t0;const largar=()=>clearTimeout(t0);
+  const escolher=l=>{if(!viagem)abrir({nome:"Ponto no mapa",morada:`${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}`,p:[l.lng,l.lat]},false)};
+  mapa.on("touchstart",e=>{largar();if(e.points.length===1)t0=setTimeout(()=>escolher(e.lngLat),600)});
+  for(const n of ["touchend","touchcancel","touchmove","move"])mapa.on(n,largar);
+  mapa.on("contextmenu",e=>{largar();escolher(e.lngLat)});
+}
+const pontoEu=mapa&&new maplibregl.Marker({element:el("div",null,"ponto"),rotationAlignment:"map",pitchAlignment:"map"});
+const pontoFim=mapa&&new maplibregl.Marker({color:"#d93025"});
+const desenhar=()=>mapa?.getSource("rota")?.setData(geo());
+
+/* Espaço ocupado pelos painéis, para o que interessa ficar na parte livre do mapa */
+function margens(){
+  const alt=e=>e.hidden?0:e.offsetHeight+10;
+  if(largo.matches)return {top:50,bottom:50,right:60,left:$("topo").offsetWidth+50||450};
+  return {top:Math.max(alt($("manobra")),72)+30,bottom:Math.max(alt($("painel")),alt($("viagem")))+40,left:40,right:40};
+}
+function arrumar(){
+  const a=largo.matches?0:Math.max($("painel").offsetHeight,$("viagem").offsetHeight);
+  document.body.style.setProperty("--baixo",(a?a+10:0)+"px");
+}
+new ResizeObserver(arrumar).observe($("painel"));new ResizeObserver(arrumar).observe($("viagem"));
+addEventListener("resize",arrumar);
+
+function porCentrar(v){centrar=v;$("eu").setAttribute("aria-pressed",v);if(v)camara()}
+function camara(){
+  if(!mapa||!eu||!centrar)return;
+  if(viagem){
+    const m=margens(), h=mapa.getContainer().clientHeight;
+    mapa.easeTo({center:viagem.ponto||eu.p,bearing:viagem.rumo,zoom:17,pitch:50,padding:{...m,top:Math.max(m.top,h*.35)},duration:900,easing:x=>x});
+  }else mapa.easeTo({center:eu.p,zoom:Math.max(mapa.getZoom(),15),bearing:0,pitch:0,padding:{top:0,bottom:0,left:0,right:0},duration:600});
+}
+$("eu").onclick=()=>{if(!eu){ligarGps();aviso("À procura da tua localização…")}porCentrar(true)};
+porCentrar(true);
+
+/* ---------- localização ---------- */
+let gps=null;
+function ligarGps(){
+  if(!navigator.geolocation)return aviso("Este browser não dá acesso à localização.",0);
+  if(gps!=null)navigator.geolocation.clearWatch(gps);
+  gps=navigator.geolocation.watchPosition(posicao,e=>{
+    if(e.code===1){eu=null;aviso("Sem acesso à localização. Autoriza-a nas Definições do telemóvel para veres o percurso.",9000);if(destino&&!rota)resumo("Sem a tua localização não dá para calcular o percurso. Podes abrir noutra app.",true)}
+    else if(!eu)aviso("Ainda sem sinal de GPS.");
+  },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+}
+function posicao({coords:c}){
+  const primeira=!eu, anda=c.speed>1&&c.heading!=null&&!isNaN(c.heading);
+  eu={p:[c.longitude,c.latitude],prec:c.accuracy,rumo:anda?c.heading:null,vel:c.speed||0};
+  if(mapa){
+    pontoEu.getElement().classList.toggle("seta",anda);
+    pontoEu.setLngLat(eu.p).setRotation(anda?c.heading:0).addTo(mapa);
+  }
+  if(primeira){guardar("onde",eu.p);if(destino&&!rota)calcular()}
+  if(viagem)avancar();
+  if(!destino||viagem)camara();
+}
+ligarGps();
+
+/* ---------- pesquisa ---------- */
+let tQ, cQ;
+function linha(d){
+  const b=el("button",null,"res"), s=el("span");s.append(el("b",d.nome));
+  if(d.morada)s.append(el("small",d.morada));
+  b.append(s);if(eu)b.append(el("i",metros(dist(eu.p,d.p))));
+  b.onclick=()=>abrir(d);return b;
+}
+function mostrar(titulo,itens,nota){
+  const l=$("lista");l.replaceChildren();
+  if(titulo)l.append(el("h2",titulo));
+  l.append(...itens.map(linha));if(nota)l.append(el("p",nota,"nota"));
+  l.hidden=!l.children.length;l.scrollTop=0;
+}
+const recentes=()=>{const r=ler("recentes",[]);mostrar(r.length?"Recentes":"",r)};
+function local(f){
+  const p=f.properties.geocoding||f.properties, rua=[p.street,p.housenumber].filter(Boolean).join(" "), nome=p.name||rua||p.city||"Local";
+  return {nome,morada:[...new Set([p.name&&rua,p.postcode,p.district,p.city,p.county,p.country==="Portugal"?"":p.country])].filter(x=>x&&x!==nome).slice(0,3).join(", "),p:f.geometry.coordinates};
+}
+async function pesquisar(q,outra=true){
+  cQ?.abort();const c=cQ=new AbortController();
+  const u=new URL(outra?MORADAS:MORADAS2);u.searchParams.set("q",q);u.searchParams.set("limit","7");
+  if(outra)u.searchParams.set("lang","default");
+  else{u.searchParams.set("format","geocodejson");u.searchParams.set("addressdetails","1");u.searchParams.set("accept-language","pt")}
+  /* Dá prioridade ao que está perto; vai só a zona (cerca de 1 km), não a posição exata */
+  const c0=eu?.p||ultimo||LISBOA;
+  if(outra){u.searchParams.set("lon",c0[0].toFixed(2));u.searchParams.set("lat",c0[1].toFixed(2))}
+  else u.searchParams.set("viewbox",[c0[0]-.5,c0[1]+.5,c0[0]+.5,c0[1]-.5].map(x=>x.toFixed(2)).join());
+  try{
+    const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);
+    const itens=(await r.json()).features.map(local);
+    if(c===cQ&&!c.signal.aborted)mostrar("",itens,itens.length?"":"Nada encontrado. Experimenta juntar a localidade.");
+  }catch(e){
+    if(c.signal.aborted)return;
+    if(outra&&navigator.onLine){clearTimeout(tQ);tQ=setTimeout(()=>pesquisar(q,false),1200);return}
+    mostrar("",[],navigator.onLine?"A pesquisa não respondeu. Tenta daqui a pouco.":"Sem rede para pesquisar.")}
+}
+$("q").oninput=()=>{
+  const q=$("q").value.trim();$("limpar").hidden=!$("q").value;clearTimeout(tQ);
+  if(q.length<3){cQ?.abort();recentes();return}
+  tQ=setTimeout(()=>pesquisar(q),350);
+};
+$("q").onfocus=()=>{if($("q").value.trim().length<3)recentes();else $("q").oninput()};
+$("q").onkeydown=e=>{
+  if(e.key==="Enter"){clearTimeout(tQ);const q=$("q").value.trim();if(q)pesquisar(q);$("q").blur()}
+  if(e.key==="Escape"){$("lista").hidden=true;$("q").blur()}
+};
+function limpar(){clearTimeout(tQ);cQ?.abort();$("q").value="";$("limpar").hidden=true;$("lista").hidden=true}
+$("limpar").onclick=()=>{limpar();$("q").focus()};
+$("mapa").addEventListener("pointerdown",()=>{$("lista").hidden=true;$("q").blur()});
+
+/* ---------- Casa e Trabalho (ficam só neste aparelho) ---------- */
+const FAV={casa:"Casa",trabalho:"Trabalho"};
+$("atalhos").onclick=e=>{
+  const k=e.target.dataset.a;if(!k)return;
+  const d=ler(k,null);if(d)return abrir({...d,nome:FAV[k]},false);
+  aviso(`Pesquisa a morada e toca em “Guardar como ${FAV[k]}”.`);$("q").focus();
+};
+$("accoes").onclick=e=>{
+  const k=e.target.dataset.g;if(!k)return;
+  guardar(k,{nome:FAV[k],morada:destino.nome===FAV[k]?destino.morada:[destino.nome,destino.morada].filter(Boolean).join(", "),p:destino.p});
+  aviso(`Guardado como ${FAV[k]}.`);
+};
+
+/* ---------- destino e percurso ---------- */
+function abrir(d,lembrar=true){
+  limpar();$("q").blur();destino=d;porCentrar(false);
+  if(lembrar)guardar("recentes",[d,...ler("recentes",[]).filter(x=>dist(x.p,d.p)>20)].slice(0,8));
+  $("nome").textContent=d.nome;$("morada").textContent=d.morada||"";$("painel").hidden=false;$("painel").scrollTop=0;document.body.classList.add("destino");
+  if(mapa){pontoFim.setLngLat(d.p).addTo(mapa);mapa.easeTo({center:d.p,zoom:14,padding:margens()})}
+  porModo(modo);
+}
+function fechar(){document.body.classList.remove("destino");destino=null;rota=null;pediu++;$("painel").hidden=true;pontoFim?.remove();desenhar();porCentrar(true)}
+$("fechar").onclick=fechar;
+function porModo(m){
+  modo=m;guardar("modo",m);
+  for(const b of $("modos").children)b.setAttribute("aria-pressed",b.dataset.m===m);
+  $("apps").replaceChildren(...ligacoes(destino.p,m).map(([n,u])=>{const a=el("a",n);a.href=u;a.target="_blank";a.rel="noopener";return a}));
+  calcular();
+}
+$("modos").onclick=e=>{const m=e.target.dataset.m;if(m)porModo(m)};
+function resumo(t,erro){$("resumo").className=erro?"erro":"";$("resumo").textContent=t}
+
+async function pedir(){
+  const n=++pediu, r=await fetch(`https://routing.openstreetmap.de/${PERCURSO[modo]}/${eu.p.join()};${destino.p.join()}?overview=full&geometries=geojson&steps=true`,{signal:AbortSignal.timeout?.(20000)});
+  const j=await r.json().catch(()=>({}));
+  if(n!==pediu)return null;              // entretanto mudou o destino ou o modo
+  if(j.code==="NoRoute"||j.code==="NoSegment")throw new Error("caminho");
+  if(!r.ok||j.code!=="Ok")throw new Error("servico");
+  return preparar(j.routes[0]);
+}
+async function calcular(){
+  rota=null;pediu++;desenhar();$("seguir").disabled=$("verpassos").disabled=true;abrirPassos(false);
+  if(!eu)return resumo("À espera da tua localização…");
+  resumo("A calcular o percurso…");
+  const d=destino, m=modo;
+  try{
+    const r=await pedir();if(!r)return;
+    rota=r;desenhar();
+    resumo("");$("resumo").append(el("b",tempo(r.duracao)),`${metros(r.distancia)}${m==="car"?", sem contar com o trânsito":""}`);
+    $("passos").replaceChildren(...r.passos.map(p=>{const l=el("li");l.append(el("b",p.seta),el("span",p.texto),el("i",p.dist?metros(p.dist):""));return l}));
+    $("seguir").disabled=$("verpassos").disabled=false;
+    if(mapa){
+      const b=new maplibregl.LngLatBounds();r.pts.forEach(p=>b.extend(p));
+      mapa.easeTo({padding:{top:0,bottom:0,left:0,right:0},duration:0});
+      mapa.fitBounds(b,{padding:margens(),maxZoom:16,bearing:0,pitch:0});
+    }
+  }catch(e){
+    if(d!==destino||m!==modo)return;
+    resumo(e.message==="caminho"?"Não há caminho até aqui neste modo.":"Não consegui calcular o percurso. Podes abrir noutra app.",true);
+  }
+}
+function abrirPassos(v){$("passos").hidden=!v;$("verpassos").setAttribute("aria-expanded",v);$("verpassos").textContent=v?"Esconder passos":"Ver passos"}
+$("verpassos").onclick=()=>abrirPassos($("passos").hidden);
+
+/* ---------- voz ---------- */
+let voz=ler("voz",true);
+$("voz").setAttribute("aria-pressed",voz);
+function dizer(t){
+  if(!voz||!window.speechSynthesis)return;
+  const f=new SpeechSynthesisUtterance(falado(t)), v=speechSynthesis.getVoices();
+  f.lang="pt-PT";f.voice=v.find(x=>/^pt[-_]PT/i.test(x.lang))||v.find(x=>/^pt/i.test(x.lang))||null;
+  speechSynthesis.cancel();speechSynthesis.speak(f);
+}
+$("voz").onclick=()=>{voz=!voz;guardar("voz",voz);$("voz").setAttribute("aria-pressed",voz);if(voz)dizer("Voz ligada");else window.speechSynthesis?.cancel()};
+/* Cada manobra é dita no máximo duas vezes: a aproximar e em cima dela */
+function anunciar(v,g){
+  const a=altura(g.ate,eu.vel);
+  if(v.dito?.p!==g.prox)v.dito={p:g.prox,a:0};
+  if(a<=v.dito.a)return;
+  v.dito.a=a;
+  const fim=g.prox.seta==="⚑";
+  if(a===2){if(!fim)dizer(g.prox.texto)}
+  else dizer(`Daqui a ${metrosFalados(g.ate)}, ${fim?"chegas ao destino":g.prox.texto[0].toLowerCase()+g.prox.texto.slice(1)}`);
+}
+
+/* ---------- seguir o percurso ---------- */
+let ecra=null;
+async function ecraLigado(){try{if(viagem&&!document.hidden)ecra=await navigator.wakeLock?.request("screen")}catch(e){}}
+document.addEventListener("visibilitychange",ecraLigado);
+$("seguir").onclick=()=>{
+  if(!rota||!eu)return;
+  viagem={em:null,rumo:0,fora:0,novo:Date.now()};
+  $("aviso").hidden=true;document.body.classList.add("emviagem");
+  $("painel").hidden=$("topo").hidden=true;$("manobra").hidden=$("viagem").hidden=$("vel").hidden=false;
+  dizer(`A caminho de ${destino.nome}. ${rota.passos[0].texto}`); // no toque, senão o iPhone não deixa falar
+  avancar();if(viagem){porCentrar(true);ecraLigado()}
+};
+function terminar(){
+  document.body.classList.remove("emviagem");
+  window.speechSynthesis?.cancel();
+  viagem=null;ecra?.release().catch(()=>{});ecra=null;
+  $("manobra").hidden=$("viagem").hidden=$("vel").hidden=true;$("topo").hidden=false;
+  fechar();
+}
+$("parar").onclick=terminar;
+function avancar(){
+  const v=viagem, c=colar(rota,eu.p,v.em);
+  const fora=c.fora>Math.max(modo==="car"?50:35,eu.prec);
+  v.fora=fora?v.fora+1:0;
+  v.ponto=fora?null:c.ponto;
+  if(!fora){v.em=c.em;v.rumo=c.rumo}else if(eu.rumo!=null)v.rumo=eu.rumo;
+  if(v.fora>=3&&!v.aPedir&&Date.now()-v.novo>10000)refazer(v);
+  const g=progresso(rota,v.em??c.em);
+  if(!fora&&g.faltaDist<25){terminar();aviso("Chegaste ao destino.",7000);dizer("Chegaste ao destino");return}
+  if(!fora)anunciar(v,g);
+  $("kmh").textContent=Math.round(eu.vel*3.6);
+  $("mseta").textContent=fora?"↻":g.prox.seta;
+  $("mdist").textContent=fora?"Fora do percurso":metros(g.ate);
+  $("mtexto").textContent=fora?(v.aPedir?"A calcular outro caminho…":"Volta à linha azul ou continua"):g.prox.texto;
+  $("vtempo").textContent=new Date(Date.now()+g.faltaTempo*1000).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"});
+  $("vresto").textContent=`${tempo(g.faltaTempo)}, ${metros(g.faltaDist)}`;
+}
+async function refazer(v){
+  v.aPedir=true;v.novo=Date.now();
+  try{const r=await pedir();if(r&&viagem===v){rota=r;v.em=null;v.fora=0;desenhar();avancar();camara()}}
+  catch(e){if(viagem===v)aviso("Não consegui recalcular. Tento outra vez a seguir.")}
+  finally{v.aPedir=false}
+}
+
+/* ---------- instalar ---------- */
+let pedido=null;
+const instalada=matchMedia("(display-mode:standalone)").matches||navigator.standalone===true;
+$("instalar").hidden=instalada;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();pedido=e});
+addEventListener("appinstalled",()=>{$("instalar").hidden=true;aviso("Instalada. Abre-a pelo ícone GPS.")});
+$("instalar").onclick=async()=>{
+  if(pedido){const p=pedido;pedido=null;p.prompt();return}
+  const ios=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const passos=ios?["Abre esta página no Safari.","Toca em Partilhar (o quadrado com a seta para cima). Se não o vires, está no menu ⋯.","Escolhe “Adicionar ao ecrã principal” e toca em Adicionar."]
+    :/Android/.test(navigator.userAgent)?["Abre esta página no Chrome.","Toca no menu ⋮, no canto de cima.","Escolhe “Instalar app” ou “Adicionar ao ecrã principal”."]
+    :["Abre esta página no Chrome ou no Edge.","Carrega no ícone de instalar, à direita na barra do endereço."];
+  $("ipassos").replaceChildren(...passos.map(t=>el("li",t)));$("comoinstalar").showModal();
+};
+
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});

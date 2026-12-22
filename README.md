@@ -20,6 +20,18 @@ notificacoes/index.js     ← envia as notificações (corre no GitHub Actions)
 firestore.rules           ← regras de segurança do Firestore
 ```
 
+## GPS (`docs/gps/`)
+
+App separada, com ícone próprio: <https://luis331martins-cyber.github.io/Casa-Martins/gps/>. Mapa, pesquisa de moradas, percurso
+(carro, a pé, bicicleta) e botões para abrir o destino no Google Maps, Waze ou Apple Maps, que são os que aparecem no CarPlay e no Android Auto.
+
+- Não usa o Firebase nem contas; os destinos recentes ficam só no aparelho.
+- Serviços gratuitos sem chave: OpenFreeMap (mapa), Photon e, se falhar, Nominatim (moradas; recebem a zona aproximada) e OSRM da FOSSGIS (percursos;
+  recebe a posição e o destino). Não têm informação de trânsito.
+- **Ir** segue o percurso na própria app, com voz do aparelho e velocímetro. Casa e Trabalho ficam guardados só no aparelho.
+- A localização só funciona com a app aberta no ecrã.
+- Ao mudar ficheiros, sobe a versão em [`docs/gps/sw.js`](docs/gps/sw.js).
+
 ## Contas e código da casa
 
 - Cada pessoa entra com **nome de utilizador e PIN de 6 números**. Por trás é uma conta de e-mail do
