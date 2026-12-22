@@ -1398,14 +1398,14 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 .lgforgot summary::-webkit-details-marker{display:none}
 
 /* 22/12: roda das definições como no Rumo e na OnAir, mas em dourado; pontinho e balão quando há versão nova */
-#gear{width:40px!important;height:40px!important;border-radius:50%!important;background:#141212!important;outline:0!important;box-shadow:0 0 0 .5px rgba(255,255,255,.12),0 2px 8px rgba(0,0,0,.3)!important;position:relative}
+#gear{width:40px!important;height:40px!important;border-radius:10px!important;background:#141212!important;outline:2.5px solid var(--icoRing)!important;outline-offset:-2.5px!important;box-shadow:0 0 0 .5px rgba(255,255,255,.12),0 2px 8px rgba(0,0,0,.3)!important;position:relative}
 #gear::before{display:none!important}
 #gear .gg{display:block!important;width:30px!important;height:30px!important;filter:none!important;fill:none!important;stroke:none!important}
 #gear svg.gg .gg-cheia{fill:url(#ggOuro)!important;fill-rule:evenodd;stroke:none!important}
 #gear svg.gg .gg-dentro{fill:#fff6dc!important;stroke:none!important}
 #gear svg.gg .gg-raios{stroke:#e2b54f!important;stroke-width:1.7!important;fill:none!important}
 #gear svg.gg .gg-luz{fill:#e2b54f!important;stroke:none!important}
-#gear .gdot{display:none;position:absolute;top:-1px;right:-1px;width:13px;height:13px;border-radius:50%;background:#e2b54f;border:2px solid #141212}
+#gear .gdot{display:none;position:absolute;top:-1px;right:-4px;width:13px;height:13px;border-radius:50%;background:#e2b54f;border:2px solid #141212}
 #gear.nova .gdot{display:block}
 #updBar{position:fixed;z-index:25;top:calc(env(safe-area-inset-top,0px) + 62px);right:12px;width:min(310px,calc(100% - 24px));padding:16px;border-radius:26px;background:linear-gradient(160deg,#f4d77f,#d6a53e);color:#1d1606;box-shadow:0 12px 32px rgba(0,0,0,.3);animation:updIn .45s cubic-bezier(.2,1.3,.4,1);transform-origin:calc(100% - 26px) -10px;font-family:var(--body)}
 #updBar::before{content:"";position:absolute;top:-8px;right:var(--seta,20px);width:20px;height:20px;border-radius:5px;background:#f0cd6e;transform:rotate(45deg)}
@@ -9010,7 +9010,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v621";
+const APPV="casa-v622";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
