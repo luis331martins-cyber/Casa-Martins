@@ -1,0 +1,15 @@
+[
+ {"n":"THC - Transportes e Logística","c":"b2b_transportation_and_storage_service","l":"Estrada das Corredouras 68, Arruda dos Vinhos","x":-9.0643,"y":39.0007,"q":1,"porta":["68","ESTR CORREDOURAS","2630-168","ARRUDA DOS VINHOS"]},
+ {"n":"Condado Portucalense Vinhos","c":"b2b_transportation_and_storage_service","l":"Estrada das Corredouras 97A, Arruda dos Vinhos","x":-9.063,"y":39.00157,"q":1,"porta":["97A","ESTR CORREDOURAS","2630-168","ARRUDA DOS VINHOS"]},
+ {"n":"CCT Valongo - THC Transportes e Logística","c":"b2b_transportation_and_storage_service","l":"Panattoni Park, Campo, Valongo","x":-8.4454,"y":41.169,"q":1},
+ {"n":"Panattoni Park Porto Valongo","c":"b2b_transportation_and_storage_service","l":"Campo, Valongo","x":-8.4452,"y":41.1686,"q":0.95},
+ {"n":"Drave, a Aldeia Mágica","c":"historic_site","l":"Arouca, só se chega a pé (de Regoufe)","x":-8.11718,"y":40.86121,"q":1},
+ {"n":"Aldeia Mágica, Lda","c":"travel_service","l":"Rua Central de Gens 584, Foz do Sousa, Gondomar","x":-8.4811,"y":41.1131,"q":1},
+ {"n":"Wonderland Lisboa, Natal (até 3/1/2027)","c":"arts_and_entertainment","l":"Parque Eduardo VII, Lisboa","x":-9.15267,"y":38.72833,"q":1},
+ {"n":"Aldeia de Natal da Tapadinha (até 3/1/2027)","c":"arts_and_entertainment","l":"Estádio da Tapadinha, Alcântara, Lisboa","x":-9.1808,"y":38.70926,"q":1},
+ {"n":"Aldeia Natal do Portugal dos Pequenitos (até 3/1/2027)","c":"arts_and_entertainment","l":"Rossio de Santa Clara, Coimbra","x":-8.4344,"y":40.20236,"q":1},
+ {"n":"Aldeia de Natal do Forum Montijo (até 6/1/2027)","c":"arts_and_entertainment","l":"Forum Montijo, Montijo","x":-8.94202,"y":38.69522,"q":1},
+ {"n":"Mercado de Natal do Funchal (até 6/1/2027)","c":"arts_and_entertainment","l":"Praça do Município, Funchal","x":-16.90866,"y":32.64948,"q":1},
+ {"n":"Cabeça, Aldeia Natal","c":"arts_and_entertainment","l":"Cabeça, Seia, Serra da Estrela","x":-7.7353,"y":40.3189,"q":1},
+ {"n":"Aldeia Mágica - Festas e Convívios","c":"event_or_party_service","l":"Estrada do Bom Nome 9A, A-dos-Loucos, São João dos Montes","x":-9.02048,"y":38.94212,"q":1}
+]

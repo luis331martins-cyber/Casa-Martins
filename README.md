@@ -20,6 +20,23 @@ notificacoes/index.js     ← envia as notificações (corre no GitHub Actions)
 firestore.rules           ← regras de segurança do Firestore
 ```
 
+## Rumo, o GPS (`docs/gps/`)
+
+App separada, com ícone próprio: <https://luis331martins-cyber.github.io/Casa-Martins/gps/>. Mapa, pesquisa de moradas, percurso
+(carro, a pé, bicicleta) e botões para abrir o destino no Google Maps, Waze ou Apple Maps, que são os que aparecem no CarPlay e no Android Auto.
+
+- Os destinos recentes e os avisos marcados ficam só no aparelho. A exceção é a **Polícia**: partilha-se com a casa durante uma hora, com a conta da app da casa (`households/{código}/files`, com `file:"gps"`).
+- Serviços gratuitos sem chave: OpenFreeMap (mapa), Photon e, se falhar, Nominatim (moradas; recebem a zona aproximada) e OSRM da FOSSGIS (percursos;
+  recebe a posição e o destino), Overpass (limites de velocidade; recebe a zona por onde passas). Não têm trânsito; esse vem do TomTom.
+- **Ir** segue o percurso na própria app, com voz do aparelho e velocímetro. Casa e Trabalho ficam guardados só no aparelho.
+- **Definições** (botão ao lado da pesquisa): cor, mapa de dia/noite, vista, letras grandes, voz, velocidade, evitar portagens e locais. Ficam só no aparelho.
+- **Setup para rádios Android**: o APK cria-se com [`android/criar.sh`](android/criar.sh) e abre o GPS publicado no site.
+- **Trânsito** (opcional): botão do semáforo no mapa. Precisa de uma chave grátis do TomTom, que cada um cola no seu aparelho; não a ponhas no
+  repositório, que é público. Com ela, os percursos de carro contam com as demoras e são revistos de 3 em 3 minutos.
+- A localização só funciona com a app aberta no ecrã.
+- Os números das portas em Portugal (`docs/gps/portas/`) são moradas do INE, licença CC BY 4.0, via OpenAddresses e Overture Maps. Para atualizar: [`ferramentas/portas.py`](ferramentas/portas.py).
+- Ao mudar ficheiros, sobe a versão em [`docs/gps/sw.js`](docs/gps/sw.js) e em `VERSAO`, em [`docs/gps/gps.js`](docs/gps/gps.js): é assim que o botão **Atualizar** sabe que há uma nova.
+
 ## Contas e código da casa
 
 - Cada pessoa entra com **nome de utilizador e PIN de 6 números**. Por trás é uma conta de e-mail do

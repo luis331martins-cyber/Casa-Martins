@@ -8,6 +8,8 @@ const SDK=["app","auth","firestore","messaging"].map(n=>`https://www.gstatic.com
 /* Bibliotecas (Firebase, letras, leitor de PDF, leitor de fotografias): têm a versão no endereço, não mudam */
 const CDN=["https://www.gstatic.com","https://fonts.googleapis.com","https://fonts.gstatic.com","https://cdn.jsdelivr.net","https://cdnjs.cloudflare.com"];
 
+const GPS=new URL("gps/",self.registration.scope).href;
+
 self.addEventListener("install",e=>{
   e.waitUntil((async()=>{
     const c=await caches.open(VERSION);
@@ -18,7 +20,7 @@ self.addEventListener("install",e=>{
 });
 self.addEventListener("activate",e=>{
   e.waitUntil((async()=>{
-    for(const k of await caches.keys())if(k!==VERSION)await caches.delete(k);
+    for(const k of await caches.keys())if(k!==VERSION&&!k.startsWith("gps-"))await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -26,6 +28,8 @@ self.addEventListener("activate",e=>{
 self.addEventListener("fetch",e=>{
   const r=e.request, u=new URL(r.url);
   if(r.method!=="GET")return;
+  /* O GPS (gps/) é outra app, com o seu próprio service worker */
+  if(u.href.startsWith(GPS))return;
   /* "?v=hora": pedido para ver se há versão nova; vai sempre à rede, sem cópia guardada */
   if(u.origin===location.origin&&u.searchParams.has("v")&&r.mode!=="navigate")return;
   /* Página: rede primeiro (para apanhar atualizações), cópia guardada se não houver rede */
@@ -80,7 +84,7 @@ self.addEventListener("notificationclick",e=>{
   const go=new URL(link).hash.slice(1);
   e.waitUntil((async()=>{
     const all=await self.clients.matchAll({type:"window",includeUncontrolled:true});
-    const c=all.find(w=>w.url.startsWith(self.registration.scope));
+    const c=all.find(w=>w.url.startsWith(self.registration.scope)&&!w.url.startsWith(GPS));
     if(c){await c.focus();if(go)c.postMessage({go});return}
     await self.clients.openWindow(link);
   })());
