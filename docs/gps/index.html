@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>GPS</title>
+<title>Rumo</title>
 <meta name="description" content="Mapa, pesquisa de moradas e percursos.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/simbolo7.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="https://luis331martins-cyber.github.io/Casa-Martins/gps/icons/simbolo7-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="GPS">
+<meta name="apple-mobile-web-app-title" content="Rumo">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b2420" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -275,16 +275,16 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 <div id="vel" class="cartao" hidden><svg viewBox="0 0 100 100" fill="none" stroke-width="7" stroke-linecap="round" aria-hidden="true"><defs><linearGradient id="arco" gradientUnits="userSpaceOnUse" x1="12" y1="80" x2="88" y2="80"><stop offset="0" stop-color="#35e07a"/><stop offset=".55" stop-color="#ffd23d"/><stop offset="1" stop-color="#ff3b3b"/></linearGradient></defs><path d="M22.400 77.600A39 39 0 1 1 77.600 77.600" stroke="#ffffff24" pathLength="100"/><path id="cheio" d="M22.400 77.600A39 39 0 1 1 77.600 77.600" stroke="url(#arco)" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100"/></svg><strong id="kmh">0</strong>km/h<span id="limite" role="img" hidden></span></div>
 <div id="viagem" class="cartao" hidden><div><strong id="vtempo"></strong><span id="vresto"></span></div><button id="parar">Terminar</button></div>
 <dialog id="comoinstalar" class="cartao" aria-labelledby="ititulo">
-  <h1 id="ititulo">Instalar o GPS</h1><ol id="ipassos"></ol>
+  <h1 id="ititulo">Instalar o Rumo</h1><ol id="ipassos"></ol>
   <p>No CarPlay ou Android Auto não se instala nada: escolhe o destino no telemóvel e abre-o no Waze, Google Maps ou Apple Maps.</p>
-  <p id="setup" hidden>Num rádio Android também podes usar o setup: <a href="GPS.apk" download>descarregar GPS.apk</a></p>
+  <p id="setup" hidden>Num rádio Android também podes usar o setup: <a href="GPS.apk" download>descarregar o setup</a></p>
   <p id="setupios" hidden>Se o símbolo sair errado, usa o setup do iPhone no Safari: <a href="GPS.mobileconfig">descarregar o setup</a>. Depois abre Definições e toca em “Perfil descarregado”.</p>
   <form method="dialog"><button id="iok">Percebi</button></form>
 </dialog>
 <dialog id="definicoes" class="cartao" aria-labelledby="dtit">
   <header><h1 id="dtit">Definições</h1><button id="fdef">Pronto</button></header>
   <section><h2>A app</h2>
-    <div class="grupo"><div class="op"><span>Atualizar a app<small id="dversao" role="status"></small></span><button id="datualizar">Atualizar</button></div></div>
+    <div class="grupo"><div class="op"><span>Rumo<small id="dversao" role="status"></small></span><button id="datualizar">Atualizar</button></div></div>
   </section>
   <section><h2>Aspeto</h2>
     <div class="grupo">
@@ -292,7 +292,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <label class="op"><span>Cor da app</span><select data-d="cor"><option value="azul">Azul</option><option value="verde">Verde</option><option value="roxo">Roxo</option><option value="laranja">Laranja</option></select></label>
     <label class="op"><span>Vista na viagem</span><select data-d="vista"><option value="3d">Inclinada (3D)</option><option value="2d">De cima</option><option value="norte">Norte para cima</option></select></label>
     <label class="op"><span>Prédios em 3D<small>Desliga se o mapa andar devagar</small></span><input type="checkbox" data-d="predios"></label>
-    <label class="op"><span>Números das portas e lojas<small>Aparecem ao aproximar</small></span><input type="checkbox" data-d="portas"></label>
+    <label class="op"><span>Números das portas e lojas<small id="dportas">Aparecem ao aproximar</small></span><input type="checkbox" data-d="portas"></label>
     <label class="op"><span>Letras grandes na viagem<small>Para ler ao longe, no rádio</small></span><input type="checkbox" data-d="grande"></label>
     </div>
     <p>Automático: escurece ao pôr do sol e clareia ao nascer.</p>

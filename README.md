@@ -20,7 +20,7 @@ notificacoes/index.js     ← envia as notificações (corre no GitHub Actions)
 firestore.rules           ← regras de segurança do Firestore
 ```
 
-## GPS (`docs/gps/`)
+## Rumo, o GPS (`docs/gps/`)
 
 App separada, com ícone próprio: <https://luis331martins-cyber.github.io/Casa-Martins/gps/>. Mapa, pesquisa de moradas, percurso
 (carro, a pé, bicicleta) e botões para abrir o destino no Google Maps, Waze ou Apple Maps, que são os que aparecem no CarPlay e no Android Auto.

@@ -1041,15 +1041,15 @@
 			<key>IsRemovable</key>
 			<true/>
 			<key>Label</key>
-			<string>GPS</string>
+			<string>Rumo</string>
 			<key>PayloadDisplayName</key>
-			<string>GPS</string>
+			<string>Rumo</string>
 			<key>PayloadIdentifier</key>
 			<string>pt.casamartins.gps.icone</string>
 			<key>PayloadType</key>
 			<string>com.apple.webClip.managed</string>
 			<key>PayloadUUID</key>
-			<string>6B0B4C0E-7C1D-4E57-9C55-2F1B7A3D9E07</string>
+			<string>F3B2D5BA-5E22-4BC9-9E60-1949356F38CF</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>Precomposed</key>
@@ -1059,9 +1059,9 @@
 		</dict>
 	</array>
 	<key>PayloadDescription</key>
-	<string>Põe o GPS no ecrã principal, com o símbolo certo. Não muda mais nada no iPhone.</string>
+	<string>Põe o Rumo no ecrã principal, com o símbolo certo. Não muda mais nada no iPhone.</string>
 	<key>PayloadDisplayName</key>
-	<string>GPS</string>
+	<string>Rumo</string>
 	<key>PayloadIdentifier</key>
 	<string>pt.casamartins.gps</string>
 	<key>PayloadOrganization</key>
@@ -1071,7 +1071,7 @@
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string>0F5E2A53-3B0A-4B0E-8F0C-51C7D4E6A7B7</string>
+	<string>7EA341C3-BCD2-473E-A064-AE484BFE4660</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>

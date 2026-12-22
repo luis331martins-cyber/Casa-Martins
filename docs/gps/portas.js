@@ -2,7 +2,7 @@
    Estão em portas/{x}/{y}.json, quadrados de zoom 13 feitos por ferramentas/portas.py; só se descarrega a zona à vista.
    Cada rua é [nome, código postal, terra, número, x, y, número, dx, dy, …], com x e y de 0 a 4095 dentro do quadrado. */
 const Q=2**13, guardados=new Map();
-const emPortugal=([x,y])=>x>-9.6&&x<-6.1&&y>36.9&&y<42.2||x>-31.4&&x<-24.9&&y>36.8&&y<39.8||x>-17.4&&x<-15.8&&y>30&&y<33.2;
+export const emPortugal=([x,y])=>x>-9.6&&x<-6.1&&y>36.9&&y<42.2||x>-31.4&&x<-24.9&&y>36.8&&y<39.8||x>-17.4&&x<-15.8&&y>30&&y<33.2;
 const plano=([lon,lat])=>[(lon+180)/360*Q,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*Q];
 const volta=(x,y)=>[x/Q*360-180,Math.atan(Math.sinh(Math.PI*(1-2*y/Q)))*180/Math.PI];
 function quadrado(x,y){

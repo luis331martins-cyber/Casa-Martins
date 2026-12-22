@@ -1,4 +1,4 @@
-import {portasPerto,portaEm,porta,numeroEscrito} from "./portas.js";
+import {emPortugal,portasPerto,portaEm,porta,numeroEscrito} from "./portas.js";
 import {dist,rumo,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progresso,ligacoes,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
 import {BONECOS,NOMES,CORES} from "./bonecos.js";
 import {vestirMapa} from "./estilo.js";
@@ -724,7 +724,18 @@ async function refazer(v,calado){
 
 /* ---------- definições ---------- */
 const campos=[...document.querySelectorAll("[data-d]")];
+/* Diz quantas portas há nos dados à volta de ti, para se perceber porque não aparecem */
+async function contarPortas(){
+  const d=$("dportas"), diz=t=>{d.textContent=t};
+  if(!eu)return diz("Aparecem ao aproximar");
+  if(!emPortugal(eu.p))return diz("Aparecem ao aproximar, onde os houver");
+  try{
+    const l=[...(await portasPerto(eu.p,900)).filter(q=>!corrigida(q.p)),...minhas].map(q=>dist(eu.p,q.p)), n=l.filter(x=>x<200).length, m=l.reduce((a,b)=>Math.min(a,b),1/0);
+    diz(n?`Há ${n===1?"1 porta":n+" portas"} com número a menos de 200 m de ti. Aproxima o mapa para ${n===1?"a":"as"} ver.`:m<900?`Não há números registados a menos de 200 m de ti. O mais perto fica a ${metros(m)}.`:"Não há números registados na zona onde estás.");
+  }catch(e){diz("Não consegui carregar os números. Vê se tens rede.")}
+}
 function encherDef(){
+  contarPortas();
   for(const c of campos)c.type==="checkbox"?c.checked=def[c.dataset.d]:c.value=def[c.dataset.d];
   $("dvoz").checked=voz;
   for(const b of $("temas").children)b.setAttribute("aria-pressed",b.dataset.t===def.tema);
@@ -808,7 +819,7 @@ let pedido=null;
 const instalada=matchMedia("(display-mode:standalone)").matches||navigator.standalone===true;
 $("instalar").hidden=instalada;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();pedido=e});
-addEventListener("appinstalled",()=>{$("instalar").hidden=true;aviso("Instalada. Abre-a pelo ícone GPS.")});
+addEventListener("appinstalled",()=>{$("instalar").hidden=true;aviso("Instalada. Abre-a pelo ícone Rumo.")});
 $("instalar").onclick=async()=>{
   if(pedido){const p=pedido;pedido=null;p.prompt();return}
   const ios=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -822,7 +833,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v14", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v15", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
