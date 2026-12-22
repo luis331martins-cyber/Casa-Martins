@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.media.AudioManager;
 import android.speech.tts.TextToSpeech;
 import android.view.WindowManager;
 import android.webkit.GeolocationPermissions;
@@ -36,6 +37,10 @@ public class Principal extends Activity {
   TextToSpeech voz;
   volatile boolean vozPronta;
   volatile String porDizer;
+  volatile int nrFrase;
+  final AudioManager.OnAudioFocusChangeListener foco = new AudioManager.OnAudioFocusChangeListener() { @Override public void onAudioFocusChange(int f) { } };
+  final android.os.Handler relogio = new android.os.Handler(android.os.Looper.getMainLooper());
+  final Runnable largar = new Runnable() { @Override public void run() { baixarMusica(false); } };
   GeolocationPermissions.Callback pedido;
   String origem;
 
@@ -121,13 +126,37 @@ public class Principal extends Activity {
     if (pedido != null) { pedido.invoke(origem, temLocalizacao(), false); pedido = null; }
   }
 
+  /* Pede ao Android para baixar a música das outras apps enquanto se fala, e devolve-lhe o som no fim */
+  @SuppressWarnings("deprecation") // funciona em todos os Androids a partir do 5
+  void baixarMusica(boolean sim) {
+    AudioManager a = (AudioManager) getSystemService(AUDIO_SERVICE);
+    if (a == null) return;
+    relogio.removeCallbacks(largar);
+    if (sim) {
+      a.requestAudioFocus(foco, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+      relogio.postDelayed(largar, 20000); // se o fim da frase nunca chegar, a música não fica baixa
+    } else a.abandonAudioFocus(foco);
+  }
+  @SuppressWarnings("deprecation")
+  void falarJa(String t) {
+    String n = "f" + (++nrFrase);
+    baixarMusica(true);
+    if (voz.speak(t, TextToSpeech.QUEUE_FLUSH, null, n) != TextToSpeech.SUCCESS) baixarMusica(false);
+  }
+  void acabou(String n) { if (("f" + nrFrase).equals(n)) baixarMusica(false); } // a frase cortada por outra não conta
+
   void prepararVoz() {
+    voz.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+      @Override public void onStart(String n) { }
+      @Override public void onDone(String n) { acabou(n); }
+      @Override public void onError(String n) { acabou(n); }
+    });
     int r = voz.setLanguage(new Locale("pt", "PT"));
     if (r < 0) r = voz.setLanguage(new Locale("pt"));
     if (r < 0) { Toast.makeText(this, "Falta a voz em português: Definições, Conversão de texto em voz.", Toast.LENGTH_LONG).show(); return; }
     vozPronta = true;
     String t = porDizer; porDizer = null;
-    if (t != null) voz.speak(t, TextToSpeech.QUEUE_FLUSH, null, "gps");
+    if (t != null) falarJa(t);
   }
   class Voz {
     /* as vozes em português que funcionam sem internet: [{name, lang}] */
@@ -150,13 +179,16 @@ public class Principal extends Activity {
       } catch (Exception e) { /* fala com a voz que estiver */ }
       dizer(t);
     }
-    @JavascriptInterface public void dizer(String t) { if (vozPronta) voz.speak(t, TextToSpeech.QUEUE_FLUSH, null, "gps"); else porDizer = t; }
-    @JavascriptInterface public void calar() { porDizer = null; if (vozPronta) voz.stop(); }
+    @JavascriptInterface public void dizer(String t) { if (vozPronta) falarJa(t); else porDizer = t; }
+    @JavascriptInterface public void calar() { porDizer = null; if (vozPronta) voz.stop(); baixarMusica(false); }
+    /* para as vozes gravadas, que tocam na página */
+    @JavascriptInterface public void baixar(boolean sim) { baixarMusica(sim); }
   }
 
   @SuppressWarnings("deprecation")
   @Override public void onBackPressed() { moveTaskToBack(true); } // a viagem continua ao voltar
   @Override protected void onDestroy() {
+    baixarMusica(false);
     if (voz != null) voz.shutdown();
     if (pagina != null) pagina.destroy();
     super.onDestroy();

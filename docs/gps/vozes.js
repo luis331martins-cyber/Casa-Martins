@@ -22,7 +22,9 @@ const abre=(v,k)=>{
   if(!p){const [a,n]=v.i[k], s=v.b.slice(v.de+a,v.de+a+n);p=new Promise((ok,mal)=>{const r=ctx.decodeAudioData(s,ok,mal);r?.catch?.(mal)});v.feitas.set(k,p);p.catch(()=>v.feitas.delete(k))}
   return p;
 };
-export function calarGravada(){vez++;for(const f of atocar)try{f.stop()}catch(e){}atocar=[]}
+/* no rádio, o setup (1.5 ou mais) pede ao Android para baixar a música enquanto se fala */
+const baixar=sim=>{try{if(!window.AndroidVoz?.baixar)return false;window.AndroidVoz.baixar(sim);return true}catch(e){return false}};
+export function calarGravada(){vez++;if(atocar.length){for(const f of atocar)try{f.stop()}catch(e){}baixar(false)}atocar=[]}
 /* Diz as frases seguidas. Dá false se não puder (sem ficheiro, sem frase, sem som), para falar a voz do aparelho. */
 export async function dizerGravada(voz,ritmo,frases,espera){
   calarGravada();const eu=vez;acordar();if(!ctx)return false;
@@ -34,9 +36,9 @@ export async function dizerGravada(voz,ritmo,frases,espera){
     const sons=await Promise.all(frases.map(f=>abre(v,f)));if(eu!==vez)return true;
     /* baixa a música enquanto fala, onde o iPhone o permite */
     const s=navigator.audioSession;try{if(s)s.type="transient"}catch(e){}
-    let t=ctx.currentTime+.05;
+    let t=ctx.currentTime+(baixar(true)?.25:.05);
     atocar=sons.map(b=>{const f=ctx.createBufferSource();f.buffer=b;f.connect(ctx.destination);f.start(t);t+=b.duration;return f});
-    atocar.at(-1).onended=()=>{if(eu===vez){atocar=[];try{if(s)s.type="auto"}catch(e){}}};
+    atocar.at(-1).onended=()=>{if(eu===vez){atocar=[];baixar(false);try{if(s)s.type="auto"}catch(e){}}};
     return true;
   }catch(e){return eu!==vez}
 }
