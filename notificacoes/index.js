@@ -662,7 +662,7 @@ async function house(code, now) {
 async function fresco(ref, key) { const s = await ref.get(); return (s.exists ? s.get("meds") || [] : []).includes(key); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function tomas() {
-  const now = lisbonNow(), ate = Date.now() + 35 * 60e3, codes = (await db.collection("households").listDocuments()).map((r) => r.id), Q = [];
+  const now = lisbonNow(), ate = Date.now() + 35 * 60e3, codes = (await db.collection("households").listDocuments()).map((r) => r.id).filter((c) => !/^RUMO[A-Z0-9]{28}$/.test(c)), Q = [];
   for (const code of codes) {
     const bills = (await db.collection(`households/${code}/bills`).where("kind", "in", ["sosplan", "sos", "med"]).get()).docs.map((d) => ({...d.data(), id: d.id}));
     const sos = new Map(bills.filter((b) => b.kind === "sos").map((b) => [b.id, b]));
@@ -703,7 +703,8 @@ async function tomas() {
   if (!APP_URL) throw new Error("Falta APP_URL");
   if (process.argv.includes("--tomas")) { await tomas(); process.exit(0); }
   const now = lisbonNow();
-  const codes = (await db.collection("households").listDocuments()).map((r) => r.id);
+  /* os espaços das contas do Rumo (docs/gps/conta.js) não são casas */
+  const codes = (await db.collection("households").listDocuments()).map((r) => r.id).filter((c) => !/^RUMO[A-Z0-9]{28}$/.test(c));
   console.log(`Lisboa ${now.date} ${String(Math.floor(now.min / 60)).padStart(2, "0")}:${String(now.min % 60).padStart(2, "0")} · ${codes.length} casa(s)`);
   let fail = 0;
   for (const [n, code] of codes.entries()) {
