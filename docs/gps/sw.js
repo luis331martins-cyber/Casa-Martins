@@ -1,6 +1,6 @@
 /* Service worker do GPS: guarda só os ficheiros da app. Mapa, moradas e percursos vão sempre à rede.
    Ao mudar ficheiros, sobe a versão. O nome começa por "gps-" para não se misturar com a app da casa. */
-const VERSION="gps-v2";
+const VERSION="gps-v3";
 const SHELL=["./","gps.js","rota.js","bonecos.js","limites.js","icones.js","lib/maplibre-gl.js","lib/maplibre-gl.css","manifest.json","icons/gps.svg","icons/gps-180.png","icons/gps-192.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
