@@ -112,6 +112,11 @@ export async function procurar(q,perto,quantos=12){
       for(const d of l){const s=d.tipo==="y"?-1:nota(d,resto,z?.p||perto,rua,[],solto);if(s>0)r.push({d,s})}
       if(r.length){o.aviso=z?`Nada em “${z.nome}”. Os mais próximos de lá:`:"Não encontrei tudo o que escreveste. O mais parecido:";break}
     }
+    /* todas as palavras existem, mas não juntas: experimenta tirar uma de cada vez */
+    if(!z&&w.length>2&&resto.length===w.length){
+      for(const t of w){const v=w.filter(x=>x!==t);if(v.some(x=>!GERAIS.has(x)))for(const d of l){const s=nota(d,v,perto,rua,[],solto);if(s>0)r.push({d,s})}}
+      if(r.length){o.aviso="Não encontrei tudo o que escreveste. O mais parecido:";break}
+    }
   }
   r.sort((a,b)=>b.s-a.s);
   for(const {d,s} of r){
