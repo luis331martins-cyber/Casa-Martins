@@ -8969,26 +8969,23 @@ if("serviceWorker" in navigator){
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
 const APPV="casa-v616";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
-const APP_MAJOR="2.2";
+const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
 document.getElementById("appVer").textContent=`Versão ${APP_MAJOR}`;
-/* Novidades da versão 2: aparece uma vez em cada telemóvel */
-setTimeout(()=>{let seen=false;try{seen=localStorage.getItem("casa-v22b-novidades")==="1"}catch(e){seen=true}if(seen)return;
-  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet v2sheet" role="dialog" aria-label="Novidades da versão 2">
-    <div class="v2top"><span class="v2badge">${APP_MAJOR}</span><div class="rdh" style="margin:0">A nossa casa · Versão 2</div><div class="rdm" style="margin:2px 0 0">O que mudou</div></div>
+/* Novidades da versão 2.3 (22/12): aparece uma vez em cada telemóvel */
+setTimeout(()=>{let seen=false;try{seen=localStorage.getItem("casa-v23-novidades")==="1"}catch(e){seen=true}if(seen)return;
+  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet v2sheet" role="dialog" aria-label="Novidades da versão 2.3">
+    <div class="v2top"><span class="v2badge">${APP_MAJOR}</span><div class="rdh" style="margin:0">A nossa casa · Versão 2.3</div><div class="rdm" style="margin:2px 0 0">O que mudou</div></div>
     <ul class="v2list">
-      <li><b>🏠 Em casa</b> categorias em quadrados, stock num balão, Dar baixa e Adicionar lado a lado</li>
-      <li><b>🛒 Compras</b> carrinho à parte, categorias com cor e um só botão para juntar</li>
-      <li><b>💶 Contas, Créditos, Cartões e Poupanças</b> mais simples, com balões de atalho (＋10 €, compras rápidas…)</li>
-      <li><b>＋ No Início</b> um botão para dar baixa, juntar à lista, compras e confirmar o que estava agendado (com o número do que falta)</li>
-      <li><b>🧭 Navegar</b> em cada separador, os outros do mesmo grupo numa fila; o voltar abre o grupo de onde vieste</li>
-      <li><b>🪪 Documentos, 🛋️ Casa, 🎒 Escola, 🎉 Eventos e 💊 Medicamentos</b> com um aspeto novo</li>
-      <li><b>🚗 Carro</b> os 4 prazos em cores, 🔧 Reparação e 📏 Km num toque</li>
-      <li><b>👨‍👩‍👧 Família</b> resumo por pessoa na Saúde, próximo aniversário em destaque, balões para eventos e viagens</li>
-      <li><b>🏡 Património</b> garantias a acabar, documentos a caducar e balões ao juntar</li>
+      <li><b>⚡ Consumos</b> luz, água e gás num só sítio: contagem de cada mês (também meses atrás), gráfico de 12 meses e comparação com o ano passado</li>
+      <li><b>🔥 Gás</b> Medir abre a Galp Pluma, guardas a % e a app prevê quando acaba, pelo teu ritmo e pela época do ano</li>
+      <li><b>🔌 Aparelhos</b> máquina da roupa pela LG ThinQ: ligar, iniciar, parar, acabar a uma hora e falar com ela 🎤</li>
+      <li><b>📱 Abrir as apps</b> Galp Pluma, contagem da Galp no Firefox, myAqua, LG ThinQ, Teka Home e Mercedes num toque</li>
+      <li><b>🔒 Cofre</b> código mais fácil de escrever, com Mostrar o código e erros à vista</li>
+      <li><b>📲 Instalar no iPhone</b> com um perfil, como o Rumo e a OnAir (Definições)</li>
     </ul>
     <button type="button" class="btn" data-v2ok="1">Começar</button></div>`;
-  o.addEventListener("click",ev=>{if(ev.target!==o&&!ev.target.closest("[data-v2ok]"))return;o.remove();try{localStorage.setItem("casa-v22b-novidades","1")}catch(e){}});document.body.appendChild(o)},1800);
+  o.addEventListener("click",ev=>{if(ev.target!==o&&!ev.target.closest("[data-v2ok]"))return;o.remove();try{localStorage.setItem("casa-v23-novidades","1")}catch(e){}});document.body.appendChild(o)},1800);
 if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
 let updChecked=0;
 async function checkUpdate(force){if(!navigator.onLine||(!force&&Date.now()-updChecked<120000))return null;updChecked=Date.now();
