@@ -1,3 +1,4 @@
+import * as radares from "./radares.js";
 import {emPortugal,portasPerto,portaEm,porta,numeroEscrito} from "./portas.js";
 import {dist,rumo,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progresso,ligacoes,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
 import {BONECOS,NOMES,CORES} from "./bonecos.js";
@@ -42,7 +43,7 @@ function abreApp(n,u){
 
 /* ---------- mapa ---------- */
 /* Definições: ficam só neste aparelho. As que faltam usam estas. */
-const DEF={tema:"auto",cor:"azul",vista:"3d",predios:true,portas:true,grande:false,avisos:true,vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
+const DEF={tema:"auto",cor:"azul",vista:"3d",predios:true,portas:true,grande:false,avisos:true,vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
 /* a bolinha era a escolha de origem antes de haver bonecos em 3D */
 if(!ler("tres",false)){guardar("tres",true);if(def.boneco==="bolinha"){def.boneco="carro";guardar("definicoes",def)}}
@@ -149,7 +150,7 @@ if(mapa){
     mapa.addSource("rota",{type:"geojson",data:geo()});
     mapa.addLayer({id:"rota-borda",type:"line",source:"rota",layout:tinta,paint:{"line-color":noite()?"#0a0f2a":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,8,15,13,18,24]}},antes);
     mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":["match",["get","nivel"],-1,noite()?"#7f9bff":"#3457f0",1,"#f2a600",2,"#ea6a00",3,"#c5221f",4,"#7a0c0c","#f2a600"],"line-width":["interpolate",["linear"],["zoom"],10,5,15,8.5,18,17]}},antes);
-    predios();camadaTransito();
+    predios();camadaTransito();radaresNoMapa();
     portasFeitas=null;portasNoMapa();
   });
   mapa.on("moveend",portasNoMapa);
@@ -256,7 +257,7 @@ function posicao({coords:c0,timestamp:quando}){
   }
   if(primeira){guardar("onde",eu.p);if(destino&&!rota)calcular()}
   if(viagem)avancar();
-  velocidade();avisarMeus();
+  velocidade();avisarMeus();if(def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}});
   if(!destino||viagem)camara();
 }
 ligarGps();
@@ -509,16 +510,45 @@ $("tipos").onclick=e=>{
   alertas=[...alertas,a].slice(-200);guardar("alertas",alertas);pintarMarcas();$("dreportar").close();aviso(`${TIPOS[k][0]}: marcado aqui.`);
 };
 /* Avisa quando te aproximas, uma vez por passagem. Se o marcaste em andamento, só no mesmo sentido. */
+const desvio=(a,b)=>Math.abs((a-b+540)%360-180);
 function avisarMeus(){
-  if(!def.meus||!eu||eu.rumo==null)return;
-  const perto=Math.max(150,Math.min(600,eu.vel*18)), desvio=(a,b)=>Math.abs((a-b+540)%360-180);
-  for(const a of todos()){
+  if(!eu||eu.rumo==null)return;
+  const perto=Math.max(150,Math.min(600,eu.vel*18)), seus=def.meus?todos():[];
+  for(const a of seus){
     if(!TIPOS[a.tipo])continue;
     const d=dist(eu.p,a.p), c=chaveDe(a), pol=a.tipo==="policia", longe=pol?Math.max(400,perto*1.6):perto;
     if(d>longe*2){if(ditos.get(c)<Date.now())ditos.delete(c);continue}
     if(d>longe||d<15||ditos.has(c)||desvio(rumo(eu.p,a.p),eu.rumo)>40||(!pol&&a.rumo!=null&&desvio(a.rumo,eu.rumo)>60))continue;
     ditos.set(c,Date.now()+6e4);aviso(`${TIPOS[a.tipo][0]} a ${metros(d)}`,7000);dizer(`${TIPOS[a.tipo][1]} daqui a ${metrosFalados(d)}`);return;
   }
+  avisarRadar(seus);
+}
+/* Radares fixos: com ou sem percurso, acima de 18 km/h, e com mais antecedência quanto mais depressa */
+function avisarRadar(seus){
+  if(!def.radares||eu.vel<5||!radares.permitido(eu.p))return;
+  const longe=Math.max(300,Math.min(900,eu.vel*25));
+  for(const r of radares.lista()){
+    if(Math.abs(r.p[1]-eu.p[1])>.02)continue;
+    const d=dist(eu.p,r.p), c="r"+r.p;
+    if(d>longe*2){if(ditos.get(c)<Date.now())ditos.delete(c);continue}
+    if(d>longe||d<15||ditos.has(c)||desvio(rumo(eu.p,r.p),eu.rumo)>30||seus.some(a=>a.tipo==="radar"&&dist(a.p,r.p)<120))continue;
+    ditos.set(c,Date.now()+6e4);aviso(`Radar a ${metros(d)}${r.v?`, limite ${r.v}`:""}`,8000);dizer(`Radar daqui a ${metrosFalados(d)}${r.v?`. O limite é ${r.v}`:""}`);return;
+  }
+}
+async function radaresNoMapa(){
+  if(!mapa?.getLayer("rota"))return;
+  const dados={type:"FeatureCollection",features:(def.radares?radares.lista():[]).map(r=>({type:"Feature",properties:{},geometry:{type:"Point",coordinates:r.p}}))};
+  if(mapa.getSource("radares"))return mapa.getSource("radares").setData(dados);
+  if(!desenhoRadar){const i=new Image(96,96);i.src="data:image/svg+xml,"+encodeURIComponent(sinal("radar").replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));try{await i.decode()}catch(e){return}desenhoRadar=i}
+  if(!mapa.getLayer("rota")||mapa.getSource("radares"))return;
+  if(!mapa.hasImage("radar"))mapa.addImage("radar",desenhoRadar,{pixelRatio:2});
+  mapa.addSource("radares",{type:"geojson",data:dados});
+  mapa.addLayer({id:"radares",type:"symbol",source:"radares",minzoom:10,layout:{"icon-image":"radar","icon-size":["interpolate",["linear"],["zoom"],10,.4,15,.75],"icon-allow-overlap":true}});
+}
+let desenhoRadar=null;
+function contarRadares(){
+  const e=radares.estado();
+  $("dradares").textContent=eu&&!radares.permitido(eu.p)?"Só em Portugal e Espanha":e?`${e.n} na tua região, lista de ${new Date(e.t).toLocaleDateString("pt-PT")}`:"A lista ainda não chegou";
 }
 
 /* ---------- ligação à casa ---------- */
@@ -735,7 +765,7 @@ async function contarPortas(){
   }catch(e){diz("Não consegui carregar os números. Vê se tens rede.")}
 }
 function encherDef(){
-  contarPortas();
+  contarPortas();contarRadares();
   for(const c of campos)c.type==="checkbox"?c.checked=def[c.dataset.d]:c.value=def[c.dataset.d];
   $("dvoz").checked=voz;
   for(const b of $("temas").children)b.setAttribute("aria-pressed",b.dataset.t===def.tema);
@@ -776,6 +806,7 @@ $("definicoes").onchange=e=>{
   velocidade();
   if(k==="predios")predios();
   if(k==="portas")estilo();
+  if(k==="radares"){radaresNoMapa();if(eu&&def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}})}
   if(["portagens","autoestradas","barcos"].includes(k))mudouRota=true;
 };
 $("definicoes").onclick=e=>{
@@ -789,6 +820,22 @@ $("definicoes").onclick=e=>{
   if(e.target.dataset.fixa)return guardarAqui(e.target.dataset.fixa);
   const k=e.target.dataset.apaga;if(k){guardar(k,k==="recentes"||k==="alertas"||k==="minhas"?[]:null);if(k==="minhas"){minhas=[];pintarPlacas();if(portasFeitas)desenharPortas()}if(k==="alertas"){alertas=[];pintarMarcas()}encherDef()}};
 $("ouvir").onclick=()=>{if(voz)dizer("Daqui a 200 metros, vira à direita");else{$("dvoz").checked=true;porVoz(true)}};
+/* Levar os teus dados para outro aparelho, ou guardá-los antes de instalar outra vez */
+const LEVA=["tomtom","verTransito","casa","trabalho","minhas","alertas","recentes","definicoes","modo"];
+$("dcopiar").onclick=async()=>{
+  const o={};for(const k of LEVA){const v=ler(k,null);if(v!=null)o[k]=v}
+  const t="RUMO1:"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))));
+  try{await navigator.clipboard.writeText(t);$("dleva").textContent="Copiado. Cola-o já nas Notas e não o partilhes: leva a tua chave e as tuas moradas."}
+  catch(e){prompt("Copia este texto e guarda-o nas Notas:",t)}
+};
+$("dcolar").onclick=()=>{
+  const t=(prompt("Cola aqui o texto que copiaste:")||"").trim();if(!t)return;
+  let o;try{if(!t.startsWith("RUMO1:"))throw 0;o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(6).replace(/\s/g,"")),c=>c.charCodeAt(0))));if(!o||typeof o!=="object")throw 0}
+  catch(e){$("dleva").textContent="Esse texto não está completo. Copia-o outra vez.";return}
+  if(!confirm("Trocar os dados deste aparelho pelos do texto?"))return;
+  for(const k of LEVA)if(k in o)guardar(k,o[k]);
+  location.reload();
+};
 $("dabrir").onclick=()=>{$("definicoes").close();abrirTransito()};
 
 /* ---------- trânsito: chave e botão ---------- */
@@ -835,7 +882,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v16", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v17", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

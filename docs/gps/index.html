@@ -279,7 +279,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <h1 id="ititulo">Instalar o Rumo</h1><ol id="ipassos"></ol>
   <p>No CarPlay ou Android Auto não se instala nada: escolhe o destino no telemóvel e abre-o no Waze, Google Maps ou Apple Maps.</p>
   <p id="setup" hidden>Num rádio Android também podes usar o setup: <a href="GPS.apk" download>descarregar o setup</a></p>
-  <p id="setupios" hidden>Se o símbolo sair errado, usa o setup do iPhone no Safari: <a href="GPS.mobileconfig">descarregar o setup</a>. Depois abre Definições e toca em “Perfil descarregado”.</p>
+  <p id="setupios" hidden>Se o símbolo ou o nome saírem errados, usa o setup do iPhone no Safari: <a href="Rumo.mobileconfig">descarregar o setup</a>. Depois abre Definições e toca em “Perfil descarregado”.</p>
   <form method="dialog"><button id="iok">Percebi</button></form>
 </dialog>
 <dialog id="definicoes" class="cartao" aria-labelledby="dtit">
@@ -309,9 +309,11 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <div class="grupo">
     <label class="op"><span>Instruções por voz</span><input type="checkbox" id="dvoz"></label>
     <label class="op"><span>Avisar do trânsito à frente</span><input type="checkbox" data-d="avisos"></label>
+    <label class="op"><span>Radares fixos<small id="dradares"></small></span><input type="checkbox" data-d="radares"></label>
     <label class="op"><span>Avisar do que marcaste no mapa</span><input type="checkbox" data-d="meus"></label>
     <div class="op"><span>Experimentar a voz</span><button id="ouvir">Ouvir</button></div>
     </div>
+    <p>Os radares vêm do OpenStreetMap: podem faltar alguns, e os móveis não aparecem.</p>
   </section>
   <section><h2>Velocidade</h2>
     <div class="grupo">
@@ -344,6 +346,9 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <div class="op"><span>Pesquisas recentes<small id="drecentes"></small></span><button data-apaga="recentes">Apagar</button></div>
     </div>
     <p>Para mudar a Casa ou o Trabalho, pesquisa a morada e toca em “Guardar como”, ou toca em “Estou aqui” quando lá estiveres.</p>
+  </section>
+  <section><h2>Os teus dados</h2>
+    <div class="grupo"><div class="op"><span>Passar para outro aparelho<small id="dleva" role="status">Chave, moradas, boneco e definições</small></span><button id="dcopiar">Copiar</button><button id="dcolar">Colar</button></div></div>
   </section>
   <footer><button id="fdef">Voltar ao mapa</button></footer>
 </dialog>
