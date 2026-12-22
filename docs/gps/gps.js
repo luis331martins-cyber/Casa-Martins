@@ -2,7 +2,7 @@ import * as radares from "./radares.js";
 import {emPortugal,portasPerto,portaEm,porta,numeroEscrito} from "./portas.js";
 import {dist,rumo,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progresso,ligacoes,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
 import {BONECOS,NOMES,CORES} from "./bonecos.js";
-import {vestirMapa} from "./estilo.js";
+import {vestirMapa,satelite,continente} from "./estilo.js";
 import {TIPOS,sinal} from "./alertas.js";
 import * as casa from "./partilha.js";
 import {icone} from "./icones.js";
@@ -43,7 +43,7 @@ function abreApp(n,u){
 
 /* ---------- mapa ---------- */
 /* Definições: ficam só neste aparelho. As que faltam usam estas. */
-const DEF={tema:"auto",cor:"azul",vista:"3d",predios:true,portas:true,grande:false,avisos:true,vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
+const DEF={tema:"auto",cor:"azul",vista:"3d",mapa:"desenho",predios:true,portas:true,grande:false,avisos:true,vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
 /* a bolinha era a escolha de origem antes de haver bonecos em 3D */
 if(!ler("tres",false)){guardar("tres",true);if(def.boneco==="bolinha"){def.boneco="carro";guardar("definicoes",def)}}
@@ -71,7 +71,15 @@ try{
     locale:{"AttributionControl.ToggleAttribution":"Mostrar créditos do mapa"}});
 }catch(e){aviso("Este aparelho não consegue mostrar o mapa. A pesquisa e os botões das outras apps funcionam.",0)}
 
-function estilo(){const n=noite();mapa?.setStyle(MAPA,{diff:false,transformStyle:(a,b)=>vestirMapa(a,b,n,def.portas)})}
+/* Satélite: que fotografias usar onde estás. Perto da fronteira e fora do continente, as do TomTom, se houver chave. */
+const eSat=()=>def.mapa==="sat";
+let satAgora="";
+const satQual=()=>{const p=eu?.p||mapa?.getCenter().toArray()||LISBOA, pt=continente(p);return {pt,tt:!!chave&&(!pt||p[0]>-7.5||p[1]>41.75)}};
+function estilo(){
+  const n=noite(), q=satQual(), sat=eSat();satAgora=sat?JSON.stringify(q):"";
+  mapa?.setStyle(MAPA,{diff:false,transformStyle:(a,b)=>{const e=vestirMapa(a,b,n||sat,def.portas);return sat?satelite(e,{pt:q.pt,chave:q.tt?chave:"",noite:n}):e}});
+}
+function verSat(){if(eSat()&&satAgora!==JSON.stringify(satQual()))estilo()}
 const rever=()=>{if(noite()!==vestida){vestir();estilo()}};
 setInterval(rever,6e4);
 const troco=(c,nivel)=>({type:"Feature",properties:{nivel},geometry:{type:"LineString",coordinates:c}});
@@ -104,7 +112,7 @@ async function portasNoMapa(){
 let listaINE=[], comOSM=false;
 function desenharPortas(){
   if(!mapa.getLayer("rota"))return;
-  const l=listaINE.filter(q=>!corrigida(q.p)), n=noite(), osm=mapa.getLayer("portas");
+  const l=listaINE.filter(q=>!corrigida(q.p)), n=noite()||eSat(), osm=mapa.getLayer("portas");
   if(l.length&&osm){
     const k=Math.cos(portasFeitas[1]*Math.PI/180), casa=([x,y])=>[Math.floor(x*k*7422),Math.floor(y*7422)], ha=new Set(listaINE.map(q=>casa(q.p).join())), vistos=new Set(); // casas de 15 m
     for(const f of mapa.querySourceFeatures(osm.source,{sourceLayer:"housenumber"})){
@@ -119,7 +127,7 @@ function desenharPortas(){
     mapa.addSource("ine",{type:"geojson",data:dados,maxzoom:16});
     const poi=mapa.getStyle().layers.find(c=>c.id==="portas"||/^poi_/.test(c.id))?.id;
     /* muito perto mostram-se todos, mesmo que se toquem */
-    mapa.addLayer({id:"ine",type:"symbol",source:"ine",minzoom:15.5,layout:{"text-field":["get","n"],"text-font":["Noto Sans Bold"],"text-size":["interpolate",["linear"],["zoom"],15.5,11,17,14,19,18],"text-padding":["step",["zoom"],2,17,0],"text-allow-overlap":["step",["zoom"],false,17.8,true]},
+    mapa.addLayer({id:"ine",type:"symbol",source:"ine",minzoom:15.5,layout:{"text-field":["get","n"],"text-font":["Noto Sans Bold"],"text-size":["interpolate",["linear"],["zoom"],15.5,11,17,14,19,18],"text-padding":["step",["zoom"],2,17,0],"text-allow-overlap":["step",["zoom"],false,17.2,true]},
       paint:{"text-color":n?"#ffd98a":"#8a4b12","text-halo-color":n?"#0d1229":"#fffaf2","text-halo-width":1.6}},poi);
   }
   if(osm)mapa.setLayoutProperty("portas","visibility",listaINE.length?"none":"visible");
@@ -131,7 +139,7 @@ function predios(){
   for(const id of ["predios","building-3d"])if(mapa.getLayer(id))mapa.removeLayer(id);
   if(mapa.getLayer("building"))mapa.setLayerZoomRange("building",13,24); // a planta, por baixo
   const fonte=mapa.getStyle().layers.find(c=>c["source-layer"]==="building")?.source;
-  if(!def.predios||!fonte)return;
+  if(!def.predios||!fonte||eSat())return;
   const alt=["coalesce",["get","render_height"],6], n=noite();
   mapa.setLight({anchor:"map",position:[1.4,215,40],color:"#fff",intensity:n?.3:.42});
   mapa.addLayer({id:"predios",type:"fill-extrusion",source:fonte,"source-layer":"building",minzoom:14,filter:["!",["has","hide_3d"]],paint:{
@@ -148,7 +156,7 @@ if(mapa){
     /* por cima de todas as estradas (a ordem muda de estilo para estilo) e por baixo dos nomes que vêm depois */
     const estrada=cs.map(c=>c["source-layer"]).lastIndexOf("transportation"), antes=estrada<0?undefined:cs[estrada+1]?.id, tinta={"line-cap":"round","line-join":"round"};
     mapa.addSource("rota",{type:"geojson",data:geo()});
-    mapa.addLayer({id:"rota-borda",type:"line",source:"rota",layout:tinta,paint:{"line-color":noite()?"#0a0f2a":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,8,15,13,18,24]}},antes);
+    mapa.addLayer({id:"rota-borda",type:"line",source:"rota",layout:tinta,paint:{"line-color":noite()&&!eSat()?"#0a0f2a":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,8,15,13,18,24]}},antes);
     mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":["match",["get","nivel"],-1,noite()?"#7f9bff":"#3457f0",1,"#f2a600",2,"#ea6a00",3,"#c5221f",4,"#7a0c0c","#f2a600"],"line-width":["interpolate",["linear"],["zoom"],10,5,15,8.5,18,17]}},antes);
     predios();camadaTransito();radaresNoMapa();
     portasFeitas=null;portasNoMapa();
@@ -227,6 +235,24 @@ function camara(){
       padding:largo.matches?{top:tres?h*.35:0,bottom:0,left:$("topo").offsetWidth,right:0}:{top:tres?(h-baixo)*.42:0,bottom:baixo,left:0,right:0}});
   }
 }
+/* ---------- vista do mapa: desenho ou satélite, em 3D, 2D ou com o norte para cima ---------- */
+function pintarVista(){
+  for(const b of document.querySelectorAll("[data-mapa]"))b.setAttribute("aria-pressed",b.dataset.mapa===def.mapa);
+  for(const b of document.querySelectorAll("[data-vista]"))b.setAttribute("aria-pressed",b.dataset.vista===def.vista);
+  const q=satQual();$("nvista").textContent=!eSat()?"":q.pt?"São fotografias aéreas de 2025. Gastam mais dados móveis do que o mapa.":q.tt?"Gasta mais dados móveis do que o mapa.":"Aqui o satélite precisa da chave do TomTom (botão do semáforo). Sem ela, só há em Portugal continental.";
+}
+function virarMapa(){
+  if(!mapa)return;
+  if(centrar&&eu)camara();
+  else mapa.easeTo({pitch:def.vista==="3d"?55:0,...def.vista==="norte"&&{bearing:0},duration:600});
+}
+$("vista").onclick=()=>{pintarVista();$("dvista").showModal()};
+$("dvista").addEventListener("click",e=>{
+  const b=e.target.closest("[data-mapa],[data-vista]");if(!b)return;
+  if(b.dataset.vista){def.vista=b.dataset.vista;guardar("definicoes",def);virarMapa()}
+  else if(def.mapa!==b.dataset.mapa){def.mapa=b.dataset.mapa;guardar("definicoes",def);estilo()}
+  pintarVista();
+});
 $("eu").onclick=()=>{if(!eu){ligarGps();aviso("À procura da tua localização…")}porCentrar(true)};
 porCentrar(true);
 
@@ -257,7 +283,7 @@ function posicao({coords:c0,timestamp:quando}){
   }
   if(primeira){guardar("onde",eu.p);if(destino&&!rota)calcular()}
   if(viagem)avancar();
-  velocidade();avisarMeus();if(def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}});
+  velocidade();avisarMeus();verSat();if(def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}});
   if(!destino||viagem)camara();
 }
 ligarGps();
@@ -805,6 +831,7 @@ $("definicoes").onchange=e=>{
   def[k]=c.type==="checkbox"?c.checked:c.value;guardar("definicoes",def);vestir();
   velocidade();
   if(k==="predios")predios();
+  if(k==="vista")virarMapa();
   if(k==="portas")estilo();
   if(k==="radares"){radaresNoMapa();if(eu&&def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}})}
   if(["portagens","autoestradas","barcos"].includes(k))mudouRota=true;
@@ -849,7 +876,7 @@ $("tfechar").onclick=()=>$("dtransito").close();
 $("tmapa").onchange=()=>{verTransito=$("tmapa").checked;guardar("verTransito",verTransito);camadaTransito()};
 $("tguardar").onclick=async()=>{
   const diz=(t,erro)=>{$("testado").className=erro?"erro":"";$("testado").textContent=t};
-  const k=$("tchave").value.trim(), usar=()=>{guardar("tomtom",chave=k);queixa=0;camadaTransito();if(destino&&!viagem)calcular()};
+  const k=$("tchave").value.trim(), usar=()=>{guardar("tomtom",chave=k);queixa=0;camadaTransito();verSat();if(destino&&!viagem)calcular()};
   if(!k){usar();$("dtransito").close();return aviso("Trânsito desligado.")}
   diz("A experimentar a chave…");$("tguardar").disabled=true;
   try{
@@ -882,7 +909,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v17", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v18", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

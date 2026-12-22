@@ -4,6 +4,28 @@ const ESCURO={fundo:"#10152f",zona:"#151b3a",verde:"#15303a",agua:"#0f4a63",est:
 const FORA=/^(natural_earth|building-3d|road_area_pattern|landcover_wetland|park_outline)$|hatching/;
 /* estradas mais largas do que no original, para se verem bem ao volante */
 const largar=(w,k)=>Array.isArray(w)&&w[0]==="interpolate"?w.map((x,i)=>i>3&&i%2===0&&typeof x==="number"?x*k:x):w;
+/* Fotografias de Portugal continental (Direção-Geral do Território), sem chave: ao perto as aéreas de 2025, ao longe o satélite de 2023,
+   porque as de 2025 só aparecem ao perto. Ficam transparentes fora da fronteira. No resto do mundo, o satélite do TomTom, com a chave. */
+const WMS="SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG:3857&TRANSPARENT=TRUE&WIDTH=512&HEIGHT=512&BBOX={bbox-epsg-3857}&FORMAT=image/vnd.jpeg-png&LAYERS=";
+export const continente=([x,y])=>x>-9.55&&x<-6.18&&y>36.93&&y<42.16;
+export function satelite(estilo,{pt,chave,noite}){
+  const fora=[], luz=noite?{"raster-brightness-max":.7}:{};
+  if(chave){estilo.sources.sattt={type:"raster",tiles:[`https://api.tomtom.com/map/1/tile/sat/main/{z}/{x}/{y}.jpg?key=${encodeURIComponent(chave)}`],tileSize:256,maxzoom:19,attribution:"© TomTom"};fora.push({id:"sattt",type:"raster",source:"sattt",paint:luz})}
+  if(pt){
+    const b={type:"raster",tileSize:512,bounds:[-9.6,36.9,-6.15,42.2],attribution:"Fotografia: DGT 2025 e 2023"};
+    estilo.sources.satlonge={...b,tiles:["https://ortos.dgterritorio.gov.pt/wms/ortosat2023?"+WMS+"ortoSat2023-CorVerdadeira"],minzoom:6,maxzoom:13};
+    estilo.sources.satperto={...b,tiles:["https://cartografia.dgterritorio.gov.pt/wms/ortos2025?"+WMS+"Ortos2025-RGB"],minzoom:14,maxzoom:19};
+    fora.push({id:"satlonge",type:"raster",source:"satlonge",maxzoom:14,paint:luz},{id:"satperto",type:"raster",source:"satperto",minzoom:14,paint:luz});
+  }
+  /* a fotografia por cima das zonas pintadas; as estradas ficam só sugeridas e os nomes a branco */
+  const cheias=estilo.layers.filter(l=>l.type==="background"||l.type==="fill"), resto=estilo.layers.filter(l=>!cheias.includes(l)&&!(l.type==="line"&&/casing|path|rail/.test(l.id)));
+  for(const l of resto){
+    if(l.type==="line")l.paint={...l.paint,"line-color":l["source-layer"]==="transportation"?"#ffffff":l.paint["line-color"],"line-opacity":l["source-layer"]==="transportation"?.28:.6};
+    else if(l.type==="symbol"&&!/shield/.test(l.id))Object.assign(l.paint,{"text-color":l.id==="portas"?"#ffe08a":"#ffffff","text-halo-color":"#0a0f2a","text-halo-width":1.8});
+  }
+  estilo.layers=[...cheias,...fora,...resto];
+  return estilo;
+}
 export function vestirMapa(_,estilo,noite,portas=true){
   const c=noite?ESCURO:CLARO;
   estilo.layers=estilo.layers.filter(l=>!FORA.test(l.id)&&(portas||!/^poi_r(7|20)$/.test(l.id)));

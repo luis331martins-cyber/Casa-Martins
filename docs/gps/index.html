@@ -154,6 +154,10 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 #tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 6px}#tipos button{padding:12px 4px 10px;border-radius:16px;background:var(--fundo2);font-weight:600;font-size:15px}#tipos svg{width:60px;height:60px;margin:0 auto 6px;pointer-events:none}
 #dtransito label{display:block;font-weight:600}
 #dtransito #tver{display:flex;align-items:center;justify-content:space-between;min-height:52px}
+.escolha{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.escolha.tres{grid-template-columns:repeat(3,1fr)}
+.escolha button{min-height:64px;padding:8px;border-radius:18px;background:var(--fundo2);border:3px solid transparent;font-weight:600;font-size:15px;line-height:1.2}
+.escolha [aria-pressed=true]{border-color:var(--cor)}.escolha svg{display:block;width:100%;height:auto;border-radius:11px;margin-bottom:7px}.escolha b{display:block;font-size:22px;color:var(--cor)}
+#nvista{min-height:20px;font-size:14px}
 #dconta label,#dcorrigir label{display:block;font-weight:600;margin-top:12px}#cerro{min-height:21px;color:var(--erro)}
 #tchave,#dconta input,#dcorrigir input{width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2);font-size:16px}
 #testado{min-height:21px}#testado.erro{color:var(--erro)}
@@ -254,6 +258,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 <div id="lado">
 <button id="musica" aria-label="Música"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M9.500 16V8.500l6-1.300v7.300"/><circle cx="8" cy="16" r="1.500" fill="currentColor"/><circle cx="14" cy="14.700" r="1.500" fill="currentColor"/></svg></button>
 <button id="voz" aria-label="Voz" aria-pressed="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="com" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="sem" d="m16 9 5 6M21 9l-5 6"/></svg></button>
+<button id="vista" aria-label="Vista do mapa"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 12.500 9 5 9-5M3 17l9 5 9-5"/></svg></button>
 <button id="transito" aria-label="Trânsito" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="4" fill="#2c2c2e" stroke="none"/><circle cx="12" cy="6.500" r="2.200" fill="#ff453a" stroke="none"/><circle cx="12" cy="12" r="2.200" fill="#ffd60a" stroke="none"/><circle cx="12" cy="17.500" r="2.200" fill="#32d74b" stroke="none"/></svg></button>
 </div>
 <button id="reportar" aria-label="Marcar um aviso aqui"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.500s-7.500-6.300-7.500-12a7.500 7.500 0 0 1 15 0c0 5.700-7.500 12-7.500 12Z"/><path d="M12 6.300v6.400M8.800 9.500h6.400" stroke="#ffd23d" stroke-width="2.400"/></svg></button>
@@ -291,7 +296,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <div class="grupo">
     <div class="op larga"><div id="temas" class="seg" role="group" aria-label="Claro ou escuro"><button data-t="auto">Automático</button><button data-t="claro">Claro</button><button data-t="escuro">Escuro</button></div></div>
     <label class="op"><span>Cor da app</span><select data-d="cor"><option value="azul">Azul</option><option value="verde">Verde</option><option value="roxo">Roxo</option><option value="laranja">Laranja</option></select></label>
-    <label class="op"><span>Vista na viagem</span><select data-d="vista"><option value="3d">Inclinada (3D)</option><option value="2d">De cima</option><option value="norte">Norte para cima</option></select></label>
+    <label class="op"><span>Vista na viagem</span><select data-d="vista"><option value="3d">Inclinada (3D)</option><option value="2d">De cima (2D)</option><option value="norte">Norte em cima</option></select></label>
     <label class="op"><span>Prédios em 3D<small>Desliga se o mapa andar devagar</small></span><input type="checkbox" data-d="predios"></label>
     <label class="op"><span>Números das portas e lojas<small id="dportas">Aparecem ao aproximar</small></span><input type="checkbox" data-d="portas"></label>
     <label class="op"><span>Letras grandes na viagem<small>Para ler ao longe, no rádio</small></span><input type="checkbox" data-d="grande"></label>
@@ -360,6 +365,11 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <h2>Guardar o sítio onde estou</h2>
   <div id="aqui" class="mais"><button data-aqui="casa">Casa</button><button data-aqui="trabalho">Trabalho</button><button data-aqui="numero">Pôr número</button></div>
   <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
+<dialog id="dvista" class="cartao folha" aria-labelledby="vtit"><h1 id="vtit">Vista do mapa</h1>
+  <div class="escolha" role="group" aria-label="Fundo"><button data-mapa="desenho"><svg viewBox="0 0 80 56" aria-hidden="true"><rect width="80" height="56" fill="#f8f3ea"/><path d="M0 0h26v18H0Z" fill="#d5e8c8"/><path d="M58 34h22v22H50Z" fill="#9fd8e0"/><path d="M-4 44 34 22 84 12" stroke="#dfbf83" stroke-width="11" fill="none"/><path d="M-4 44 34 22 84 12" stroke="#ffe9b8" stroke-width="8" fill="none"/><path d="m34 22 8 38" stroke="#fff" stroke-width="7"/></svg>Mapa</button><button data-mapa="sat"><svg viewBox="0 0 80 56" aria-hidden="true"><rect width="80" height="56" fill="#4b5d3a"/><path d="M0 0h30v20H0Z" fill="#2f4a2b"/><path d="M52 32h28v24H46Z" fill="#7a6a48"/><path d="M-4 44 34 22 84 12" stroke="#8d8f90" stroke-width="7" fill="none"/><path d="m34 22 8 38" stroke="#8d8f90" stroke-width="5"/><path d="M46 24h9v7h-9ZM58 21h8v7h-8ZM14 42h9v8h-9ZM26 46h8v7h-8Z" fill="#c4683f"/></svg>Satélite</button></div>
+  <div class="escolha tres" role="group" aria-label="Posição"><button data-vista="3d"><b>3D</b>Inclinado</button><button data-vista="2d"><b>2D</b>De cima</button><button data-vista="norte"><b>N</b>Norte em cima</button></div>
+  <p id="nvista" role="status"></p>
+  <form method="dialog"><button class="fim">Voltar ao mapa</button></form></dialog>
 <dialog id="dfav" class="cartao" aria-labelledby="fvtit"><h1 id="fvtit"></h1>
   <div class="mais"><button id="fvaqui">Estou lá agora</button><button id="fvprocura">Pesquisar</button></div>
   <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
