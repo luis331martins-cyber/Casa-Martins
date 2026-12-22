@@ -1644,6 +1644,10 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
       <div style="min-width:0"><div class="name">Instalar no iPhone</div><div class="meta">Como o Rumo e a OnAir, com um perfil</div></div>
       <button class="btn" type="button" id="instBtn">Instalar</button>
     </div>
+    <div class="item" id="xferItem">
+      <div style="min-width:0"><div class="name">Passar o aspeto para outra app</div><div class="meta">Fundo, cores, letras, ícones, ordem do Início e as chaves deste iPhone (LG ThinQ, pesquisa)</div></div>
+      <div style="display:flex;gap:8px"><button class="btn ghost" type="button" id="xferCopy">Copiar</button><button class="btn ghost" type="button" id="xferPaste">Colar</button></div>
+    </div>
     <div class="item">
       <div style="min-width:0"><div class="name">Atualizar a app</div><div class="meta" id="appVer"></div></div>
       <button class="icbtn" type="button" id="updBtn" aria-label="Atualizar a app"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
@@ -8971,7 +8975,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v617";
+const APPV="casa-v618";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
@@ -9017,6 +9021,23 @@ document.getElementById("instBtn").addEventListener("click",()=>{const o=documen
   o.addEventListener("click",ev=>{const q=ev.target.closest("[data-ins]");if(ev.target!==o&&!q)return;
     if(q&&q.dataset.ins==="copy"){(navigator.clipboard?navigator.clipboard.writeText(INST_URL):Promise.reject()).then(()=>toast("Endereço copiado: cola-o no Safari")).catch(()=>prompt("Copia e cola no Safari:",INST_URL));return}o.remove()});
   document.body.appendChild(o)});
+/* Pedido (22/12): ao instalar pelo perfil, a app nova começa sem o aspeto e as chaves deste aparelho (cada ícone do iPhone tem o seu espaço).
+   "Copiar" põe tudo o que é casa-* deste aparelho num texto; "Colar" na outra app repõe e recarrega. Não leva o login, o código da casa nem o Face ID. */
+const XFER_SKIP=/^casa-(codigo|local|pendente|hist-items|copia|bio|push|v2[0-9a-z]*-novidades)$/;
+document.getElementById("xferCopy").addEventListener("click",async()=>{const o={};
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("casa-")&&!XFER_SKIP.test(k))o[k]=localStorage.getItem(k)}}catch(e){}
+  const n=Object.keys(o).length;if(!n){toast("Não há nada para copiar neste aparelho");return}
+  const t="CASA-ASPETO:"+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  try{await navigator.clipboard.writeText(t);toast(`Copiado (${n} definições). Abre a outra app: ⚙️ Definições → Colar`)}catch(e){prompt("Copia este texto e cola-o na outra app:",t)}});
+document.getElementById("xferPaste").addEventListener("click",async()=>{let t="";
+  try{t=await navigator.clipboard.readText()}catch(e){}
+  if(!t||!t.startsWith("CASA-ASPETO:"))t=prompt("Cola aqui o texto copiado na outra app:")||"";
+  t=t.trim();if(!t)return;if(!t.startsWith("CASA-ASPETO:")){toast("Esse texto não é do Copiar da outra app");return}
+  let o;try{o=JSON.parse(decodeURIComponent(escape(atob(t.slice(12)))))}catch(e){toast("Não consegui ler o texto. Copia outra vez.");return}
+  const K=Object.keys(o).filter(k=>k.startsWith("casa-")&&!XFER_SKIP.test(k)&&typeof o[k]==="string");
+  if(!K.length||!confirm(`Repor ${K.length} definições da outra app (fundo, cores, letras, chaves…)? A app recarrega.`))return;
+  let ok=0;for(const k of K){try{localStorage.setItem(k,o[k]);ok++}catch(e){}}
+  toast(`${ok} definições repostas`);setTimeout(()=>location.reload(),700)});
 document.getElementById("updBtn").addEventListener("click",async()=>{const n=await checkUpdate(true);
   if(n===false){if(confirm("Já tens a versão mais recente. Recarregar mesmo assim?"))doUpdate()}else doUpdate()});
 setTimeout(()=>checkUpdate(true),2500);
