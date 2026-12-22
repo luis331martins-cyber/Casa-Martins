@@ -1,5 +1,6 @@
 [
- {"n":"THC - Transportes e Logística","c":"b2b_transportation_and_storage_service","l":"Estrada das Corredouras 68, Arruda dos Vinhos","x":-9.0698,"y":38.998,"q":1},
+ {"n":"THC - Transportes e Logística","c":"b2b_transportation_and_storage_service","l":"Estrada das Corredouras 68, Arruda dos Vinhos","x":-9.0643,"y":39.0007,"q":1,"porta":["68","ESTR CORREDOURAS","2630-168","ARRUDA DOS VINHOS"]},
+ {"n":"Condado Portucalense Vinhos","c":"b2b_transportation_and_storage_service","l":"Estrada das Corredouras 97A, Arruda dos Vinhos","x":-9.063,"y":39.00157,"q":1,"porta":["97A","ESTR CORREDOURAS","2630-168","ARRUDA DOS VINHOS"]},
  {"n":"CCT Valongo - THC Transportes e Logística","c":"b2b_transportation_and_storage_service","l":"Panattoni Park, Campo, Valongo","x":-8.4454,"y":41.169,"q":1},
  {"n":"Panattoni Park Porto Valongo","c":"b2b_transportation_and_storage_service","l":"Campo, Valongo","x":-8.4452,"y":41.1686,"q":0.95},
  {"n":"Drave, a Aldeia Mágica","c":"historic_site","l":"Arouca, só se chega a pé (de Regoufe)","x":-8.11718,"y":40.86121,"q":1},

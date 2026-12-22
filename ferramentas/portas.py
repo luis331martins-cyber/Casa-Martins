@@ -61,6 +61,10 @@ def numero(n):
 def main():
     if not os.path.exists(COPIA):descarregar()
     t=pq.read_table(COPIA,columns=['n','r','cp','l','x','y']).to_pydict()
+    # números que faltam nos dados oficiais: "porta" em juntar.json
+    for a in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'juntar.json'),encoding='utf-8')):
+        if 'porta' in a:
+            for k,v in zip(('n','r','cp','l','x','y'),(*a['porta'],a['x'],a['y'])):t[k].append(v)
     # "GONDAR AMT": o código de três letras do concelho não faz parte do nome
     fim=collections.defaultdict(set)
     for l in set(t['l']):

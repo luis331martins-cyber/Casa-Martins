@@ -180,13 +180,19 @@ function casasEmFalta(){
 }
 /* ---------- casa, trabalho e favoritos no mapa ---------- */
 let marcasMinhas=[];
+/* alfinete branco com bico; o desenho lá dentro ocupa 24x24 */
+const ALFINETE={
+  casa:["#2f6bff",'<path d="M5.500 11v9.500h13V11L12 5.500Z" fill="#ffd9a0"/><path d="M15.800 4.500h2.400v4l-2.400-2Z" fill="#b3261e"/><path d="M12 2.600 1.800 11.300l1.700 2L12 6.100l8.500 7.200 1.700-2Z" fill="#e5392f"/><path d="M9.800 20.500v-5.200a2.200 2.200 0 0 1 4.400 0v5.200Z" fill="#7a3b12"/>'],
+  trabalho:["#6741d9",'<path d="M8.300 7V4.800c0-.9.700-1.600 1.600-1.600h4.200c.9 0 1.600.7 1.600 1.600V7" fill="none" stroke="#5b3413" stroke-width="2"/><rect x="2" y="6.800" width="20" height="13.700" rx="2.600" fill="#a9642a"/><path d="M2 9.400c0-1.500 1.100-2.600 2.600-2.600h14.800c1.500 0 2.600 1.100 2.600 2.600v3.100c-6 2.300-14 2.300-20 0Z" fill="#c98343"/><rect x="10" y="11.700" width="4" height="4" rx="1" fill="#ffd34d"/>'],
+  favoritos:["#e09a00",'<path d="m12 2 3 6.300 7 .9-5.100 4.800 1.300 6.900L12 17.500l-6.200 3.400 1.300-6.900L2 9.200l7-.9Z" fill="#ffb800"/><path d="m12 2 3 6.300 7 .9-10 3.800Z" fill="#ffd34d"/>']};
+const alfinete=k=>`<svg viewBox="0 0 48 58" width="48" height="58" aria-hidden="true"><path d="M24 57c-1.200 0-2-.7-2.700-1.800L16.500 46A23 23 0 1 1 31.500 46l-4.800 9.200C26 56.300 25.200 57 24 57Z" fill="#fff"/><circle cx="24" cy="24" r="19" fill="#eef4ff" stroke="${ALFINETE[k][0]}" stroke-width="2.500"/><g transform="translate(11 10.500) scale(1.083)">${ALFINETE[k][1]}</g></svg>`;
 function marcarMeus(){
   if(!mapa)return;for(const m of marcasMinhas)m.remove();marcasMinhas=[];const ja=[];
   for(const [k,d,nome] of [["casa",ler("casa",null),"Casa"],["trabalho",ler("trabalho",null),"Trabalho"],...favoritos.map(f=>["favoritos",f,f.nome])]){
     if(!d?.p||ja.some(p=>dist(p,d.p)<15))continue;ja.push(d.p);
-    const b=el("button",null,"meu "+k);b.setAttribute("aria-label",nome);b.append(document.querySelector(`[data-a=${k}] svg`).cloneNode(true));
+    const b=el("button",null,"meu "+k);b.setAttribute("aria-label",nome);b.innerHTML=alfinete(k);
     b.onclick=e=>{e.stopPropagation();if(!viagem)abrir({...d,nome:k==="favoritos"?d.nome:nome})};
-    marcasMinhas.push(new maplibregl.Marker({element:b}).setLngLat(d.p).addTo(mapa));
+    marcasMinhas.push(new maplibregl.Marker({element:b,anchor:"bottom"}).setLngLat(d.p).addTo(mapa));
   }
 }
 /* ---------- restaurantes, lojas, empresas e serviços no mapa ---------- */
@@ -1244,7 +1250,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v32", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v33", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

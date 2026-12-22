@@ -6,6 +6,7 @@
 Dados: Overture Maps, places (Meta, Foursquare, Microsoft e outros; CDLA Permissive 2.0 e Apache 2.0); ruas do INE (CC BY 4.0);
 parques, zonas industriais, fábricas e edifícios com nome do OpenStreetMap (ODbL), pelos temas base e buildings do Overture.
 juntar.json: empresas que faltam nessas listas, com a morada pública (sítio aproximado).
+  Também corrige: tira das listas o que tiver o mesmo nome a menos de uns 5 km. "porta" põe o número no mapa (portas.py).
 Uso: locais.py lugares.parquet moradas.parquet docs/gps [osm.parquet ...]   (osm: n, c, x, y: nome, classe, sítio)
   lugares.parquet: n,c,q,m,l,cp,x,y,s (nome, tipo, certeza, morada, terra, código postal, sítio, estado); moradas.parquet: a cópia que portas.py faz"""
 import collections,importlib.util,json,math,os,re,shutil,sys,unicodedata
@@ -53,7 +54,9 @@ def main():
     C=collections.defaultdict(list);E=[];vistos=set();q=2**12
     def mete(n,t,l,x,y,c):E.append((n,t,l,x,y,c))
     juntar=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'juntar.json'),encoding='utf-8'))
-    for r in sorted(pq.read_table(LUG).to_pylist()+[{**a,'s':None} for a in juntar],key=lambda r:(-(r['q'] or 0),r['n'] or '',r['x'],r['y'])):
+    nosso=[(simples(a['n']),a['x'],a['y']) for a in juntar]
+    lista=[r for r in pq.read_table(LUG).to_pylist() if not any(simples(re.sub(r'\s+',' ',r['n'] or '').strip())==n and abs(r['x']-x)<.06 and abs(r['y']-y)<.05 for n,x,y in nosso)]
+    for r in sorted(lista+[{**a,'s':None} for a in juntar],key=lambda r:(-(r['q'] or 0),r['n'] or '',r['x'],r['y'])):
         n=re.sub(r'\s+',' ',(r['n'] or '').replace('|',' ')).strip()[:60];c=int((r['q'] or 0)*10)
         if not n or c<2 or r['s']=='permanently_closed' or not re.search(r'\w',n):continue
         k=(simples(n),round(r['x'],3),round(r['y'],3))
