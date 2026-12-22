@@ -1396,6 +1396,28 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 .pinbox::placeholder{letter-spacing:10px}
 .lgforgot summary{cursor:pointer;color:var(--accent,#007aff);font-weight:600;font-size:15px;list-style:none;text-align:center}
 .lgforgot summary::-webkit-details-marker{display:none}
+
+/* 22/12: roda das definições como no Rumo e na OnAir, mas em dourado; pontinho e balão quando há versão nova */
+#gear{width:40px!important;height:40px!important;border-radius:50%!important;background:#141212!important;outline:0!important;box-shadow:0 0 0 .5px rgba(255,255,255,.12),0 2px 8px rgba(0,0,0,.3)!important;position:relative}
+#gear::before{display:none!important}
+#gear .gg{display:block!important;width:30px!important;height:30px!important;filter:none!important;fill:none!important;stroke:none!important}
+#gear svg.gg .gg-cheia{fill:url(#ggOuro)!important;fill-rule:evenodd;stroke:none!important}
+#gear svg.gg .gg-dentro{fill:#fff6dc!important;stroke:none!important}
+#gear svg.gg .gg-raios{stroke:#e2b54f!important;stroke-width:1.7!important;fill:none!important}
+#gear svg.gg .gg-luz{fill:#e2b54f!important;stroke:none!important}
+#gear .gdot{display:none;position:absolute;top:-1px;right:-1px;width:13px;height:13px;border-radius:50%;background:#e2b54f;border:2px solid #141212}
+#gear.nova .gdot{display:block}
+#updBar{position:fixed;z-index:25;top:calc(env(safe-area-inset-top,0px) + 62px);right:12px;width:min(310px,calc(100% - 24px));padding:16px;border-radius:26px;background:linear-gradient(160deg,#f4d77f,#d6a53e);color:#1d1606;box-shadow:0 12px 32px rgba(0,0,0,.3);animation:updIn .45s cubic-bezier(.2,1.3,.4,1);transform-origin:calc(100% - 26px) -10px;font-family:var(--body)}
+#updBar::before{content:"";position:absolute;top:-8px;right:var(--seta,20px);width:20px;height:20px;border-radius:5px;background:#f0cd6e;transform:rotate(45deg)}
+#updBar[hidden]{display:none}
+#updBar>*{position:relative}
+#updBar strong{display:block;font-size:18px}
+#updBar small{display:block;font-size:15px;margin-top:2px;opacity:.85}
+#updBar div{display:flex;gap:8px;margin-top:14px}
+#updBar button{flex:1;min-height:44px;border-radius:22px;font:600 16px var(--body);color:inherit;background:transparent;border:0;box-shadow:inset 0 0 0 1.5px currentColor}
+#updBar #updGo{background:#1d1606;color:#f4d77f;box-shadow:none}
+@keyframes updIn{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#updBar{animation:none}}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -1452,7 +1474,7 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
       <p id="today"></p>
       <button type="button" class="wxchip" id="wx" aria-label="Tempo"><span id="wxI">📍</span><span class="wxtx"><b id="wxT">Tempo</b><small id="wxL"></small></span></button>
       <div class="hicons"><button class="calfab" type="button" data-go="calendario" aria-label="Calendário"><span class="cal-wd" id="icoWd"></span><span class="cal-d" id="icoD"></span><span class="nbadge" id="calBadge" hidden></span></button>
-<button class="chatfab" type="button" id="chatFab" data-go="chat" aria-label="Mensagens" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6c5 0 9 3.3 9 7.5s-4 7.5-9 7.5c-1 0-2-.1-2.9-.4-1.3 1-3 1.7-4.9 1.9.8-.8 1.4-1.8 1.6-2.9C3.9 15.8 3 13.6 3 11.1c0-4.2 4-7.5 9-7.5z"/></svg><b id="chatBadge" hidden></b></button><button class="aifab aib" type="button" aria-label="Perguntar à IA">✨</button><button class="aifab srfab" type="button" aria-label="Procurar na app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button class="gear iosgear" type="button" id="gear" data-go="definicoes" aria-label="Definições" hidden><img src="icons/3d/gear.webp" alt="" draggable="false"><svg class="sfg" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12.00 4.60 L13.50 2.52 L14.97 2.87 L15.36 5.41 L16.35 6.01 L18.79 5.21 L19.77 6.36 L18.59 8.64 L19.04 9.71 L21.48 10.50 L21.60 12.00 L19.31 13.16 L19.04 14.29 L20.55 16.36 L19.77 17.64 L17.23 17.23 L16.35 17.99 L16.36 20.55 L14.97 21.13 L13.16 19.31 L12.00 19.40 L10.50 21.48 L9.03 21.13 L8.64 18.59 L7.65 17.99 L5.21 18.79 L4.23 17.64 L5.41 15.36 L4.96 14.29 L2.52 13.50 L2.40 12.00 L4.69 10.84 L4.96 9.71 L3.45 7.64 L4.23 6.36 L6.77 6.77 L7.65 6.01 L7.64 3.45 L9.03 2.87 L10.84 4.69Z M12 8.2a3.8 3.8 0 1 0 0 7.6a3.8 3.8 0 1 0 0-7.6Z"/></svg></button></div>
+<button class="chatfab" type="button" id="chatFab" data-go="chat" aria-label="Mensagens" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6c5 0 9 3.3 9 7.5s-4 7.5-9 7.5c-1 0-2-.1-2.9-.4-1.3 1-3 1.7-4.9 1.9.8-.8 1.4-1.8 1.6-2.9C3.9 15.8 3 13.6 3 11.1c0-4.2 4-7.5 9-7.5z"/></svg><b id="chatBadge" hidden></b></button><button class="aifab aib" type="button" aria-label="Perguntar à IA">✨</button><button class="aifab srfab" type="button" aria-label="Procurar na app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button class="gear iosgear" type="button" id="gear" data-go="definicoes" aria-label="Definições" hidden><svg class="gg" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ggOuro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe7a1"/><stop offset=".45" stop-color="#e2b54f"/><stop offset="1" stop-color="#a8761f"/></linearGradient></defs><path class="gg-raios" d="M12.00 16.60L12.00 20.40M8.02 9.70L4.73 7.80M15.98 9.70L19.27 7.80"/><path class="gg-cheia" d="M11.00 1.75L11.23 0.33L12.77 0.33L13.00 1.75L14.22 1.94L14.87 0.66L16.34 1.14L16.12 2.56L17.22 3.12L18.24 2.10L19.49 3.01L18.84 4.30L19.70 5.16L20.99 4.51L21.90 5.76L20.88 6.78L21.44 7.88L22.86 7.66L23.34 9.13L22.06 9.78L22.25 11.00L23.67 11.23L23.67 12.77L22.25 13.00L22.06 14.22L23.34 14.87L22.86 16.34L21.44 16.12L20.88 17.22L21.90 18.24L20.99 19.49L19.70 18.84L18.84 19.70L19.49 20.99L18.24 21.90L17.22 20.88L16.12 21.44L16.34 22.86L14.87 23.34L14.22 22.06L13.00 22.25L12.77 23.67L11.23 23.67L11.00 22.25L9.78 22.06L9.13 23.34L7.66 22.86L7.88 21.44L6.78 20.88L5.76 21.90L4.51 20.99L5.16 19.70L4.30 18.84L3.01 19.49L2.10 18.24L3.12 17.22L2.56 16.12L1.14 16.34L0.66 14.87L1.94 14.22L1.75 13.00L0.33 12.77L0.33 11.23L1.75 11.00L1.94 9.78L0.66 9.13L1.14 7.66L2.56 7.88L3.12 6.78L2.10 5.76L3.01 4.51L4.30 5.16L5.16 4.30L4.51 3.01L5.76 2.10L6.78 3.12L7.88 2.56L7.66 1.14L9.13 0.66L9.78 1.94ZM4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/><path class="gg-dentro" d="M11.21 7.16L11.35 6.14L12.65 6.14L12.79 7.16L13.73 7.42L14.37 6.60L15.49 7.25L15.10 8.21L15.79 8.90L16.75 8.51L17.40 9.63L16.58 10.27L16.84 11.21L17.86 11.35L17.86 12.65L16.84 12.79L16.58 13.73L17.40 14.37L16.75 15.49L15.79 15.10L15.10 15.79L15.49 16.75L14.37 17.40L13.73 16.58L12.79 16.84L12.65 17.86L11.35 17.86L11.21 16.84L10.27 16.58L9.63 17.40L8.51 16.75L8.90 15.79L8.21 15.10L7.25 15.49L6.60 14.37L7.42 13.73L7.16 12.79L6.14 12.65L6.14 11.35L7.16 11.21L7.42 10.27L6.60 9.63L7.25 8.51L8.21 8.90L8.90 8.21L8.51 7.25L9.63 6.60L10.27 7.42ZM8.7 12a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0Z"/><circle class="gg-luz" cx="12" cy="12" r="2"/></svg><span class="gdot" aria-hidden="true"></span></button></div>
       <h1 id="hello">A nossa casa</h1>
       <div id="clock" aria-label="Hora"></div>
       <p class="sub" id="sub"></p>
@@ -2218,7 +2240,8 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
     <button class="back" type="button" id="bioPin">Entrar com o PIN</button></div></div>
 <div class="fopen" id="folderOpen" hidden role="dialog"><h2 id="folderName"></h2><div class="panel" id="folderPanel"></div></div>
 <div class="fabs" id="fabs" hidden></div>
-<button type="button" id="updBar" hidden style="position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;background:#0a84ff;color:#fff;border-radius:14px;padding:12px 16px;font:600 15px var(--body);box-shadow:0 6px 18px rgba(0,0,0,.25);text-align:left">✨ Há uma versão nova da app · <u>Atualizar</u></button>
+<div id="updBar" role="status" hidden><span><strong>Há uma versão nova</strong><small id="updTxt">Demora só uns segundos.</small></span>
+  <div><button id="updGo" type="button">Atualizar</button><button id="updLater" type="button">Agora não</button></div></div>
 <div id="picView" hidden role="dialog" aria-label="Fotografia"><img alt=""></div>
 <div id="srch" hidden role="dialog" aria-label="Procurar"><div class="srbar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="srIn" type="search" placeholder="Procurar em tudo…" autocomplete="off" autocapitalize="off" enterkeyhint="search"><button type="button" id="srX">Cancelar</button></div><div id="srRes"></div></div>
 <div id="scanSheet" hidden role="dialog" aria-label="Ler fotografia"><form class="ta-box" id="scanForm" autocomplete="off"><div class="ta-h"><b id="scanTitle">📷 Encontrei</b><button type="button" id="scanClose" class="back">Cancelar</button></div>
@@ -8987,7 +9010,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v620";
+const APPV="casa-v621";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
@@ -9010,12 +9033,20 @@ if(/[?&]v=\d/.test(location.search))history.replaceState(null,"",location.pathna
 let updChecked=0;
 async function checkUpdate(force){if(!navigator.onLine||(!force&&Date.now()-updChecked<120000))return null;updChecked=Date.now();
   try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const v=(t.match(/VERSION="([^"]+)"/)||[])[1];
-    const nova=v&&v!==APPV;document.getElementById("updBar").hidden=!nova;return nova}catch(e){return null}}
+    const nova=v&&v!==APPV;updShow(nova,v);return nova}catch(e){return null}}
+/* pontinho na roda sempre que há versão nova; o balão sai da roda, e "Agora não" cala-o até à versão seguinte */
+let updCalada="";
+function updShow(nova,v){const g=document.getElementById("gear"), b=document.getElementById("updBar");if(g)g.classList.toggle("nova",!!nova);
+  const mostrar=!!nova&&v!==updCalada;b.hidden=!mostrar;if(!mostrar)return;
+  const r=g&&!g.hidden&&g.offsetParent?g.getBoundingClientRect():null;
+  if(r&&r.bottom>0){b.style.top=(r.bottom+14)+"px";b.style.setProperty("--seta",Math.max(14,Math.min(innerWidth-12-r.left-r.width/2-10,280))+"px")}else{b.style.top="";b.style.removeProperty("--seta")}
+  b.dataset.v=v||""}
 async function doUpdate(){toast("A atualizar…");
   try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update().catch(()=>{});
     for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.replace(location.pathname+"?v="+Date.now()+location.hash)}
-document.getElementById("updBar").addEventListener("click",doUpdate);
+document.getElementById("updGo").addEventListener("click",()=>{document.getElementById("updTxt").textContent="A atualizar…";document.getElementById("updLater").hidden=true;doUpdate()});
+document.getElementById("updLater").addEventListener("click",()=>{const b=document.getElementById("updBar");updCalada=b.dataset.v||"";b.hidden=true});
 /* Pedido (22/12): instalar como o Rumo e a OnAir — perfil do iPhone (Casa.mobileconfig) que põe o ícone no ecrã principal */
 const INST_URL="https://luis331martins-cyber.github.io/Casa-Martins/Casa.mobileconfig";
 /* na app aberta pelo perfil (?perfil=1, ou depois de Colar o aspeto) já não é preciso Instalar nem Passar o aspeto */
