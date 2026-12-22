@@ -136,17 +136,23 @@ mapa?.on("idle",()=>{if(def.portas&&portasFeitas&&listaINE.length&&!comOSM&&mapa
 /* Prédios com volume, nos dois mapas; o percurso é desenhado por cima, para nunca ficar tapado */
 function predios(){
   if(!mapa?.getLayer("rota-borda"))return;
-  for(const id of ["predios","building-3d"])if(mapa.getLayer(id))mapa.removeLayer(id);
+  for(const id of ["predios-telhado","predios","predios-sombra","building-3d"])if(mapa.getLayer(id))mapa.removeLayer(id);
   if(mapa.getLayer("building"))mapa.setLayerZoomRange("building",13,24); // a planta, por baixo
   const fonte=mapa.getStyle().layers.find(c=>c["source-layer"]==="building")?.source;
   if(!def.predios||!fonte||eSat())return;
-  const alt=["coalesce",["get","render_height"],6], n=noite();
-  mapa.setLight({anchor:"map",position:[1.4,215,40],color:"#fff",intensity:n?.3:.42});
-  mapa.addLayer({id:"predios",type:"fill-extrusion",source:fonte,"source-layer":"building",minzoom:14,filter:["!",["has","hide_3d"]],paint:{
-    "fill-extrusion-color":["interpolate",["linear"],alt,0,n?"#262f5c":"#f3e9da",25,n?"#303b72":"#ead9c3",70,n?"#46549a":"#dcbfa4"],
-    "fill-extrusion-height":["interpolate",["linear"],["zoom"],14,0,15.2,alt],
-    "fill-extrusion-base":["interpolate",["linear"],["zoom"],14,0,15.2,["coalesce",["get","render_min_height"],0]],
-    "fill-extrusion-opacity":.9,"fill-extrusion-vertical-gradient":true}},"rota-borda");
+  /* um pouco mais altos do que na realidade, para o volume se notar ao volante */
+  const n=noite(), alto=["*",1.4,["max",["coalesce",["get","render_height"],6],5]], pe=["*",1.4,["coalesce",["get","render_min_height"],0]];
+  const cresce=v=>["interpolate",["linear"],["zoom"],14,0,15.2,v], comum={source:fonte,"source-layer":"building",filter:["!",["has","hide_3d"]]};
+  mapa.setLight({anchor:"map",position:[1.3,235,52],color:"#fff",intensity:n?.36:.34});
+  mapa.addLayer({id:"predios-sombra",type:"fill",...comum,minzoom:15,paint:{"fill-color":n?"#02040d":"#5b4a3a","fill-opacity":["interpolate",["linear"],["zoom"],15,0,16,n?.5:.24],"fill-antialias":false,
+    "fill-translate":["interpolate",["exponential",2],["zoom"],15,[2,-1.4],19,[26,-18]],"fill-translate-anchor":"map"}},"rota-borda");
+  mapa.addLayer({id:"predios",type:"fill-extrusion",...comum,minzoom:14,paint:{
+    "fill-extrusion-color":["interpolate",["linear"],alto,0,n?"#33407c":"#fbf3e6",35,n?"#3f4d92":"#efe0cb",100,n?"#5a6bbd":"#cfd8e6"],
+    "fill-extrusion-height":cresce(alto),"fill-extrusion-base":cresce(pe),"fill-extrusion-vertical-gradient":true}},"rota-borda");
+  /* telhado: telha nas casas, cobertura clara nos prédios altos */
+  mapa.addLayer({id:"predios-telhado",type:"fill-extrusion",...comum,minzoom:15.2,paint:{
+    "fill-extrusion-color":["interpolate",["linear"],alto,6,n?"#7a5570":"#dd8a63",20,n?"#6d5a86":"#d99d7c",32,n?"#6675b8":"#d9d3ca"],
+    "fill-extrusion-height":["+",alto,.9],"fill-extrusion-base":alto,"fill-extrusion-vertical-gradient":false}},"rota-borda");
 }
 if(mapa){
   mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"OSRM/FOSSGIS · Photon · Nominatim · TomTom · Portas: INE (CC BY 4.0) · Radares: ANSR"}),"bottom-left");
@@ -227,11 +233,11 @@ function camara(){
   if(!mapa||!eu||!centrar)return;
   if(viagem){
     const m=margens(), h=mapa.getContainer().clientHeight;
-    mapa.easeTo({center:viagem.ponto||eu.p,bearing:def.vista==="norte"?0:viagem.rumo,zoom:def.vista==="3d"?17:16.5,pitch:def.vista==="3d"?58:0,padding:{...m,top:Math.max(m.top,h*.35)},duration:900,easing:x=>x});
+    mapa.easeTo({center:viagem.ponto||eu.p,bearing:def.vista==="norte"?0:viagem.rumo,zoom:def.vista==="3d"?17:16.5,pitch:def.vista==="3d"?62:0,padding:{...m,top:Math.max(m.top,h*.35)},duration:900,easing:x=>x});
   }else{
     /* sem destino: o carro em baixo e o mapa virado para onde vais */
     const h=mapa.getContainer().clientHeight, tres=def.vista==="3d", baixo=document.body.classList.contains("pesquisa")?0:$("topo").offsetHeight;
-    mapa.easeTo({center:eu.p,zoom:Math.max(Math.min(mapa.getZoom(),18),16.3),bearing:def.vista==="norte"?0:virado,pitch:tres?55:0,duration:900,easing:x=>x,
+    mapa.easeTo({center:eu.p,zoom:Math.max(Math.min(mapa.getZoom(),18),16.3),bearing:def.vista==="norte"?0:virado,pitch:tres?60:0,duration:900,easing:x=>x,
       padding:largo.matches?{top:tres?h*.35:0,bottom:0,left:$("topo").offsetWidth,right:0}:{top:tres?(h-baixo)*.42:0,bottom:baixo,left:0,right:0}});
   }
 }
@@ -950,7 +956,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v19", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v20", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
