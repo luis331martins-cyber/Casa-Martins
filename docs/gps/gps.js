@@ -1,9 +1,12 @@
-import {dist,metros,tempo,preparar,colar,progresso,ligacoes,falado,metrosFalados,altura} from "./rota.js";
+import {dist,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progresso,ligacoes,falado,metrosFalados,altura} from "./rota.js";
 /* Serviços abertos, sem chave nem conta: mapa (OpenFreeMap), moradas (Photon) e percursos (OSRM da FOSSGIS) */
 const MAPA=escuro=>`https://tiles.openfreemap.org/styles/${escuro?"fiord":"liberty"}`;
 const MORADAS="https://photon.komoot.io/api/";
 const MORADAS2="https://nominatim.openstreetmap.org/search"; // só quando a primeira falha
 const PERCURSO={car:"routed-car/route/v1/driving",foot:"routed-foot/route/v1/foot",bike:"routed-bike/route/v1/bike"};
+/* Trânsito (só com a chave de cada um): percurso com instruções na API v1, desenho no mapa na Orbis v2 */
+const TT="https://api.tomtom.com/";
+const TT_MAPA=(o,escuro)=>`${TT}maps/orbis/traffic/${o}/raster/tile/{z}/{x}/{y}?apiVersion=2&tileSize=512&style=${escuro?"dark":"light"}&key=${encodeURIComponent(chave)}`;
 const LISBOA=[-9.14,38.72];
 
 const $=id=>document.getElementById(id);
@@ -11,6 +14,7 @@ const ler=(k,d)=>{try{return JSON.parse(localStorage.getItem("gps:"+k))??d}catch
 const guardar=(k,v)=>{try{localStorage.setItem("gps:"+k,JSON.stringify(v))}catch(e){}};
 const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
 
+let chave=ler("tomtom",""), verTransito=ler("verTransito",true);
 let eu=null;            // {p:[lon,lat], prec, rumo, vel}
 let destino=null;       // {nome, morada, p}
 let modo=ler("modo","car");if(!PERCURSO[modo])modo="car";
@@ -36,18 +40,32 @@ function emPortugues(_,estilo){
     c.layout["text-field"]=["coalesce",["get","name:pt"],["get","name"]];
   return estilo;
 }
-const geo=()=>({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:rota?rota.pts:[]}});
+const troco=(c,nivel)=>({type:"Feature",properties:{nivel},geometry:{type:"LineString",coordinates:c}});
+const geo=()=>({type:"FeatureCollection",features:rota?[troco(rota.pts,-1),...(rota.transito||[]).filter(t=>t.ate>t.de).map(t=>troco(rota.pts.slice(t.de,t.ate+1),t.nivel))]:[]});
+/* Cores do trânsito em todas as estradas, por baixo do percurso */
+function camadaTransito(){
+  if(!mapa?.getLayer("rota"))return;
+  for(const o of ["flow","incidents"]){
+    if(mapa.getLayer("tt-"+o))mapa.removeLayer("tt-"+o);
+    if(mapa.getSource("tt-"+o))mapa.removeSource("tt-"+o);
+    if(!chave||!verTransito)continue;
+    mapa.addSource("tt-"+o,{type:"raster",tiles:[TT_MAPA(o,escuro.matches)],tileSize:512,maxzoom:18});
+    mapa.addLayer({id:"tt-"+o,type:"raster",source:"tt-"+o},"rota-borda");
+  }
+  $("transito").setAttribute("aria-pressed",!!chave&&verTransito);
+}
 if(mapa){
-  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"Percursos: OSRM/FOSSGIS · Moradas: Photon, Nominatim"}),"bottom-left");
+  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"Percursos: OSRM/FOSSGIS · Moradas: Photon, Nominatim · Trânsito: TomTom"}),"bottom-left");
   const estilo=()=>mapa.setStyle(MAPA(escuro.matches),{diff:false,transformStyle:emPortugues});
   estilo();escuro.addEventListener("change",estilo);
   mapa.on("style.load",()=>{
     const cs=mapa.getStyle().layers;
     /* por cima de todas as estradas (a ordem muda de estilo para estilo) e por baixo dos nomes que vêm depois */
-    const estrada=cs.findLastIndex(c=>c["source-layer"]==="transportation"), antes=cs[estrada+1]?.id, tinta={"line-cap":"round","line-join":"round"};
+    const estrada=cs.map(c=>c["source-layer"]).lastIndexOf("transportation"), antes=estrada<0?undefined:cs[estrada+1]?.id, tinta={"line-cap":"round","line-join":"round"};
     mapa.addSource("rota",{type:"geojson",data:geo()});
     mapa.addLayer({id:"rota-borda",type:"line",source:"rota",layout:tinta,paint:{"line-color":"#fff","line-width":11}},antes);
-    mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":"#1a73e8","line-width":7}},antes);
+    mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":["match",["get","nivel"],-1,"#1a73e8",1,"#f2a600",2,"#ea6a00",3,"#c5221f",4,"#7a0c0c","#f2a600"],"line-width":7}},antes);
+    camadaTransito();
   });
   /* Os créditos aparecem abertos e recolhem-se para o ⓘ */
   setTimeout(()=>{const a=document.querySelector(".maplibregl-ctrl-attrib");a?.classList.remove("maplibregl-compact-show");a?.removeAttribute("open")},6000);
@@ -195,8 +213,28 @@ function porModo(m){
 $("modos").onclick=e=>{const m=e.target.dataset.m;if(m)porModo(m)};
 function resumo(t,erro){$("resumo").className=erro?"erro":"";$("resumo").textContent=t}
 
+/* Percurso de carro com trânsito */
+async function pedirTomTom(){
+  const u=new URL(`${TT}routing/1/calculateRoute/${[eu.p,destino.p].map(p=>p[1]+","+p[0]).join(":")}/json`);
+  for(const [k,v] of Object.entries({key:chave,traffic:"true",travelMode:"car",instructionsType:"text",language:"pt-PT",sectionType:"traffic"}))u.searchParams.set(k,v);
+  if(eu.rumo!=null)u.searchParams.set("vehicleHeading",Math.round(eu.rumo)%360);
+  const r=await fetch(u,{signal:AbortSignal.timeout?.(12000)});
+  if(!r.ok)throw Object.assign(new Error("tomtom"),{estado:r.status});
+  return prepararTomTom((await r.json()).routes[0]);
+}
+const semTransito=e=>e===401||e===403?"O TomTom não aceitou a chave do trânsito.":e===429?"Chegaste ao limite de pedidos do TomTom.":"O TomTom não respondeu.";
+let queixa=0;
 async function pedir(){
-  const n=++pediu, r=await fetch(`https://routing.openstreetmap.de/${PERCURSO[modo]}/${eu.p.join()};${destino.p.join()}?overview=full&geometries=geojson&steps=true`,{signal:AbortSignal.timeout?.(20000)});
+  const n=++pediu;
+  if(modo==="car"&&chave){
+    try{const t=await pedirTomTom();return n===pediu?t:null}
+    catch(e){
+      if(n!==pediu)return null;
+      /* sem o TomTom, segue-se com o percurso normal; avisa no máximo de 10 em 10 minutos */
+      if(Date.now()-queixa>6e5){queixa=Date.now();aviso(semTransito(e.estado)+" O percurso não conta com o trânsito.",8000)}
+    }
+  }
+  const r=await fetch(`https://routing.openstreetmap.de/${PERCURSO[modo]}/${eu.p.join()};${destino.p.join()}?overview=full&geometries=geojson&steps=true`,{signal:AbortSignal.timeout?.(20000)});
   const j=await r.json().catch(()=>({}));
   if(n!==pediu)return null;              // entretanto mudou o destino ou o modo
   if(j.code==="NoRoute"||j.code==="NoSegment")throw new Error("caminho");
@@ -211,7 +249,7 @@ async function calcular(){
   try{
     const r=await pedir();if(!r)return;
     rota=r;desenhar();
-    resumo("");$("resumo").append(el("b",tempo(r.duracao)),`${metros(r.distancia)}${m==="car"?", sem contar com o trânsito":""}`);
+    resumo("");$("resumo").append(el("b",tempo(r.duracao)),`${metros(r.distancia)}${m!=="car"?"":!r.transito?", sem contar com o trânsito":r.atraso>=60?`, com ${tempo(r.atraso)} de trânsito`:", sem demoras no trânsito"}`);
     $("passos").replaceChildren(...r.passos.map(p=>{const l=el("li");l.append(el("b",p.seta),el("span",p.texto),el("i",p.dist?metros(p.dist):""));return l}));
     $("seguir").disabled=$("verpassos").disabled=false;
     if(mapa){
@@ -240,7 +278,7 @@ $("voz").onclick=()=>{voz=!voz;guardar("voz",voz);$("voz").setAttribute("aria-pr
 /* Cada manobra é dita no máximo duas vezes: a aproximar e em cima dela */
 function anunciar(v,g){
   const a=altura(g.ate,eu.vel);
-  if(v.dito?.p!==g.prox)v.dito={p:g.prox,a:0};
+  if(v.dito?.p!==g.prox)v.dito={p:g.prox,a:v.dito?.texto===g.prox.texto?v.dito.a:0}; // percurso renovado: não repete a mesma manobra
   if(a<=v.dito.a)return;
   v.dito.a=a;
   const fim=g.prox.seta==="⚑";
@@ -277,7 +315,9 @@ function avancar(){
   if(v.fora>=3&&!v.aPedir&&Date.now()-v.novo>10000)refazer(v);
   const g=progresso(rota,v.em??c.em);
   if(!fora&&g.faltaDist<25){terminar();aviso("Chegaste ao destino.",7000);dizer("Chegaste ao destino");return}
-  if(!fora)anunciar(v,g);
+  if(!fora){anunciar(v,g);avisarTransito(v)}
+  /* De 3 em 3 minutos volta a pedir o melhor caminho com o trânsito do momento */
+  if(rota.transito&&!fora&&!v.aPedir&&Date.now()-v.novo>18e4)refazer(v,true);
   $("kmh").textContent=Math.round(eu.vel*3.6);
   $("mseta").textContent=fora?"↻":g.prox.seta;
   $("mdist").textContent=fora?"Fora do percurso":metros(g.ate);
@@ -285,12 +325,46 @@ function avancar(){
   $("vtempo").textContent=new Date(Date.now()+g.faltaTempo*1000).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"});
   $("vresto").textContent=`${tempo(g.faltaTempo)}, ${metros(g.faltaDist)}`;
 }
-async function refazer(v){
+/* Diz uma vez cada demora, a menos de 2 km */
+function avisarTransito(v){
+  const t=(rota.transito||[]).find(t=>t.em>v.em&&t.em-v.em<2000&&(t.atraso>=60||t.tipo==="ROAD_CLOSURE"));
+  if(!t||v.vistos?.some(p=>dist(p,rota.pts[t.de])<500))return;
+  (v.vistos??=[]).push(rota.pts[t.de]);
+  const a=t.atraso>=60?`, mais ${tempo(t.atraso)}`:"";
+  aviso(`${nomeTransito(t)} daqui a ${metros(t.em-v.em)}${a}`,8000);
+  dizer(`${nomeTransito(t)} daqui a ${metrosFalados(t.em-v.em)}${a.replace("min","minutos")}`);
+}
+async function refazer(v,calado){
   v.aPedir=true;v.novo=Date.now();
-  try{const r=await pedir();if(r&&viagem===v){rota=r;v.em=null;v.fora=0;desenhar();avancar();camara()}}
-  catch(e){if(viagem===v)aviso("Não consegui recalcular. Tento outra vez a seguir.")}
+  try{const r=await pedir();if(r&&viagem===v){rota=r;v.em=null;v.fora=0;if(calado&&v.dito)v.dito={...v.dito,texto:v.dito.p.texto};desenhar();avancar();camara()}}
+  catch(e){if(viagem===v&&!calado)aviso("Não consegui recalcular. Tento outra vez a seguir.")}
   finally{v.aPedir=false}
 }
+
+/* ---------- trânsito: chave e botão ---------- */
+function abrirTransito(){
+  $("tchave").value=chave;$("tver").hidden=!chave;$("tcomo").hidden=!!chave;$("tmapa").checked=verTransito;
+  $("testado").textContent="";$("dtransito").showModal();
+}
+$("transito").onclick=abrirTransito;
+$("transito").setAttribute("aria-pressed",!!chave&&verTransito);
+$("tfechar").onclick=()=>$("dtransito").close();
+$("tmapa").onchange=()=>{verTransito=$("tmapa").checked;guardar("verTransito",verTransito);camadaTransito()};
+$("tguardar").onclick=async()=>{
+  const diz=(t,erro)=>{$("testado").className=erro?"erro":"";$("testado").textContent=t};
+  const k=$("tchave").value.trim(), usar=()=>{guardar("tomtom",chave=k);queixa=0;camadaTransito();if(destino&&!viagem)calcular()};
+  if(!k){usar();$("dtransito").close();return aviso("Trânsito desligado.")}
+  diz("A experimentar a chave…");$("tguardar").disabled=true;
+  try{
+    /* um percurso curto e um quadrado do mapa: são as duas coisas de que a app precisa */
+    const q=encodeURIComponent(k), [a,b]=await Promise.all([fetch(`${TT}routing/1/calculateRoute/38.7139,-9.1393:38.7200,-9.1450/json?key=${q}`),fetch(`${TT}maps/orbis/traffic/flow/raster/tile/12/1944/1569?apiVersion=2&key=${q}`)]);
+    const mau=[a,b].find(r=>!r.ok);
+    if(mau)return diz(semTransito(mau.status)+(mau.status===401||mau.status===403?" Confirma se a copiaste toda.":""),true);
+    verTransito=true;guardar("verTransito",true);usar();$("dtransito").close();aviso("Trânsito ligado.");
+  }catch(e){diz(navigator.onLine?`O TomTom recusou o pedido. Se limitaste a chave a um domínio, tem de ser ${location.hostname}.`:"Sem rede para experimentar a chave.",true)}
+  finally{$("tguardar").disabled=false}
+};
+setInterval(()=>{if(!document.hidden&&chave&&verTransito)camadaTransito()},18e4);
 
 /* ---------- instalar ---------- */
 let pedido=null;

@@ -25,7 +25,7 @@ body{font:17px/1.35 -apple-system,system-ui,Roboto,sans-serif;color:var(--letra)
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--cor);outline-offset:2px}
-#mapa{position:absolute;inset:0}
+#mapa{position:absolute;top:0;right:0;bottom:0;left:0}
 .cartao{background:var(--fundo);border-radius:16px;box-shadow:0 2px 14px #0003}
 #topo{position:absolute;z-index:3;top:calc(var(--t) + 10px);left:calc(var(--l) + 10px);right:calc(var(--r) + 10px)}
 #caixa{display:flex;align-items:center;min-height:52px;padding-left:16px}
@@ -70,6 +70,8 @@ button:disabled{opacity:.45;cursor:default}
 #viagem{position:absolute;z-index:2;left:calc(var(--l) + 10px);right:calc(var(--r) + 10px);bottom:calc(var(--b) + 10px);display:flex;align-items:center;gap:12px;padding:12px 12px 12px 18px}
 #viagem div{flex:1}#viagem strong{display:block;font-size:28px;line-height:1.15}#viagem span{color:var(--fraca);font-size:15px}
 #parar{flex:0 0 auto;padding:0 22px}
+#transito{position:absolute;z-index:1;right:calc(var(--r) + 10px);bottom:calc(var(--baixo,0px) + var(--b) + 118px);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:var(--cor)}
+#transito[aria-pressed=true]{background:var(--cor);color:var(--naCor)}
 #eu{position:absolute;z-index:1;right:calc(var(--r) + 10px);bottom:calc(var(--baixo,0px) + var(--b) + 58px);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:var(--cor)}
 #eu[aria-pressed=true]{background:var(--cor);color:var(--naCor)}
 #atalhos{display:flex;gap:8px;margin-top:8px}
@@ -80,9 +82,16 @@ button:disabled{opacity:.45;cursor:default}
 #voz{width:48px;height:48px;border-radius:12px;background:var(--fundo2);display:grid;place-items:center}
 #voz[aria-pressed=true] .sem,#voz[aria-pressed=false] .com{display:none}
 #instalar{margin-top:8px;min-height:44px;padding:0 18px;font-weight:600;font-size:16px;color:var(--cor)}
-#comoinstalar{border:0;color:var(--letra);padding:20px;width:min(420px,calc(100% - 32px))}
-#comoinstalar::backdrop{background:#0008}
-#comoinstalar h1{font-size:20px;margin:0}#comoinstalar ol{padding-left:22px}#comoinstalar li{margin:8px 0}#comoinstalar p{color:var(--fraca);font-size:15px}
+dialog{max-height:calc(100% - 32px);overflow:auto}
+#comoinstalar,#dtransito{border:0;color:var(--letra);padding:20px;width:min(420px,calc(100% - 32px))}
+#comoinstalar::backdrop,#dtransito::backdrop{background:#0008}
+dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8px 0}dialog p{color:var(--fraca);font-size:15px}dialog a{color:var(--cor)}
+#tver{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:600}#tver input{width:24px;height:24px;margin:0;accent-color:var(--cor)}
+#dtransito label{display:block;font-weight:600}
+#tchave{width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--fraca);border-radius:12px;background:var(--fundo2);font-size:16px}
+#testado{min-height:21px}#testado.erro{color:var(--erro)}
+.lado{display:flex;gap:8px}.lado button{flex:1;min-height:48px;border-radius:12px;background:var(--fundo2);font-weight:600}
+.lado #tguardar,#iok{background:var(--cor);color:var(--naCor)}
 #iok{width:100%;min-height:48px;border-radius:12px;background:var(--cor);color:var(--naCor);font-weight:600}
 .destino #atalhos,.destino #instalar{display:none}
 #aviso{pointer-events:none;position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--t) + 78px);width:max-content;max-width:calc(100% - 40px);padding:11px 16px;font-size:16px}
@@ -96,7 +105,7 @@ button:disabled{opacity:.45;cursor:default}
   #topo,#painel,#manobra,#viagem{right:auto;width:min(400px,46vw)}
   #painel{max-height:calc(100vh - var(--t) - var(--b) - 92px)}
   #vel{left:calc(var(--l) + min(420px,48vw))}
-  .maplibregl-ctrl-bottom-right,#eu,#vel,.maplibregl-ctrl-bottom-left{--baixo:0px}
+  .maplibregl-ctrl-bottom-right,#eu,#transito,#vel,.maplibregl-ctrl-bottom-left{--baixo:0px}
   .maplibregl-ctrl-bottom-left{left:min(420px,48vw)}
 }
 </style>
@@ -112,6 +121,7 @@ button:disabled{opacity:.45;cursor:default}
   <div id="lista" class="cartao" hidden></div>
   <button id="instalar" class="cartao" hidden>Instalar a app</button>
 </div>
+<button id="transito" class="cartao" aria-label="Trânsito" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="4"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></svg></button>
 <button id="eu" class="cartao" aria-label="Centrar em mim" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button>
 <section id="painel" class="cartao" hidden aria-label="Destino">
   <div class="cab"><div><h1 id="nome"></h1><p id="morada"></p></div><button id="fechar" class="fechar" aria-label="Fechar destino">✕</button></div>
@@ -133,6 +143,16 @@ button:disabled{opacity:.45;cursor:default}
   <h1 id="ititulo">Instalar o GPS</h1><ol id="ipassos"></ol>
   <p>No CarPlay ou Android Auto não se instala nada: escolhe o destino no telemóvel e abre-o no Waze, Google Maps ou Apple Maps.</p>
   <form method="dialog"><button id="iok">Percebi</button></form>
+</dialog>
+<dialog id="dtransito" class="cartao" aria-labelledby="ttitulo">
+  <h1 id="ttitulo">Trânsito em tempo real</h1>
+  <label id="tver" hidden><input id="tmapa" type="checkbox"> Mostrar no mapa</label>
+  <div id="tcomo"><p>Usa o TomTom, com uma chave tua (grátis e sem cartão):</p>
+  <ol><li>Cria conta em <a href="https://my.tomtom.com" target="_blank" rel="noopener">my.tomtom.com</a>.</li><li>Em Keys, abre API &amp; SDK Keys e copia a chave.</li><li>Cola-a aqui. Fica só neste aparelho.</li></ol></div>
+  <label for="tchave">Chave do TomTom</label>
+  <input id="tchave" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <p id="testado" role="status"></p>
+  <div class="lado"><button id="tfechar">Fechar</button><button id="tguardar">Guardar</button></div>
 </dialog>
 <div id="aviso" class="cartao" role="status" hidden></div>
 <script src="lib/maplibre-gl.js"></script>

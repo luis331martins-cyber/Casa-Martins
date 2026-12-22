@@ -62,6 +62,25 @@ export function preparar(r){
   }
   return {pts,cum,total,distancia:r.distance,duracao:r.duration,passos};
 }
+/* Resposta do TomTom → a mesma rota, com as demoras de trânsito e os troços onde estão */
+const SETA_TT=[[/ARRIVE|WAYPOINT/,"⚑"],[/ROUNDABOUT/,"↻"],[/UTURN/,"↶"],[/SHARP_LEFT/,"↙"],[/SHARP_RIGHT/,"↘"],[/TURN_LEFT/,"↰"],[/TURN_RIGHT/,"↱"],[/LEFT/,"↖"],[/RIGHT|EXIT/,"↗"],[/DEPART/,"●"]];
+export function prepararTomTom(r){
+  const pts=r.legs.flatMap(l=>l.points).map(p=>[p.longitude,p.latitude]), cum=[0];
+  for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
+  const s=r.summary, total=cum[cum.length-1], escala=s.lengthInMeters?total/s.lengthInMeters:1;
+  const ins=(r.guidance&&r.guidance.instructions||[]).filter(i=>i.message);
+  if(!ins.length)throw new Error("sem instruções");
+  const passos=ins.map((i,k)=>{
+    const f=ins[k+1]||{routeOffsetInMeters:s.lengthInMeters,travelTimeInSeconds:s.travelTimeInSeconds};
+    return {seta:(SETA_TT.find(([e])=>e.test(i.maneuver))||[0,"↑"])[1],texto:i.message.replace(/\.$/,""),em:i.routeOffsetInMeters*escala,t:i.travelTimeInSeconds,
+      dist:f.routeOffsetInMeters-i.routeOffsetInMeters,dur:f.travelTimeInSeconds-i.travelTimeInSeconds};
+  });
+  const transito=(r.sections||[]).filter(x=>x.sectionType==="TRAFFIC").map(x=>({de:x.startPointIndex,ate:x.endPointIndex,em:cum[x.startPointIndex],fim:cum[x.endPointIndex],
+    nivel:x.magnitudeOfDelay||0,atraso:x.delayInSeconds||0,tipo:x.simpleCategory}));
+  return {pts,cum,total,distancia:s.lengthInMeters,duracao:s.travelTimeInSeconds,passos,transito,atraso:s.trafficDelayInSeconds||0};
+}
+export const nomeTransito=t=>({JAM:"Trânsito",ROAD_WORK:"Obras",ROAD_CLOSURE:"Estrada cortada"})[t.tipo]||"Demora";
+
 /* Ponto da rota mais perto de p. Procura primeiro perto de onde ia, para não saltar
    para outro troço quando a rota passa duas vezes na mesma rua. */
 export function colar(rota,p,antes=null){
