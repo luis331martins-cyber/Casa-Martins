@@ -29,7 +29,7 @@ function aviso(t,ms=5000){$("aviso").textContent=t;$("aviso").hidden=false;clear
 
 /* ---------- mapa ---------- */
 /* Definições: ficam só neste aparelho. As que faltam usam estas. */
-const DEF={tema:"auto",cor:"azul",vista:"3d",grande:false,avisos:true,vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,boneco:"bolinha",corBoneco:"azul"};
+const DEF={tema:"auto",cor:"azul",vista:"3d",predios:true,grande:false,avisos:true,vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,boneco:"bolinha",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
 /* Automático: de noite quando o sol está abaixo do horizonte, no sítio onde estás (erro de poucos minutos) */
 function semSol(){
@@ -78,6 +78,21 @@ function camadaTransito(){
   }
   $("transito").setAttribute("aria-pressed",!!chave&&verTransito);
 }
+/* Prédios com volume, nos dois mapas; o percurso é desenhado por cima, para nunca ficar tapado */
+function predios(){
+  if(!mapa?.getLayer("rota-borda"))return;
+  for(const id of ["predios","building-3d"])if(mapa.getLayer(id))mapa.removeLayer(id);
+  if(mapa.getLayer("building"))mapa.setLayerZoomRange("building",13,24); // a planta, por baixo
+  const fonte=mapa.getStyle().layers.find(c=>c["source-layer"]==="building")?.source;
+  if(!def.predios||!fonte)return;
+  const alt=["coalesce",["get","render_height"],6], n=noite();
+  mapa.setLight({anchor:"map",position:[1.4,215,40],color:"#fff",intensity:n?.3:.42});
+  mapa.addLayer({id:"predios",type:"fill-extrusion",source:fonte,"source-layer":"building",minzoom:14,filter:["!",["has","hide_3d"]],paint:{
+    "fill-extrusion-color":["interpolate",["linear"],alt,0,n?"#39446b":"#f3ece1",25,n?"#465384":"#e3d9cb",70,n?"#5a6bab":"#bccbe0"],
+    "fill-extrusion-height":["interpolate",["linear"],["zoom"],14,0,15.2,alt],
+    "fill-extrusion-base":["interpolate",["linear"],["zoom"],14,0,15.2,["coalesce",["get","render_min_height"],0]],
+    "fill-extrusion-opacity":.9,"fill-extrusion-vertical-gradient":true}},"rota-borda");
+}
 if(mapa){
   mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"Percursos: OSRM/FOSSGIS · Moradas: Photon, Nominatim · Trânsito: TomTom"}),"bottom-left");
   estilo();
@@ -88,7 +103,7 @@ if(mapa){
     mapa.addSource("rota",{type:"geojson",data:geo()});
     mapa.addLayer({id:"rota-borda",type:"line",source:"rota",layout:tinta,paint:{"line-color":"#fff","line-width":11}},antes);
     mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":["match",["get","nivel"],-1,"#1a73e8",1,"#f2a600",2,"#ea6a00",3,"#c5221f",4,"#7a0c0c","#f2a600"],"line-width":7}},antes);
-    camadaTransito();
+    predios();camadaTransito();
   });
   /* Os créditos aparecem abertos e recolhem-se para o ⓘ */
   setTimeout(()=>{const a=document.querySelector(".maplibregl-ctrl-attrib");a?.classList.remove("maplibregl-compact-show");a?.removeAttribute("open")},6000);
@@ -132,7 +147,7 @@ function camara(){
   if(viagem){
     const m=margens(), h=mapa.getContainer().clientHeight;
     mapa.easeTo({center:viagem.ponto||eu.p,bearing:def.vista==="norte"?0:viagem.rumo,zoom:def.vista==="3d"?17:16.5,pitch:def.vista==="3d"?50:0,padding:{...m,top:Math.max(m.top,h*.35)},duration:900,easing:x=>x});
-  }else mapa.easeTo({center:eu.p,zoom:Math.max(mapa.getZoom(),15),bearing:0,pitch:0,padding:largo.matches?{top:0,bottom:0,left:$("topo").offsetWidth,right:0}:{top:0,bottom:document.body.classList.contains("pesquisa")?0:$("topo").offsetHeight,left:0,right:0},duration:600});
+  }else mapa.easeTo({center:eu.p,zoom:Math.max(mapa.getZoom(),def.predios?16:15),bearing:0,pitch:def.predios?50:0,padding:largo.matches?{top:0,bottom:0,left:$("topo").offsetWidth,right:0}:{top:0,bottom:document.body.classList.contains("pesquisa")?0:$("topo").offsetHeight,left:0,right:0},duration:600});
 }
 $("eu").onclick=()=>{if(!eu){ligarGps();aviso("À procura da tua localização…")}porCentrar(true)};
 porCentrar(true);
@@ -432,6 +447,7 @@ $("definicoes").onchange=e=>{
   if(!k)return;
   def[k]=c.type==="checkbox"?c.checked:c.value;guardar("definicoes",def);vestir();
   velocidade();
+  if(k==="predios"){predios();if(!viagem)camara()}
   if(["portagens","autoestradas","barcos"].includes(k))mudouRota=true;
 };
 $("definicoes").onclick=e=>{
