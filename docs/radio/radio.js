@@ -1,6 +1,6 @@
 import {PORTUGAL} from "./portugal.js";
 import * as leitor from "./leitor.js";
-const VERSAO="radio-v1";
+const VERSAO="radio-v2";
 const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const ler=(k,d)=>{try{return JSON.parse(localStorage.getItem("radio:"+k))??d}catch(e){return d}};
@@ -76,10 +76,12 @@ function pintarAgora(){
   const e=leitor.estado, soa=e==="tocar"||e==="ligar"||e==="semrede";
   document.documentElement.dataset.estado=e;
   $("leitor").hidden=!agora;if(!agora)return;
-  $("lnome").textContent=agora.n;$("lestado").textContent=DIZER[e];
-  if($("llogo").dataset.id!==agora.id){$("llogo").dataset.id=agora.id;$("llogo").replaceChildren(logo(agora))}
-  $("lfav").replaceChildren(coracao(agora));
-  $("tocar").setAttribute("aria-label",soa?"Parar":"Tocar");
+  for(const x of ["l","c"]){
+    $(x+"nome").textContent=agora.n;$(x+"estado").textContent=DIZER[e];
+    if($(x+"logo").dataset.id!==agora.id){$(x+"logo").dataset.id=agora.id;$(x+"logo").replaceChildren(logo(agora))}
+  }
+  if($("cfav").firstChild?.dataset.fav!==agora.id)$("cfav").replaceChildren(coracao(agora));
+  for(const b of ["tocar","mtocar"])$(b).setAttribute("aria-label",soa?"Parar":"Tocar");
   for(const b of document.querySelectorAll("[data-radio]")){const a=b.dataset.radio===agora.id;b.classList.toggle("atual",a);b.setAttribute("aria-current",a)}
   document.title=soa?agora.n+" · Sintonia":"Sintonia";
   if("mediaSession" in navigator&&!leitor.nativo){
@@ -107,7 +109,7 @@ function coracao(r){
     favs=ehFav(r)?favs.filter(f=>f.id!==r.id):[...favs,r];gravar("favoritas",favs);
     for(const x of document.querySelectorAll("[data-fav]"))if(x.dataset.fav===r.id)x.setAttribute("aria-pressed",ehFav(r));
     pintarMostrador();
-    if(separador==="favoritas"&&!$("q").value.trim())mostrar();
+    if(separador==="favoritas")mostrar();
   };
   return b;
 }
@@ -115,15 +117,23 @@ function cartao(r,lista){
   const d=el("div","radio"), b=el("button","abrir"), t=el("span","textos");
   b.type="button";b.dataset.radio=r.id;t.append(el("strong","",r.n),el("small","",r.s||""));b.append(logo(r),t);
   if(agora?.id===r.id){b.classList.add("atual");b.setAttribute("aria-current","true")}
-  b.onclick=()=>agora?.id===r.id&&leitor.estado!=="parada"?leitor.alternar():ouvir(r,lista);
+  b.onclick=()=>tocarOuParar(r,lista);
   d.append(b,coracao(r));return d;
 }
 function seccao(titulo,rs){
   const s=el("section"), g=el("div","grelha");if(titulo)s.append(el("h2","",titulo));
   g.append(...rs.map(r=>cartao(r,rs)));s.append(g);return s;
 }
+/* capas grandes, para as rádios principais */
+function prateleira(titulo,rs){
+  const s=el("section"), f=el("div","fila");s.append(el("h2","",titulo),f);
+  f.append(...rs.map(r=>{const b=el("button"), t=el("span","textos");b.type="button";b.dataset.radio=r.id;t.append(el("strong","",r.n));b.append(logo(r),t);
+    b.classList.toggle("atual",agora?.id===r.id);b.onclick=()=>tocarOuParar(r,rs);return b}));
+  return s;
+}
+const tocarOuParar=(r,lista)=>agora?.id===r.id&&leitor.estado!=="parada"?leitor.alternar():ouvir(r,lista);
 const recado=(t,botao,f)=>{const d=el("div","recado");d.append(el("p","",t));if(botao){const b=el("button","cheio",botao);b.type="button";b.onclick=f;d.append(b)}return d};
-let relAviso;function aviso(t){$("aviso").textContent=t;$("aviso").hidden=false;clearTimeout(relAviso);relAviso=setTimeout(()=>{$("aviso").hidden=true},5000)}
+let relAviso;function aviso(t){$("aviso").textContent=t;$("aviso").hidden=false;try{$("aviso").hidePopover();$("aviso").showPopover()}catch(e){}clearTimeout(relAviso);relAviso=setTimeout(()=>{$("aviso").hidden=true},5000)}
 
 /* ---------- mostrador: as favoritas (ou as principais) numa escala; a agulha fica no meio ---------- */
 function noMostrador(){
@@ -150,18 +160,22 @@ const conteudo=$("conteudo");
 function mostrar(){
   pedido?.abort();pedido=new AbortController();
   const q=$("q").value.trim();$("limpar").hidden=!q;
-  for(const b of document.querySelectorAll("[data-sep]"))b.setAttribute("aria-pressed",!q&&b.dataset.sep===separador);
-  $("filtros").hidden=!!q||separador!=="mundo";
-  if(q)return pesquisar(q);
+  $("titulo").textContent=$("titulinho").textContent={favoritas:"Favoritas",portugal:"Portugal",mundo:"Mundo",procurar:"Procurar"}[separador];
+  for(const b of document.querySelectorAll("[data-sep]"))b.setAttribute("aria-pressed",b.dataset.sep===separador);
+  $("filtros").hidden=separador!=="mundo";$("pbusca").hidden=separador!=="procurar";
+  if(separador==="procurar"){
+    if(q)return pesquisar(q);
+    return conteudo.replaceChildren(ouvidas.length?seccao("Ouvidas há pouco",ouvidas):recado("Escreve o nome de uma rádio, de Portugal ou de outro país."));
+  }
   if(separador==="favoritas"){
     const p=[];
     if(favs.length)p.push(seccao("",favs));
-    else p.push(recado("Toca no coração de uma rádio para a teres aqui e no mostrador.","Ver as portuguesas",()=>ir("portugal")));
+    else p.push(recado("Toca no coração de uma rádio para a teres aqui e no mostrador do leitor.","Ver as portuguesas",()=>ir("portugal")));
     const o=ouvidas.filter(r=>!ehFav(r));if(o.length)p.push(seccao("Ouvidas há pouco",o));
     return conteudo.replaceChildren(...p);
   }
   if(separador==="portugal"){
-    conteudo.replaceChildren(...grupos.map(([g,rs])=>seccao(g,rs)));
+    conteudo.replaceChildren(...grupos.map(([g,rs],i)=>i?seccao(g,rs):prateleira(g,rs)));
     const ja=new Set(casa.map(r=>miolo(r.n)));
     return folhear(conteudo,"Mais rádios portuguesas",{countrycode:"PT"},r=>!ja.has(miolo(r.n)));
   }
@@ -193,7 +207,11 @@ function pesquisar(q){
   const s=pedido.signal, ja=new Set(minhas.map(r=>r.id)), nomes=new Set(minhas.map(r=>miolo(r.n)+r.pais));
   setTimeout(()=>{if(!s.aborted)folhear(conteudo,minhas.length?"No resto do mundo":"",{name:q},r=>!ja.has(r.id)&&!nomes.has(miolo(r.n)+r.pais))},350);
 }
-function ir(s){separador=s;gravar("separador",s);$("q").value="";mostrar();scrollTo(0,0)}
+function ir(s){
+  if(s===separador&&scrollY>0)return scrollTo({top:0,behavior:"smooth"}); // como no iPhone: tocar outra vez volta ao topo
+  separador=s;gravar("separador",s);mostrar();scrollTo(0,0);if(s==="procurar"&&!$("q").value)$("q").focus();
+}
+const desceu=()=>$("barra").classList.toggle("desceu",scrollY>40);addEventListener("scroll",desceu,{passive:true});
 for(const b of document.querySelectorAll("[data-sep]"))b.onclick=()=>ir(b.dataset.sep);
 $("q").oninput=mostrar;$("limpar").onclick=()=>{$("q").value="";mostrar();$("q").focus()};
 $("busca").onsubmit=e=>{e.preventDefault();$("q").blur()};
@@ -210,14 +228,20 @@ $("pais").onchange=()=>{pais=$("pais").value;gravar("pais",pais);mostrar()};
 $("generos").append(...GENEROS.map(([v,t])=>{const b=el("button","",t);b.type="button";b.setAttribute("aria-pressed",v===genero);
   b.onclick=()=>{genero=v;for(const x of $("generos").children)x.setAttribute("aria-pressed",x===b);mostrar()};return b}));
 
+/* leitor grande: abre com um toque, fecha puxando para baixo */
+$("abrirleitor").onclick=()=>{$("grande").showModal();pintarMostrador()};
+let puxao=null;
+$("grande").addEventListener("touchstart",e=>{puxao=e.touches.length===1&&!e.target.closest("#escala")?e.touches[0].clientY:null},{passive:true});
+$("grande").addEventListener("touchmove",e=>{if(puxao!=null)$("grande").style.transform=`translateY(${Math.max(0,e.touches[0].clientY-puxao)}px)`},{passive:true});
+for(const f of ["touchend","touchcancel"])$("grande").addEventListener(f,e=>{if(puxao==null)return;const d=e.changedTouches[0].clientY-puxao;puxao=null;$("grande").style.transform="";if(f==="touchend"&&d>110)$("grande").close()});
+$("mtocar").onclick=alternar;$("mdepois").onclick=()=>saltar(1);
 $("tocar").onclick=alternar;$("antes").onclick=()=>saltar(-1);$("depois").onclick=()=>saltar(1);
 
 /* ---------- desligar sozinho ---------- */
 let fim=0;
 function verTempo(){
   if(fim&&Date.now()>=fim){fim=0;leitor.parar();aviso("Desliguei a rádio, como pediste.")}
-  $("dormirt").textContent=fim?Math.ceil((fim-Date.now())/60000)+" min":"";
-  $("dormir").setAttribute("aria-label",fim?`Desligar sozinho: faltam ${$("dormirt").textContent}`:"Desligar sozinho");
+  $("dormirt").textContent=fim?`Desliga daqui a ${Math.ceil((fim-Date.now())/60000)} min`:"Desligar sozinho";
   $("semtempo").hidden=!fim;
 }
 setInterval(verTempo,5000);verTempo();

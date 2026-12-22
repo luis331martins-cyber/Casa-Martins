@@ -1,6 +1,6 @@
 /* Service worker da Sintonia: guarda só os ficheiros da app. As emissões, os logótipos e o diretório vão sempre à rede.
    Ao mudar ficheiros, sobe a versão. O nome começa por "radio-" para não se misturar com a app da casa nem com o Rumo. */
-const VERSION="radio-v1";
+const VERSION="radio-v2";
 const SHELL=["./","radio.js","leitor.js","portugal.js","lib/hls.light.min.js","manifest.json","icons/radio.svg","icons/radio-180.png","icons/radio-192.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
