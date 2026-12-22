@@ -933,7 +933,7 @@ function vozes(){
 function encherVozes(){
   const l=vozes(), s=$("dqualvoz"), o=(t,v)=>{const e=el("option",t);e.value=v;return e};
   const grupo=(n,x)=>{const e=el("optgroup");e.label=n;e.append(...x);return e};
-  s.replaceChildren(grupo("Do Rumo",Object.entries(GRAVADAS).map(([k,[n,q]])=>o(`${n} (${q})`,"g:"+k))),grupo("Deste aparelho",l.length?l.map(x=>o(x.nome,x.id)):[o("A do aparelho","aparelho")]));
+  s.replaceChildren(grupo("Do Rumo",Object.entries(GRAVADAS).map(([k,[n,q]])=>o(`${n} (${q})`,"g:"+k))),grupo("Deste aparelho",l.length?l.map(x=>o(`${x.nome}, do aparelho`,x.id)):[o("A do aparelho","aparelho")]));
   s.value=gravada()?def.qualvoz:l.find(x=>x.id===def.qualvoz)?.id||l[0]?.id||"aparelho";
   $("dvozes").textContent=gravada()?"Não diz os nomes das ruas":"Diz também os nomes das ruas";
 }
