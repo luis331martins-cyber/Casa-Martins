@@ -113,10 +113,17 @@ export function progresso(rota,em){
   return {prox,ate:Math.max(0,prox.em-em),faltaDist:Math.max(0,total-em),faltaTempo:Math.max(0,duracao-act.t-act.dur*feito)};
 }
 /* Ligações que abrem as outras apps já com o destino */
-export function ligacoes([lon,lat],modo){
-  const ll=`${lat.toFixed(6)},${lon.toFixed(6)}`;
-  const l=[["Google Maps",`https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=${{car:"driving",foot:"walking",bike:"bicycling"}[modo]}`]];
-  if(modo==="car")l.push(["Waze",`https://waze.com/ul?ll=${ll}&navigate=yes`]);
-  if(modo!=="bike")l.push(["Apple Maps",`https://maps.apple.com/?daddr=${ll}&dirflg=${modo==="car"?"d":"w"}`]);
+/* Endereços que abrem a app instalada e não a página dela. No setup Android vão em https: é ele que escolhe a app. */
+export function sistema(){
+  const u=navigator.userAgent;
+  return window.AndroidVoz?"apk":/iPhone|iPad|iPod/.test(u)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)?"ios":/Android/.test(u)?"android":"web";
+}
+const naApp=(s,pacote,esquema,https)=>s==="ios"?esquema:s==="android"?`intent://${https.slice(8)}#Intent;scheme=https;package=${pacote};end`:https;
+export function ligacoes([lon,lat],modo,s="web"){
+  const ll=`${lat.toFixed(6)},${lon.toFixed(6)}`, m={car:"driving",foot:"walking",bike:"bicycling"}[modo];
+  const l=[["Google Maps",naApp(s,"com.google.android.apps.maps",`comgooglemaps://?daddr=${ll}&directionsmode=${m}`,`https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=${m}`)]];
+  if(modo==="car")l.push(["Waze",naApp(s,"com.waze",`waze://?ll=${ll}&navigate=yes`,`https://waze.com/ul?ll=${ll}&navigate=yes`)]);
+  if(modo!=="bike"&&(s==="ios"||s==="web")){const q=`?daddr=${ll}&dirflg=${modo==="car"?"d":"w"}`;l.push(["Apple Maps",s==="ios"?"maps://"+q:"https://maps.apple.com/"+q])}
   return l;
 }
+export const musicas=s=>[["Spotify","#1db954",naApp(s,"com.spotify.music","spotify://","https://open.spotify.com/")],["Apple Music","#fa2d48",naApp(s,"com.apple.android.music","music://","https://music.apple.com/")],["YouTube Music","#e00000",naApp(s,"com.google.android.apps.youtube.music","youtubemusic://","https://music.youtube.com/")]];

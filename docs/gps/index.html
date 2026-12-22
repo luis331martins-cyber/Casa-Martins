@@ -21,30 +21,30 @@ document.documentElement.dataset.tema=D.tema==="claro"||D.tema==="escuro"?D.tema
 document.documentElement.dataset.cor=D.cor||"azul";
 </script>
 <style>
-:root{color-scheme:light;--fundo:#fff;--fundo2:#f2f2f7;--grupo:#f2f2f7;--letra:#000;--fraca:#6c6c70;--linha:#d8d8dc;--cor:#0071e8;--naCor:#fff;--erro:#c9251c;
+:root{color-scheme:light;--fundo:#fff;--fundo2:#eff1f8;--grupo:#eff1f8;--letra:#000;--fraca:#6c6c70;--linha:#e0e2ec;--cor:#3457f0;--naCor:#fff;--noite1:#24336f;--noite2:#0e1433;--erro:#c9251c;
   --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--chao:var(--baixo,0px)}
 /* gps.js e o script do topo põem data-tema e data-cor (Definições) */
-:root[data-tema=escuro]{color-scheme:dark;--fundo:#1c1c1e;--fundo2:#2c2c2e;--grupo:#000;--letra:#fff;--fraca:#aeaeb2;--linha:#3a3a3c;--cor:#409cff;--naCor:#001a38;--erro:#ff8a80}
+:root[data-tema=escuro]{color-scheme:dark;--fundo:#151b38;--fundo2:#242c52;--grupo:#0b0f24;--letra:#fff;--fraca:#aab2d4;--linha:#323b66;--cor:#8fa6ff;--naCor:#0a1140;--noite1:#2b3b80;--noite2:#121940;--erro:#ff8a80}
 :root[data-cor=verde]{--cor:#1f7a4d}:root[data-cor=verde][data-tema=escuro]{--cor:#5fd394;--naCor:#04210f}
 :root[data-cor=roxo]{--cor:#7b46c4}:root[data-cor=roxo][data-tema=escuro]{--cor:#c4a5ec;--naCor:#221036}
 :root[data-cor=laranja]{--cor:#b84a00}:root[data-cor=laranja][data-tema=escuro]{--cor:#ffb27d;--naCor:#331400}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
-body{font:17px/1.35 -apple-system,system-ui,Roboto,sans-serif;color:var(--letra);background:var(--fundo2);-webkit-tap-highlight-color:transparent}
+body{font:17px/1.35 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,Roboto,sans-serif;color:var(--letra);background:var(--fundo2);-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--cor);outline-offset:2px}
 #mapa{position:absolute;top:0;right:0;bottom:0;left:0}
-.cartao{background:var(--fundo);border-radius:16px;box-shadow:0 2px 14px #0003}
+.cartao{background:var(--fundo);border-radius:24px;box-shadow:0 2px 14px #0003}
 
-/* Folhas de baixo (pesquisa, destino, viagem) */
-#topo,#painel,#viagem{position:absolute;left:0;right:0;bottom:0;border-radius:22px 22px 0 0;box-shadow:0 -2px 18px #0003;padding:14px calc(var(--r) + 16px) calc(var(--b) + 14px) calc(var(--l) + 16px)}
+/* Ilhas de baixo (pesquisa, destino, viagem) */
+#topo,#painel,#viagem{position:absolute;left:calc(var(--l) + 10px);right:calc(var(--r) + 10px);bottom:max(var(--b),10px);border-radius:32px;box-shadow:0 8px 30px #0e143340;padding:12px}
 #topo{z-index:3;display:flex;flex-direction:column}
 .destino #topo{display:none}
-.linha{display:flex;align-items:center;gap:4px}
-#caixa{flex:1;min-width:0;display:flex;align-items:center;min-height:56px;padding-left:16px;border-radius:28px;background:var(--fundo2)}
+.linha{display:flex;align-items:center;gap:10px}
+#caixa{flex:1;min-width:0;display:flex;align-items:center;min-height:56px;padding-left:16px;border-radius:22px;background:var(--fundo2)}
 #caixa>svg{flex:none;color:var(--fraca)}
 #q{flex:1;min-width:0;height:50px;border:0;background:none;outline:0;padding:0 8px;font-size:18px;-webkit-appearance:none}
 #q::placeholder{color:var(--fraca);opacity:1}
@@ -53,11 +53,11 @@ button:disabled{opacity:.45;cursor:default}
 #micro{flex:none;width:54px;height:54px;display:grid;place-items:center}#micro.ouve{color:#e0322b}#limpar:not([hidden])~#micro{display:none}
 #limpar{width:46px;height:50px;font-size:17px;color:var(--fraca)}
 #cancelar{display:none;min-height:50px;padding:0 4px 0 10px;color:var(--cor)}
-.pega{flex:none;align-self:center;width:44px;height:5px;border-radius:3px;background:var(--linha);margin:-4px 0 12px}
-#atalhos{flex:none;display:flex;gap:8px;margin:14px -16px 0;padding:0 16px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+#atalhos{flex:none;display:flex;gap:4px;margin:12px -12px 0;padding:0 10px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 #atalhos::-webkit-scrollbar{display:none}
-#atalhos button{flex:none;display:flex;align-items:center;gap:9px;min-height:52px;padding:0 16px 0 8px;border-radius:26px;border:1.5px solid var(--linha);font-weight:600;font-size:16px}
-#atalhos svg{flex:none;width:36px;height:36px;padding:7px;border-radius:50%;background:var(--c,var(--cor));color:#fff;pointer-events:none}
+#atalhos button{flex:none;width:78px;padding:2px 0 4px;font-size:13px;font-weight:600;text-align:center}
+#atalhos svg{display:block;width:52px;height:52px;margin:0 auto 6px;padding:13px;border-radius:18px;background:var(--c,var(--cor));color:#fff;pointer-events:none}
+#atalhos [data-a] svg{color:var(--naCor)}
 #instalar{align-self:center;min-height:44px;margin:6px 0 -8px;padding:0 14px;font-size:16px;color:var(--cor)}
 #lista{margin-top:10px;overflow:auto;max-height:min(52vh,420px)}
 #lista h2{font-size:15px;font-weight:600;color:var(--fraca);margin:0;padding:8px 0 2px}
@@ -69,7 +69,7 @@ button:disabled{opacity:.45;cursor:default}
 .res i{white-space:nowrap}
 .nota{margin:0;padding:12px 0;color:var(--fraca)}
 
-#painel{z-index:2;max-height:66vh;overflow:auto}
+#painel{z-index:2;max-height:66vh;overflow:auto;padding:18px}
 .cab{display:flex;gap:12px;align-items:flex-start}
 .cab div{flex:1;min-width:0}
 .cab h1{font-size:22px;line-height:1.2;margin:0;overflow-wrap:anywhere}
@@ -79,12 +79,12 @@ button:disabled{opacity:.45;cursor:default}
 .seg{display:flex;background:var(--fundo2);border-radius:10px;padding:2px}
 .seg button{flex:1;min-height:40px;border-radius:8px;font-size:15px}
 .seg [aria-pressed=true]{background:var(--fundo);font-weight:600;box-shadow:0 1px 4px #0003}
-[data-tema=escuro] .seg [aria-pressed=true]{background:#636366}
+[data-tema=escuro] .seg [aria-pressed=true]{background:#46518a}
 #modos{margin:12px 0 10px}#modos button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px}#modos svg{flex:none;pointer-events:none}
 #resumo{margin:0 0 10px;min-height:28px;font-size:16px;color:var(--fraca)}
 #resumo b{font-size:26px;color:var(--letra);margin-right:8px}
 #resumo.erro{color:var(--erro)}
-#seguir{width:100%;min-height:56px;border-radius:28px;background:var(--cor);color:var(--naCor);font-size:21px;font-weight:700;margin-bottom:12px}
+#seguir{width:100%;min-height:60px;border-radius:22px;background:var(--cor);color:var(--naCor);font-size:21px;font-weight:700;margin-bottom:12px}
 .legenda{margin:0 0 6px;font-size:15px;color:var(--fraca)}
 #apps,#accoes,.mais{display:flex;gap:8px}#accoes,.mais{margin-top:8px}
 #apps a,#accoes button,.mais button{flex:1;display:grid;place-items:center;min-height:48px;padding:4px 6px;border-radius:12px;background:var(--fundo2);text-decoration:none;color:inherit;font-weight:600;font-size:16px;text-align:center;line-height:1.15}
@@ -92,58 +92,62 @@ button:disabled{opacity:.45;cursor:default}
 #passos li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--linha)}
 #passos span{flex:1}#passos b{flex:none;width:30px;height:30px;--furo:var(--fundo)}#passos li{align-items:center}#passos i{font-style:normal;color:var(--fraca);white-space:nowrap}
 
-/* Viagem: faixa preta em cima, chegada em baixo */
-#manobra{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;gap:16px;align-items:center;padding:calc(var(--t) + 14px) calc(var(--r) + 18px) 16px calc(var(--l) + 18px);border-radius:0 0 22px 22px;background:#1c1c1e;color:#fff}
-#manobra b{flex:none;width:76px;height:76px}#manobra svg,#passos svg{display:block;width:100%;height:100%}
-#manobra strong{display:block;font-size:32px;line-height:1.1}
-#manobra span{font-size:20px;line-height:1.25}
-#viagem{z-index:2;display:flex;align-items:center;gap:10px}
+/* Viagem: a manobra em cima, com uma barra que enche até lá chegares; a chegada em baixo */
+#manobra{position:absolute;z-index:3;top:calc(var(--t) + 10px);left:calc(var(--l) + 10px);right:calc(var(--r) + 10px);display:flex;gap:14px;align-items:center;padding:12px 18px 18px 12px;border-radius:32px;overflow:hidden;background:linear-gradient(125deg,var(--noite1),var(--noite2));color:#fff;box-shadow:0 8px 30px #0e143359}
+#manobra::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:100%;clip-path:inset(0 calc(100% - 100%*var(--anda,0)) 0 0);transition:clip-path .9s linear;background:linear-gradient(90deg,#35e07a,#ffd23d,#ff4b3b)}
+#manobra b{flex:none;width:62px;height:62px;padding:7px;border-radius:18px;background:#ffffff1f;--furo:#24336f}#manobra svg,#passos svg{display:block;width:100%;height:100%}
+#manobra strong{display:block;font-size:30px;line-height:1.1}
+#manobra span{font-size:18px;line-height:1.25}
+#viagem{z-index:2;display:flex;align-items:center;gap:10px;padding:14px 14px 14px 24px}
 #viagem div{flex:1}#viagem strong{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}#viagem span{color:var(--fraca);font-size:16px}
 #voz[aria-pressed=true] .sem,#voz[aria-pressed=false] .com{display:none}
-#parar{min-height:50px;padding:0 20px;border-radius:25px;background:#d70015;color:#fff;font-weight:600}
+#parar{min-height:56px;padding:0 22px;border-radius:22px;background:#d92637;color:#fff;font-weight:600}
 
-/* Por cima do mapa: menu e bússola à esquerda; música, voz e trânsito à direita; velocidade e avisos em baixo */
-#veu{position:absolute;z-index:1;pointer-events:none;top:0;left:0;right:0;height:calc(var(--t) + 34px);background:linear-gradient(#0006,#0000)}
-.emviagem #veu{display:none}
-#abredef,#bussola,#lado button,#eu{width:58px;height:58px;display:grid;place-items:center;box-shadow:0 3px 12px #0004}
-#abredef,#bussola{position:absolute;z-index:1;left:calc(var(--l) + 14px);top:calc(var(--t) + 14px)}
-#abredef{border-radius:18px}
-#bussola,#lado button{border-radius:50%}
-#bussola{top:calc(var(--t) + 84px)}#bussola svg{pointer-events:none}
-#lado{position:absolute;z-index:1;right:calc(var(--r) + 14px);top:calc(var(--t) + 14px);display:flex;flex-direction:column;gap:12px}
-.emviagem #bussola{top:calc(var(--manobra,0px) + 14px)}.emviagem #lado{top:calc(var(--manobra,0px) + 14px)}
-.emviagem #abredef{display:none}
+/* Por cima do mapa: uma coluna de botões à direita, o velocímetro e o botão de marcar em baixo */
+#abredef{position:relative;flex:none;width:56px;height:56px;border-radius:22px;background:linear-gradient(140deg,var(--noite1),var(--noite2));color:#fff;display:grid;place-items:center}
+#retrato{position:absolute;left:-7px;top:-13px;width:70px;height:70px;pointer-events:none}
+#retrato:not([hidden])+svg{position:absolute;right:-4px;bottom:-4px;width:23px;height:23px;padding:4px;border-radius:50%;background:var(--cor);color:var(--naCor);border:2px solid var(--fundo);box-sizing:border-box}
+.pesquisa #abredef{display:none}
+#lado{position:absolute;z-index:1;right:calc(var(--r) + 10px);top:calc(var(--t) + 12px);display:flex;flex-direction:column;border-radius:26px;background:var(--fundo);box-shadow:0 6px 20px #0e143338}
+#lado button,#bussola{width:54px;height:56px;display:grid;place-items:center;border-radius:26px}
+#lado button{background:none;box-shadow:none}
+#bussola{position:absolute;z-index:1;left:calc(var(--l) + 10px);top:calc(var(--t) + 12px);height:54px;box-shadow:0 6px 20px #0e143338}#bussola svg{pointer-events:none}
+.emviagem #bussola,.emviagem #lado{top:calc(var(--manobra,0px) + 12px)}
 #transito{position:relative}
-#transito[aria-pressed=true]::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#30c659;border:2.5px solid var(--fundo)}
-#reportar{position:absolute;z-index:1;right:calc(var(--r) + 14px);bottom:calc(var(--chao) + 18px);width:76px;height:76px;border-radius:24px;background:#ffe14d;display:grid;place-items:center;box-shadow:0 3px 14px #0005}
+#transito[aria-pressed=true]::after{content:"";position:absolute;right:9px;top:9px;width:13px;height:13px;border-radius:50%;background:#30c659;border:2.5px solid var(--fundo)}
+#voz[aria-pressed=false]{color:var(--erro)}
+#reportar{position:absolute;z-index:1;right:calc(var(--r) + 10px);bottom:calc(var(--chao) + 14px);width:68px;height:68px;border-radius:26px;background:linear-gradient(140deg,var(--noite1),var(--noite2));color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px #0e143359}
 .destino:not(.emviagem) #reportar,.destino:not(.emviagem) #bussola{display:none}
-#eu{position:absolute;z-index:1;left:50%;bottom:calc(var(--chao) + 26px);width:auto;height:50px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:0 20px 0 16px;border-radius:25px;font-weight:600;color:var(--cor)}
+#eu{position:absolute;z-index:1;left:50%;bottom:calc(var(--chao) + 48px);height:50px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:0 20px 0 16px;border-radius:22px;font-weight:600;color:var(--cor);box-shadow:0 6px 20px #0e143338}
 #eu[aria-pressed=true],.destino:not(.emviagem) #eu{display:none}
-#vel{position:absolute;z-index:1;left:calc(var(--l) + 14px);bottom:calc(var(--chao) + 18px);width:88px;height:88px;border-radius:50%;display:grid;place-content:center;text-align:center;font-size:13px;line-height:1.1;color:#dfe4ea;background:radial-gradient(circle at 50% 22%,#4a525b,#262b31 72%);border:4px solid #14171b;box-shadow:0 3px 14px #0006}
-#vel strong{display:block;font-size:37px;line-height:1;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-#limite{position:absolute;left:62px;top:-20px;width:52px;height:52px;border-radius:50%;border:6px solid #e5322d;background:#fff;color:#111;display:grid;place-items:center;font-size:21px;font-weight:800;letter-spacing:-.03em;box-shadow:0 2px 8px #0005}
-#vel.demais{background:radial-gradient(circle at 50% 22%,#ff4a42,#c8000f 72%);border-color:#8d0009;color:#fff}
-#vel.demais::before{content:"";position:absolute;inset:-4px;border-radius:50%;border:4px solid #ff3b30;animation:onda 1.2s ease-out infinite;pointer-events:none}
-@keyframes onda{to{transform:scale(1.35);opacity:0}}
-.grande #manobra strong{font-size:46px}.grande #manobra span{font-size:28px}.grande #manobra b{width:104px;height:104px}
-.grande #viagem strong{font-size:40px}.grande #viagem span{font-size:20px}.grande #vel{width:116px;height:116px;font-size:15px}.grande #vel strong{font-size:51px}
-.grande #limite{left:82px;top:-26px;width:70px;height:70px;border-width:8px;font-size:28px}
+/* Velocímetro: o arco do símbolo da app. Enche com a velocidade; o amarelo acaba no limite da estrada, cujo sinal fica em baixo */
+#vel{--lado:118px;position:absolute;z-index:1;left:calc(var(--l) + 10px);bottom:calc(var(--chao) + 14px);width:var(--lado);height:var(--lado);border-radius:50%;display:grid;place-content:center;padding-bottom:calc(var(--lado)*.09);text-align:center;font-size:12px;line-height:1.1;color:#c3cbec;background:radial-gradient(circle at 35% 20%,var(--noite1),var(--noite2) 75%);box-shadow:0 6px 20px #0e143359}
+#vel svg{position:absolute;inset:0;width:100%;height:100%}
+#vel strong{position:relative;display:block;font-size:calc(var(--lado)*.34);line-height:1;color:#fff;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+#vel.comlimite{padding-bottom:calc(var(--lado)*.25)}
+#cheio{transition:stroke-dashoffset .5s linear}
+#limite{position:absolute;left:50%;bottom:calc(var(--lado)*-.03);transform:translateX(-50%);width:calc(var(--lado)*.41);height:calc(var(--lado)*.41);border-radius:50%;border:calc(var(--lado)*.05) solid #e5322d;background:#fff;color:#111;display:grid;place-items:center;font-size:calc(var(--lado)*.165);font-weight:800;letter-spacing:-.03em;box-shadow:0 2px 6px #0006}
+#vel.demais{background:radial-gradient(circle at 35% 20%,#ff5548,#b8000f 78%);color:#fff}#vel.demais #cheio{stroke:#fff}
+#vel.demais::before{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid #ff3b30;animation:onda 1.2s ease-out infinite;pointer-events:none}
+@keyframes onda{to{transform:scale(1.3);opacity:0}}
+.grande #manobra strong{font-size:46px}.grande #manobra span{font-size:28px}.grande #manobra b{width:84px;height:84px;border-radius:22px}
+.grande #viagem strong{font-size:40px}.grande #viagem span{font-size:20px}.grande #vel{--lado:150px;font-size:15px}
 .ponto{width:44px;height:44px;filter:drop-shadow(0 1px 3px #0007);pointer-events:none}
 .ponto svg,.ponto canvas{display:block;width:100%;height:100%}
-.ponto.tres{width:168px;height:168px;filter:none}
-.grande .ponto{width:60px;height:60px}.grande .ponto.tres{width:210px;height:210px}
+.ponto.tres,.grande .ponto.tres{width:var(--tam,112px);height:var(--tam,112px);filter:none}
+.grande .ponto{width:60px;height:60px}
 .marca{width:44px;height:44px;cursor:pointer}.marca svg,#tipos svg{display:block;width:100%;height:100%}
 #aviso{pointer-events:none;position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--t) + 78px);width:max-content;max-width:calc(100% - 40px);padding:12px 18px;font-size:16px}
-.emviagem #aviso{top:calc(var(--manobra,0px) + 14px);max-width:calc(100% - 176px)}
+.emviagem #aviso{top:calc(var(--manobra,0px) + 14px);max-width:calc(100% - 150px)}
 .maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{bottom:var(--chao)}
-.maplibregl-ctrl-attrib{color:#333;max-width:calc(100vw - 236px);font-size:10px}.maplibregl-ctrl-bottom-left{left:104px}.grande .maplibregl-ctrl-bottom-left{left:132px}.grande .maplibregl-ctrl-attrib{max-width:calc(100vw - 264px)}
+.maplibregl-ctrl-attrib{color:#333;max-width:calc(100vw - 252px);font-size:10px;line-height:14px}.maplibregl-ctrl-bottom-left{left:130px}.grande .maplibregl-ctrl-bottom-left{left:162px}.grande .maplibregl-ctrl-attrib{max-width:calc(100vw - 286px)}
 
 /* Janelas e Definições (listas do iPhone) */
 dialog{border:0;color:var(--letra);padding:20px;width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto}
 dialog::backdrop{background:#0007}
 dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8px 0}dialog p{color:var(--fraca);font-size:15px}dialog a{color:var(--cor)}
-.folha{width:min(560px,100%);max-width:none;margin:auto auto 0;border-radius:22px 22px 0 0;padding-bottom:calc(var(--b) + 16px)}
-.fim{width:100%;min-height:52px;border-radius:26px;background:var(--fundo2);font-weight:600}
+.folha{max-width:none;margin:auto auto max(var(--b),10px);width:min(560px,calc(100% - 20px));border-radius:32px}
+.fim{width:100%;min-height:54px;border-radius:22px;background:var(--fundo2);font-weight:600}
 .opcoes{display:grid;gap:10px;margin:16px 0}.opcoes a{display:grid;place-items:center;min-height:56px;border-radius:16px;background:var(--c);color:#fff;text-decoration:none;font-weight:700;font-size:18px}
 #tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 6px}#tipos button{padding:12px 4px 10px;border-radius:16px;background:var(--fundo2);font-weight:600;font-size:15px}#tipos svg{width:60px;height:60px;margin:0 auto 6px;pointer-events:none}
 #dtransito label{display:block;font-weight:600}
@@ -181,11 +185,12 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 .grelha [aria-pressed=true]{border-color:var(--cor);font-weight:700}
 #cores button{width:42px;min-height:44px;height:44px;padding:0;border-radius:50%;background:none;display:grid;place-items:center}
 #cores i{width:30px;height:30px;border-radius:50%;border:1px solid #0004}
+[data-tema=escuro] :is(#topo,#painel,#viagem,#lado,#bussola,#vel,#reportar,#manobra,#eu){box-shadow:0 0 0 1px #ffffff24,0 8px 26px #000a}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Ao alto, a pesquisar: a folha sobe até cima, para o teclado não tapar os resultados */
 @media not all and (min-width:640px) and (orientation:landscape){
-  .pesquisa #topo{top:calc(var(--t) + 10px)}
+  .pesquisa #topo{top:calc(var(--t) + 10px);padding-top:12px}
   .pesquisa #cancelar{display:block}
   .pesquisa #lista{flex:1;max-height:none}
   .pesquisa #instalar{display:none}
@@ -193,41 +198,38 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 /* Ao largo (rádio do carro, tablet, telemóvel deitado): cartões à esquerda e o mapa livre à direita */
 @media (min-width:640px) and (orientation:landscape){
   :root{--chao:var(--b)}
-  #topo,#painel,#viagem,#manobra{left:calc(var(--l) + 12px);right:auto;width:min(400px,46vw);border-radius:22px;padding:14px 16px;box-shadow:0 2px 18px #0004}
+  #topo,#painel,#viagem,#manobra{left:calc(var(--l) + 12px);right:auto;width:min(400px,46vw)}
   #topo,#manobra{top:calc(var(--t) + 12px);bottom:auto}
   #painel,#viagem{bottom:calc(var(--b) + 12px)}
   #painel{top:calc(var(--t) + 12px);bottom:auto;max-height:calc(100vh - var(--t) - var(--b) - 24px)}
   #manobra{gap:12px}#manobra b{width:64px;height:64px}
   #lista{max-height:calc(100vh - var(--t) - var(--b) - 180px)}
-  .pega{display:none}
-  .grande .maplibregl-ctrl-bottom-left{left:calc(var(--l) + min(400px,46vw) + 154px)}
-  #abredef,#bussola,.emviagem #bussola{left:calc(var(--l) + min(400px,46vw) + 26px);top:calc(var(--t) + 12px)}
-  #bussola{left:calc(var(--l) + min(400px,46vw) + 96px)}.emviagem #lado{top:calc(var(--t) + 12px)}
-  #lado{top:calc(var(--t) + 12px)}
+  #bussola,.emviagem #bussola{left:calc(var(--l) + min(400px,46vw) + 26px);top:calc(var(--t) + 12px)}
+  #lado,.emviagem #lado{top:calc(var(--t) + 12px)}
   #eu{left:calc(50% + min(200px,23vw))}
-  #vel,#reportar{bottom:calc(var(--b) + 14px)}
-  #vel{left:calc(var(--l) + min(400px,46vw) + 28px)}
-  .maplibregl-ctrl-bottom-left{left:calc(var(--l) + min(400px,46vw) + 128px)}
-  .maplibregl-ctrl-attrib{max-width:calc(54vw - 268px)}
+  #vel,#reportar{bottom:calc(var(--b) + 12px)}
+  #manobra b{width:56px;height:56px;padding:6px}
+  #lista{max-height:calc(100vh - var(--t) - var(--b) - 200px)}
+  #vel{left:calc(var(--l) + min(400px,46vw) + 26px)}
+  .maplibregl-ctrl-bottom-left{left:calc(var(--l) + min(400px,46vw) + 148px)}.grande .maplibregl-ctrl-bottom-left{left:calc(var(--l) + min(400px,46vw) + 180px)}
+  .maplibregl-ctrl-attrib{max-width:calc(54vw - 290px)}
   #aviso,.emviagem #aviso{top:calc(var(--t) + 82px);left:calc(var(--l) + min(400px,46vw) + 28px);transform:none;max-width:calc(54vw - 130px)}
-  .grande #manobra b{width:84px;height:84px}.grande #manobra strong{font-size:40px}.grande #manobra span{font-size:24px}
+  .grande #manobra b{width:72px;height:72px}.grande #manobra strong{font-size:40px}.grande #manobra span{font-size:24px}
   #definicoes{margin:auto;height:auto;max-height:calc(100% - 24px);border-radius:14px}
 }
 /* Ecrãs baixos: os botões da direita ficam em linha, para caberem todos */
-@media (min-width:640px) and (orientation:landscape) and (max-height:520px){#lado{flex-direction:row}#abredef,#bussola,#lado button{width:52px;height:52px}#lado{gap:8px}#bussola{left:calc(var(--l) + min(400px,46vw) + 86px)}}
-@media (max-width:374px){#lado button,#abredef,#bussola{width:52px;height:52px}#bussola{top:calc(var(--t) + 76px)}#lado{gap:9px}}
+@media (min-width:640px) and (orientation:landscape) and (max-height:520px){#lado{flex-direction:row}#vel{--lado:104px}.grande #vel{--lado:124px}}
+@media (max-width:374px){#vel{--lado:100px}.maplibregl-ctrl-bottom-left{left:112px}#lado button{height:50px}}
 </style>
 </head>
 <body>
 <div id="mapa"></div>
 <div id="veu"></div>
-<button id="abredef" class="cartao" aria-label="Menu e definições"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.500h16M4 12h16M4 17.500h16"/></svg></button>
 <button id="bussola" class="cartao" aria-label="Pôr o norte para cima"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 22 17H12Z" fill="#f0302b"/><path d="M17 31 12 17h10Z" fill="#c3c9cf"/></svg></button>
 <div id="topo" class="cartao">
-  <i class="pega" aria-hidden="true"></i>
-  <div class="linha"><div id="caixa">
+  <div class="linha"><button id="abredef" aria-label="Menu e definições"><canvas id="retrato" width="168" height="168" hidden></canvas><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button><div id="caixa">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg>
-    <input id="q" type="search" placeholder="Destino?" aria-label="Pesquisar morada ou local" autocomplete="off" autocorrect="off" enterkeyhint="search">
+    <input id="q" type="search" placeholder="Para onde vamos?" aria-label="Pesquisar morada ou local" autocomplete="off" autocorrect="off" enterkeyhint="search">
     <button id="limpar" aria-label="Limpar pesquisa" hidden>✕</button><button id="micro" aria-label="Dizer o destino" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>
   </div><button id="cancelar">Cancelar</button></div>
   <div id="atalhos">
@@ -245,11 +247,11 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <button id="instalar" hidden>Instalar a app</button>
 </div>
 <div id="lado">
-<button id="musica" class="cartao" aria-label="Música"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M9.500 16V8.500l6-1.300v7.300"/><circle cx="8" cy="16" r="1.500" fill="currentColor"/><circle cx="14" cy="14.700" r="1.500" fill="currentColor"/></svg></button>
-<button id="voz" class="cartao" aria-label="Voz" aria-pressed="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="com" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="sem" d="m16 9 5 6M21 9l-5 6"/></svg></button>
-<button id="transito" class="cartao" aria-label="Trânsito" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="4" fill="#2c2c2e" stroke="none"/><circle cx="12" cy="6.500" r="2.200" fill="#ff453a" stroke="none"/><circle cx="12" cy="12" r="2.200" fill="#ffd60a" stroke="none"/><circle cx="12" cy="17.500" r="2.200" fill="#32d74b" stroke="none"/></svg></button>
+<button id="musica" aria-label="Música"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M9.500 16V8.500l6-1.300v7.300"/><circle cx="8" cy="16" r="1.500" fill="currentColor"/><circle cx="14" cy="14.700" r="1.500" fill="currentColor"/></svg></button>
+<button id="voz" aria-label="Voz" aria-pressed="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="com" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="sem" d="m16 9 5 6M21 9l-5 6"/></svg></button>
+<button id="transito" aria-label="Trânsito" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="4" fill="#2c2c2e" stroke="none"/><circle cx="12" cy="6.500" r="2.200" fill="#ff453a" stroke="none"/><circle cx="12" cy="12" r="2.200" fill="#ffd60a" stroke="none"/><circle cx="12" cy="17.500" r="2.200" fill="#32d74b" stroke="none"/></svg></button>
 </div>
-<button id="reportar" aria-label="Marcar um aviso aqui"><svg width="50" height="46" viewBox="0 0 50 46" aria-hidden="true"><path d="M25 6 44 39H6Z" fill="#ffc400" stroke="#fff" stroke-width="11" stroke-linejoin="round"/><path d="M25 6 44 39H6Z" fill="#ffc400" stroke="#15181c" stroke-width="5" stroke-linejoin="round"/><path d="M25 19v13M18.500 25.500h13" stroke="#15181c" stroke-width="3.600" stroke-linecap="round"/></svg></button>
+<button id="reportar" aria-label="Marcar um aviso aqui"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.500s-7.500-6.300-7.500-12a7.500 7.500 0 0 1 15 0c0 5.700-7.500 12-7.500 12Z"/><path d="M12 6.300v6.400M8.800 9.500h6.400" stroke="#ffd23d" stroke-width="2.400"/></svg></button>
 <button id="eu" class="cartao" aria-label="Centrar em mim" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 3.500 3.500 10.700l7.300 2.500 2.500 7.300Z"/></svg><span>Centrar</span></button>
 <section id="painel" class="cartao" hidden aria-label="Destino">
   <div class="cab"><div><h1 id="nome"></h1><p id="morada"></p></div><button id="fechar" class="fechar" aria-label="Fechar destino"><span>✕</span></button></div>
@@ -265,7 +267,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <ol id="passos" hidden></ol>
 </section>
 <div id="manobra" class="cartao" hidden aria-live="polite"><b id="mseta"></b><div><strong id="mdist"></strong><span id="mtexto"></span></div></div>
-<div id="vel" class="cartao" hidden><strong id="kmh">0</strong>km/h<span id="limite" role="img" hidden></span></div>
+<div id="vel" class="cartao" hidden><svg viewBox="0 0 100 100" fill="none" stroke-width="7" stroke-linecap="round" aria-hidden="true"><defs><linearGradient id="arco" gradientUnits="userSpaceOnUse" x1="12" y1="80" x2="88" y2="80"><stop offset="0" stop-color="#35e07a"/><stop offset=".55" stop-color="#ffd23d"/><stop offset="1" stop-color="#ff3b3b"/></linearGradient></defs><path d="M22.400 77.600A39 39 0 1 1 77.600 77.600" stroke="#ffffff24" pathLength="100"/><path id="cheio" d="M22.400 77.600A39 39 0 1 1 77.600 77.600" stroke="url(#arco)" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100"/></svg><strong id="kmh">0</strong>km/h<span id="limite" role="img" hidden></span></div>
 <div id="viagem" class="cartao" hidden><div><strong id="vtempo"></strong><span id="vresto"></span></div><button id="parar">Terminar</button></div>
 <dialog id="comoinstalar" class="cartao" aria-labelledby="ititulo">
   <h1 id="ititulo">Instalar o GPS</h1><ol id="ipassos"></ol>
@@ -287,6 +289,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   </section>
   <section><h2>O teu boneco</h2>
     <div class="grupo">
+    <label class="op"><span>Tamanho</span><select data-d="tam"><option value="pequeno">Pequeno</option><option value="normal">Normal</option><option value="grande">Grande</option></select></label>
     <div id="bonecos" class="grelha" role="group" aria-label="Boneco"></div>
     <div id="cores" class="grelha" role="group" aria-label="Cor do boneco"></div>
     </div>
@@ -332,7 +335,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   </section>
 </dialog>
 <dialog id="dmusica" class="cartao folha" aria-labelledby="mtit"><h1 id="mtit">Música</h1>
-  <div class="opcoes" id="players"><a href="https://open.spotify.com" target="_blank" rel="noopener" style="--c:#1db954">Spotify</a><a href="https://music.apple.com" target="_blank" rel="noopener" style="--c:#fa2d48">Apple Music</a><a href="https://music.youtube.com" target="_blank" rel="noopener" style="--c:#e00000">YouTube Music</a></div>
+  <div class="opcoes" id="players"></div>
   <form method="dialog"><button class="fim">Fechar</button></form></dialog>
 <dialog id="dreportar" class="cartao folha" aria-labelledby="rtit"><h1 id="rtit">O que há aqui?</h1>
   <div id="tipos"></div><p>A Polícia aparece a toda a casa, durante uma hora, com o teu nome. O resto fica só no teu mapa.</p>

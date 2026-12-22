@@ -1,6 +1,6 @@
 /* Aspeto do mapa: parte do estilo "liberty" do OpenFreeMap e pinta-o de novo, limpo, para as estradas e o percurso saltarem à vista */
-const CLARO={fundo:"#fafbfa",zona:"#eceff0",verde:"#e2f0dc",agua:"#a8dcf6",est:"#cbd2d9",estB:"#a9b2bb",pri:"#bcc6d1",priB:"#93a0ad",auto:"#a9b7c9",autoB:"#7f8fa5",pe:"#e4e7e9",letra:"#4a535c",halo:"#ffffff",terra:"#4f7f9c",fronteira:"#b9bec4",comboio:"#d3d7da"};
-const ESCURO={fundo:"#1b212b",zona:"#222a36",verde:"#1d2f2c",agua:"#17405c",est:"#465162",estB:"#10151d",pri:"#58667c",priB:"#10151d",auto:"#6f82a0",autoB:"#0d1219",pe:"#2c3543",letra:"#dbe3ee",halo:"#171c25",terra:"#8fc1de",fronteira:"#4d5768",comboio:"#38424f"};
+const CLARO={fundo:"#f8f3ea",zona:"#f1e9dc",verde:"#d5e8c8",agua:"#9fd8e0",est:"#ffffff",estB:"#dccfbd",pri:"#ffe9b8",priB:"#dfbf83",auto:"#ffc98f",autoB:"#d99a58",pe:"#efe5d6",letra:"#55483a",halo:"#fffaf2",terra:"#3b4a8c",fronteira:"#c9bba7",comboio:"#dfd5c7"};
+const ESCURO={fundo:"#10152f",zona:"#151b3a",verde:"#15303a",agua:"#0f4a63",est:"#39447a",estB:"#0a0e22",pri:"#4d5a9c",priB:"#0a0e22",auto:"#7a6fc0",autoB:"#0a0e22",pe:"#232b55",letra:"#dfe5ff",halo:"#0d1229",terra:"#a9b8ff",fronteira:"#4b568a",comboio:"#2d3563"};
 const FORA=/^(natural_earth|poi_r20|poi_r7|building-3d|road_area_pattern|landcover_wetland|park_outline)$|hatching/;
 /* estradas mais largas do que no original, para se verem bem ao volante */
 const largar=(w,k)=>Array.isArray(w)&&w[0]==="interpolate"?w.map((x,i)=>i>3&&i%2===0&&typeof x==="number"?x*k:x):w;

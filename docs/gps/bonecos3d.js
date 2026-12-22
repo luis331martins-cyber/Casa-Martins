@@ -137,7 +137,7 @@ function preparar(){
   const sombra=new T.Mesh(new T.PlaneGeometry(3.5,5.8),new T.MeshBasicMaterial({map:new T.CanvasTexture(k),transparent:true,depthWrite:false}));sombra.rotation.x=-Math.PI/2;sombra.position.y=.01;
   dono=new T.Group();dono.add(sombra);cena.add(dono);
   const chao=(g,cor,o)=>{const m=new T.Mesh(g,new T.MeshBasicMaterial({color:cor,transparent:true,opacity:o,depthWrite:false}));m.rotation.x=-Math.PI/2;halo.add(m)};
-  halo=new T.Group();chao(new T.CircleGeometry(2.75,64),"#5b87b0",.26);chao(new T.RingGeometry(2.68,2.8,64),"#ffffff",.65);cena.add(halo);
+  halo=new T.Group();chao(new T.CircleGeometry(2.75,64),"#5f79ff",.2);chao(new T.RingGeometry(2.68,2.8,64),"#5f79ff",.75);cena.add(halo);
 }
 /* Desenha o boneco na tela 2D; graus: para onde aponta em relação ao cimo do ecrã; inclina: a do mapa (0 = de cima) */
 export function desenhar3d(tela,tipo,cor,graus,inclina,aureola=true){

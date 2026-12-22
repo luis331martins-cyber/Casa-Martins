@@ -84,13 +84,24 @@ public class Principal extends Activity {
         + titulo + "</h1><p>" + texto + "</p><p><a style='color:#7fd0a6;font-size:24px' href='" + ENDERECO + "'>Tentar outra vez</a></p>", "text/html", "utf-8", null);
   }
 
-  /** O GPS abre aqui dentro; Waze, Google Maps e o resto abrem na sua app ou no browser. */
+  /** Sítios que têm de abrir na app instalada, nunca na página deles. */
+  static String app(String sitio) {
+    if ("waze.com".equals(sitio)) return "com.waze";
+    if ("www.google.com".equals(sitio)) return "com.google.android.apps.maps";
+    if ("open.spotify.com".equals(sitio)) return "com.spotify.music";
+    if ("music.apple.com".equals(sitio)) return "com.apple.android.music";
+    if ("music.youtube.com".equals(sitio)) return "com.google.android.apps.youtube.music";
+    return null;
+  }
+
+  /** O GPS abre aqui dentro; Waze, Google Maps e música abrem na sua app; o resto no browser. */
   boolean abrirFora(String u) {
     Uri x = Uri.parse(u);
     if ("https".equals(x.getScheme()) && SITIO.equals(x.getHost())) return false;
     if ("https".equals(x.getScheme())) {
-      try { startActivity(new Intent(Intent.ACTION_VIEW, x).addCategory(Intent.CATEGORY_BROWSABLE)); }
-      catch (RuntimeException e) { Toast.makeText(this, "Não há nenhuma app para abrir isto.", Toast.LENGTH_LONG).show(); }
+      String app = app(x.getHost());
+      try { startActivity(new Intent(Intent.ACTION_VIEW, x).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(app)); }
+      catch (RuntimeException e) { Toast.makeText(this, app == null ? "Não há nenhuma app para abrir isto." : "Essa app não está instalada neste aparelho.", Toast.LENGTH_LONG).show(); }
     }
     return true;
   }
