@@ -1,5 +1,5 @@
 import * as radares from "./radares.js";
-import {emPortugal,portasPerto,portaEm,porta,numeroEscrito} from "./portas.js";
+import {emPortugal,portasPerto,semNumero,portaEm,porta,numeroEscrito} from "./portas.js";
 import {dist,rumo,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progresso,ligacoes,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
 import {BONECOS,NOMES,CORES} from "./bonecos.js";
 import {vestirMapa,satelite,continente} from "./estilo.js";
@@ -104,15 +104,16 @@ async function portasNoMapa(){
   if(!mapa||!def.portas||mapa.getZoom()<15.3||!mapa.getLayer("rota"))return;
   const p=mapa.getCenter().toArray();if(portasFeitas&&dist(portasFeitas,p)<250)return;
   const vez=++pedidoPortas;let l;
-  try{l=await portasPerto(p,900)}catch(e){return}
+  let v;try{l=await portasPerto(p,900);v=await semNumero(p,900)}catch(e){return}
   if(vez!==pedidoPortas||!mapa.getLayer("rota")||!def.portas)return;
-  portasFeitas=p;listaINE=l;comOSM=false;desenharPortas();
+  portasFeitas=p;listaINE=l;listaSem=v;comOSM=false;desenharPortas();clearTimeout(tTT);tTT=setTimeout(numerosTT,900);
 }
 /* Junta às do INE as que só o OpenStreetMap tem. Os quadrados do mapa podem ainda estar a chegar: repete-se quando ele acaba. */
-let listaINE=[], comOSM=false;
+let listaINE=[], listaSem=[], comOSM=false;
 function desenharPortas(){
   if(!mapa.getLayer("rota"))return;
   const l=listaINE.filter(q=>!corrigida(q.p)), n=noite()||eSat(), osm=mapa.getLayer("portas");
+  for(const q of listaSem){const t=doTT.get(idDe(q.p));if(t&&!corrigida(q.p))l.push({...q,n:t})}
   if(l.length&&osm){
     const k=Math.cos(portasFeitas[1]*Math.PI/180), casa=([x,y])=>[Math.floor(x*k*7422),Math.floor(y*7422)], ha=new Set(listaINE.map(q=>casa(q.p).join())), vistos=new Set(); // casas de 15 m
     for(const f of mapa.querySourceFeatures(osm.source,{sourceLayer:"housenumber"})){
@@ -121,17 +122,83 @@ function desenharPortas(){
       if(!perto){vistos.add(t+x+","+y);l.push({n:t,p})}
     }
   }
-  const dados={type:"FeatureCollection",features:l.map(q=>({type:"Feature",properties:{n:q.n},geometry:{type:"Point",coordinates:q.p}}))};
+  const dados={type:"FeatureCollection",features:l.map(q=>({type:"Feature",properties:{n:q.n,rua:q.rua||"",morada:q.morada||"",x:q.p[0],y:q.p[1]},geometry:{type:"Point",coordinates:q.p}}))};
   if(mapa.getSource("ine"))mapa.getSource("ine").setData(dados);
   else{
     mapa.addSource("ine",{type:"geojson",data:dados,maxzoom:16});
     const poi=mapa.getStyle().layers.find(c=>c.id==="portas"||/^poi_/.test(c.id))?.id;
     /* muito perto mostram-se todos, mesmo que se toquem */
-    mapa.addLayer({id:"ine",type:"symbol",source:"ine",minzoom:15.5,layout:{"text-field":["get","n"],"text-font":["Noto Sans Bold"],"text-size":["interpolate",["linear"],["zoom"],15.5,11,17,14,19,18],"text-padding":["step",["zoom"],2,17,0],"text-allow-overlap":["step",["zoom"],false,17.2,true]},
+    mapa.addLayer({id:"ine",type:"symbol",source:"ine",minzoom:15.5,layout:{"text-field":["get","n"],"text-font":["Noto Sans Bold"],"text-size":["interpolate",["linear"],["zoom"],15.5,11,17,14,19,18],"text-padding":["step",["zoom"],2,17,0],"text-allow-overlap":["step",["zoom"],false,18.3,true]},
       paint:{"text-color":n?"#ffd98a":"#8a4b12","text-halo-color":n?"#0d1229":"#fffaf2","text-halo-width":1.6}},poi);
   }
   if(osm)mapa.setLayoutProperty("portas","visibility",listaINE.length?"none":"visible");
+  casasEmFalta();
 }
+/* Onde o INE tem uma porta e o mapa não tem prédio nenhum, desenha-se uma casa simples, virada como as portas vizinhas. O tamanho é aproximado. */
+function casasEmFalta(){
+  const fonte=mapa.getStyle().layers.find(c=>c["source-layer"]==="building")?.source, feitas=[];
+  if(!mapa.getLayer("rota-borda"))return;
+  if(def.predios&&!eSat()&&fonte&&comOSM&&portasFeitas){
+    const K=111320, k=Math.cos(portasFeitas[1]*Math.PI/180)*K, xy=p=>[(p[0]-portasFeitas[0])*k,(p[1]-portasFeitas[1])*K], L=20, cel=(x,y)=>Math.floor(x/L)+","+Math.floor(y/L);
+    const caixas=new Map(), portas=new Map(), todas=[];
+    for(const f of mapa.querySourceFeatures(fonte,{sourceLayer:"building"}))for(const pol of f.geometry.type==="MultiPolygon"?f.geometry.coordinates:f.geometry.type==="Polygon"?[f.geometry.coordinates]:[]){
+      const v=pol[0].map(xy);
+      let a=1/0,b=1/0,c=-1/0,d=-1/0;for(const [x,y] of v){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}
+      if(c<-800||a>800||d<-800||b>800)continue;
+      for(let x=Math.floor((a-9)/L);x<=(c+9)/L;x++)for(let y=Math.floor((b-9)/L);y<=(d+9)/L;y++){const q=x+","+y;caixas.has(q)?caixas.get(q).push(v):caixas.set(q,[v])}
+    }
+    /* distância de um ponto a um prédio; 0 se estiver lá dentro */
+    const ate=(v,x,y)=>{let m=1/0,dentro=false;for(let i=0,j=v.length-1;i<v.length;j=i++){
+      const [ax,ay]=v[j],[bx,by]=v[i],dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
+      m=Math.min(m,Math.hypot(ax+t*dx-x,ay+t*dy-y));if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)dentro=!dentro}return dentro?0:m};
+    for(const q of [...minhas,...listaINE,...listaSem]){
+      const [x,y]=xy(q.p);if(Math.abs(x)>700||Math.abs(y)>700)continue;
+      let perto=null,dm=60;const gx=Math.floor(x/L),gy=Math.floor(y/L);
+      for(let i=-3;i<4;i++)for(let j=-3;j<4;j++)for(const o of portas.get(gx+i+","+(gy+j))||[]){const d=Math.hypot(o.x-x,o.y-y);if(d<dm){dm=d;perto=o}}
+      if(perto&&dm<6)continue; // a mesma casa
+      const o={x,y,viz:perto,dm};todas.push(o);if(perto&&dm<perto.dm){perto.dm=dm;perto.viz=o}
+      const c=cel(x,y);portas.has(c)?portas.get(c).push(o):portas.set(c,[o]);
+    }
+    for(const o of todas){
+      if((caixas.get(cel(o.x,o.y))||[]).some(v=>ate(v,o.x,o.y)<8))continue;
+      const a=o.viz?Math.atan2(o.viz.y-o.y,o.viz.x-o.x):0, w=Math.max(3,Math.min(5,o.dm/2)), h=4.5, c=Math.cos(a), s=Math.sin(a);
+      feitas.push({type:"Feature",properties:{render_height:6},geometry:{type:"Polygon",coordinates:[[[-w,-h],[w,-h],[w,h],[-w,h],[-w,-h]].map(([u,v])=>[portasFeitas[0]+(o.x+u*c-v*s)/k,portasFeitas[1]+(o.y+u*s+v*c)/K])]}});
+    }
+  }
+  const dados={type:"FeatureCollection",features:feitas};
+  if(mapa.getSource("casas"))return mapa.getSource("casas").setData(dados);
+  if(!feitas.length)return;
+  mapa.addSource("casas",{type:"geojson",data:dados,maxzoom:16});
+  /* iguais aos prédios do mapa */
+  for(const id of ["predios-sombra","predios","predios-telhado"]){const m=mapa.getStyle().layers.find(l=>l.id===id);if(m)mapa.addLayer({id:"casas-"+id,type:m.type,source:"casas",minzoom:Math.max(15,m.minzoom),paint:m.paint},"rota-borda")}
+}
+/* tocar num número: ir até lá */
+mapa?.on("click",e=>{
+  if(viagem||!mapa.getLayer("ine"))return;const {x,y}=e.point, r=14, onde=e.lngLat.toArray();
+  const f=mapa.queryRenderedFeatures([[x-r,y-r],[x+r,y+r]],{layers:["ine"]}).map(f=>f.properties).filter(q=>q.rua).sort((a,b)=>dist([a.x,a.y],onde)-dist([b.x,b.y],onde))[0];
+  if(f)abrir({nome:`${f.rua} ${f.n}`,morada:f.morada,p:[f.x,f.y],porta:[f.x,f.y]});
+});
+/* Casas que o INE tem sem número: pergunta-se ao TomTom (com a tua chave) pelas que estão perto do meio do mapa. Só se aceitam portas certas,
+   nunca números calculados, e nada fica guardado: só em memória. No máximo 300 perguntas por dia. */
+const doTT=new Map();let aPerguntar=false, tTT;
+const idDe=p=>p[0].toFixed(6)+","+p[1].toFixed(6);
+async function numerosTT(){
+  if(!chave||aPerguntar||viagem||!def.portas||!mapa||mapa.getZoom()<16||!portasFeitas)return;
+  const hoje=new Date().toDateString();let c=ler("ttdia",null);if(c?.d!==hoje)c={d:hoje,n:0};
+  const m=mapa.getCenter().toArray(), l=listaSem.map(q=>({q,d:dist(m,q.p)})).filter(o=>o.d<180&&!doTT.has(idDe(o.q.p))&&!corrigida(o.q.p)).sort((a,b)=>a.d-b.d).slice(0,Math.min(20,300-c.n)).map(o=>o.q);
+  if(!l.length)return;
+  aPerguntar=true;let novos=0, parar=false;
+  const um=async()=>{for(let q;!parar&&(q=l.shift());)try{
+    c.n++;
+    const r=await fetch(`${TT}search/2/reverseGeocode/${q.p[1].toFixed(6)},${q.p[0].toFixed(6)}.json?language=pt-PT&radius=30&returnMatchType=true&key=${encodeURIComponent(chave)}`);
+    if(!r.ok){parar=true;break}
+    const a=(await r.json()).addresses?.[0], [lat,lon]=String(a?.position||"").split(",").map(Number), certo=a?.matchType==="AddressPoint"&&a.address?.streetNumber&&dist([lon,lat],q.p)<15;
+    doTT.set(idDe(q.p),certo?String(a.address.streetNumber):"");if(certo)novos++;
+  }catch(e){parar=true}};
+  await Promise.all([um(),um(),um()]);
+  aPerguntar=false;guardar("ttdia",c);if(novos)desenharPortas();
+}
+mapa?.on("moveend",()=>{clearTimeout(tTT);tTT=setTimeout(numerosTT,900)});
 mapa?.on("idle",()=>{if(def.portas&&portasFeitas&&listaINE.length&&!comOSM&&mapa.getLayer("ine")){comOSM=true;desenharPortas()}});
 /* Prédios com volume, nos dois mapas; o percurso é desenhado por cima, para nunca ficar tapado */
 function predios(){
@@ -418,9 +485,9 @@ $("atalhos").onclick=e=>{
   const d=ler(k,null);if(d)return abrir({...d,nome:FAV[k]},false);
   definirFav=k;$("fvtit").textContent=`Onde fica: ${FAV[k]}?`;$("dfav").showModal();
 };
-let definirFav=null;
+let definirFav=null, aEscolher=null;
 $("fvaqui").onclick=()=>{$("dfav").close();guardarAqui(definirFav)};
-$("fvprocura").onclick=()=>{$("dfav").close();aviso(`Pesquisa a morada e toca em “Guardar como ${FAV[definirFav]}”.`);$("q").focus()};
+$("fvprocura").onclick=()=>{aEscolher=definirFav;$("dfav").close();aviso(`Pesquisa a morada e toca em “Guardar como ${FAV[definirFav]}”.`);$("q").focus()};
 /* ---------- favoritos: os locais que quiseres, com o nome que lhes deres ---------- */
 let favoritos=ler("favoritos",[]), porNome=null;
 const favEm=p=>favoritos.find(f=>dist(f.p,p)<15);
@@ -435,7 +502,7 @@ function pintarFavoritos(){
   $("semfav").hidden=!!favoritos.length;
 }
 function guardarFavoritos(){guardar("favoritos",favoritos);pintarFavoritos();pintarEstrela()}
-function pintarEstrela(){const f=destino&&favEm(destino.p);$("favoritar").textContent=f?"★ Nos favoritos":"☆ Guardar nos favoritos";$("favoritar").setAttribute("aria-pressed",!!f)}
+function pintarEstrela(){const f=destino&&favEm(destino.p);$("favoritar").textContent=f?"★ Favorito":"☆ Favorito";$("favoritar").setAttribute("aria-pressed",!!f)}
 function darNome(f){porNome=f;$("nomefav").value=f.nome==="Ponto no mapa"?"":f.nome;$("dnome").showModal();$("nomefav").select()}
 $("fnome").onsubmit=e=>{
   e.preventDefault();const nome=$("nomefav").value.trim();if(!nome||!porNome)return;
@@ -513,7 +580,7 @@ $("fcorrigir").onsubmit=async e=>{
   const {d:velho,p}=corr, k=favDe(velho), antes=minhas.find(x=>dist(x.p,velho.p)<5);corr=null;
   const tapa=velho.porta&&dist(velho.porta,velho.p)<20&&velho.porta||antes?.tapa||(await portaEm(p,15).catch(()=>null))?.p, n={...m,p,...tapa&&{tapa}};
   const outra=x=>dist(x.p,velho.p)>5&&dist(x.p,p)>5;
-  minhas=[n,...minhas.filter(outra)].slice(0,200);guardar("minhas",minhas);
+  minhas=[n,...minhas.filter(outra)].slice(0,500);guardar("minhas",minhas);
   for(const f of Object.keys(FAV)){const g=ler(f,null);if(f===k||g&&dist(g.p,velho.p)<5)guardar(f,{nome:FAV[f],morada:[m.nome,m.morada].filter(Boolean).join(", "),p})}
   if(favoritos.some(f=>dist(f.p,velho.p)<5)){favoritos=favoritos.map(f=>dist(f.p,velho.p)<5?{...f,morada:[m.nome,m.morada].filter(Boolean).join(", "),p}:f);guardarFavoritos()}
   guardar("recentes",ler("recentes",[]).filter(outra));
@@ -675,7 +742,7 @@ if(ler("familia","")){const tenta=()=>casa.ligado()||ligarCasa().then(n=>{if(!n)
 function abrir(d,lembrar=true){
   limpar();$("q").blur();destino=d;porCentrar(false);
   if(lembrar)guardar("recentes",[d,...ler("recentes",[]).filter(x=>dist(x.p,d.p)>20)].slice(0,8));
-  $("nome").textContent=d.nome;$("morada").textContent=d.morada||"";pintarEstrela();$("painel").hidden=false;$("painel").scrollTop=0;velocidade();document.body.classList.add("destino");
+  $("nome").textContent=d.nome;$("morada").textContent=d.morada||"";pintarEstrela();abrirMais(!!aEscolher);aEscolher=null;$("painel").hidden=false;$("painel").scrollTop=0;velocidade();document.body.classList.add("destino");
   if(mapa){pontoFim.setLngLat(d.p).addTo(mapa);mapa.easeTo({center:d.p,zoom:14,padding:margens()})}
   porModo(modo);
 }
@@ -741,7 +808,10 @@ async function calcular(){
     resumo(e.message==="caminho"?"Não há caminho até aqui neste modo.":"Não consegui calcular o percurso. Podes abrir noutra app.",true);
   }
 }
-function abrirPassos(v){$("passos").hidden=!v;$("verpassos").setAttribute("aria-expanded",v);$("verpassos").textContent=v?"Esconder passos":"Ver passos"}
+function abrirPassos(v){$("passos").hidden=!v;$("verpassos").setAttribute("aria-expanded",v);$("verpassos").textContent=v?"Fechar passos":"Passos"}
+/* o resto das opções fica recolhido; abre-se sozinho quando se anda a escolher a Casa ou o Trabalho */
+function abrirMais(v){$("extra").hidden=!v;$("maisop").setAttribute("aria-expanded",v);$("maisop").textContent=v?"Menos":"Mais"}
+$("maisop").onclick=()=>{abrirMais($("extra").hidden);if(!$("extra").hidden)$("extra").scrollIntoView({block:"nearest",behavior:"smooth"})};
 $("verpassos").onclick=()=>abrirPassos($("passos").hidden);
 
 /* ---------- voz ---------- */
@@ -877,7 +947,7 @@ $("definicoes").onchange=e=>{
   if(!k)return;
   def[k]=c.type==="checkbox"?c.checked:c.value;guardar("definicoes",def);vestir();
   velocidade();
-  if(k==="predios")predios();
+  if(k==="predios"){estilo()}
   if(k==="vista")virarMapa();
   if(k==="portas")estilo();
   if(k==="radares"){radaresNoMapa();if(eu&&def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}})}
@@ -923,7 +993,7 @@ $("tfechar").onclick=()=>$("dtransito").close();
 $("tmapa").onchange=()=>{verTransito=$("tmapa").checked;guardar("verTransito",verTransito);camadaTransito()};
 $("tguardar").onclick=async()=>{
   const diz=(t,erro)=>{$("testado").className=erro?"erro":"";$("testado").textContent=t};
-  const k=$("tchave").value.trim(), usar=()=>{guardar("tomtom",chave=k);queixa=0;camadaTransito();verSat();if(destino&&!viagem)calcular()};
+  const k=$("tchave").value.trim(), usar=()=>{guardar("tomtom",chave=k);queixa=0;camadaTransito();verSat();numerosTT();if(destino&&!viagem)calcular()};
   if(!k){usar();$("dtransito").close();return aviso("Trânsito desligado.")}
   diz("A experimentar a chave…");$("tguardar").disabled=true;
   try{
@@ -956,7 +1026,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="gps-v20", nrVersao=v=>v.replace("gps-v","");
+const VERSAO="gps-v21", nrVersao=v=>v.replace("gps-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

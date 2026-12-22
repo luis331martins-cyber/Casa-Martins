@@ -154,7 +154,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 #tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 6px}#tipos button{padding:12px 4px 10px;border-radius:16px;background:var(--fundo2);font-weight:600;font-size:15px}#tipos svg{width:60px;height:60px;margin:0 auto 6px;pointer-events:none}
 #dtransito label{display:block;font-weight:600}
 #dtransito #tver{display:flex;align-items:center;justify-content:space-between;min-height:52px}
-#lfav{margin-top:8px}#dfavoritos .mais{margin:14px 0 10px}.fila{display:flex;align-items:center;gap:4px}.fila+.fila{border-top:1px solid var(--linha)}.fila .res{flex:1;min-width:0;min-height:56px}
+#extra .legenda{margin-top:14px}#lfav{margin-top:8px}#dfavoritos .mais{margin:14px 0 10px}.fila{display:flex;align-items:center;gap:4px}.fila+.fila{border-top:1px solid var(--linha)}.fila .res{flex:1;min-width:0;min-height:56px}
 .fila>button:not(.res){min-width:44px;min-height:48px;padding:0 6px;color:var(--cor);font-size:15px}.fila>.apagar:not(.res){color:var(--mau,#c5221f)}[data-tema=escuro] .fila>.apagar:not(.res){color:#ff8a80}
 #nomefav{width:100%;margin:14px 0 6px;min-height:50px;padding:0 14px;border:0;border-radius:12px;background:var(--fundo2);color:inherit;font:inherit;font-size:17px}
 #favoritar[aria-pressed=true]{color:var(--cor)}#aqui{flex-wrap:wrap}
@@ -275,12 +275,12 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   </div>
   <p id="resumo" role="status"></p>
   <button id="seguir" disabled>Ir</button>
-  <p class="legenda">Com trânsito, ou no ecrã do carro, abrir em:</p>
-  <div id="apps"></div>
-  <div class="mais"><button id="favoritar" aria-pressed="false">☆ Guardar nos favoritos</button></div>
-  <div id="accoes"><button data-g="casa">Guardar como Casa</button><button data-g="trabalho">Guardar como Trabalho</button></div>
-  <div class="mais"><button id="corrigir">Corrigir a morada ou o número</button></div>
-  <div class="mais"><button id="verpassos" disabled aria-expanded="false">Ver passos</button></div>
+  <div class="mais" id="linhaop"><button id="favoritar" aria-pressed="false">☆ Favorito</button><button id="verpassos" disabled aria-expanded="false">Passos</button><button id="maisop" aria-expanded="false">Mais</button></div>
+  <div id="extra" hidden>
+    <p class="legenda">Abrir noutra app</p><div id="apps"></div>
+    <div id="accoes"><button data-g="casa">Guardar como Casa</button><button data-g="trabalho">Guardar como Trabalho</button></div>
+    <div class="mais"><button id="corrigir">Corrigir a morada ou o número</button></div>
+  </div>
   <ol id="passos" hidden></ol>
 </section>
 <div id="manobra" class="cartao" hidden aria-live="polite"><b id="mseta"></b><div><strong id="mdist"></strong><span id="mtexto"></span></div></div>
@@ -377,7 +377,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <p id="nvista" role="status"></p>
   <form method="dialog"><button class="fim">Voltar ao mapa</button></form></dialog>
 <dialog id="dfavoritos" class="cartao folha" aria-labelledby="ftit"><h1 id="ftit">Favoritos</h1>
-  <div id="lfav"></div><p id="semfav">Ainda não tens favoritos. Pesquisa um local e toca em “Guardar nos favoritos”, ou guarda o sítio onde estás.</p>
+  <div id="lfav"></div><p id="semfav">Ainda não tens favoritos. Pesquisa um local e toca em “☆ Favorito”, ou guarda o sítio onde estás.</p>
   <div class="mais"><button id="favaqui">Guardar o sítio onde estou</button></div>
   <form method="dialog"><button class="fim">Voltar ao mapa</button></form></dialog>
 <dialog id="dnome" class="cartao" aria-labelledby="ntit"><h1 id="ntit">Que nome lhe dás?</h1>

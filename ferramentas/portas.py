@@ -67,10 +67,15 @@ def main():
         if m:=re.fullmatch(r'(.+) ([A-Z]{3})',l or ''):fim[m[2]].add(m[1])
     cod={k for k,v in fim.items() if len(v)>=3}-{'BOA','MAR','RIO','SUL','REI','SOL','LUZ','BOM','CÃO','RÉS','VAL','SOR'}
     lugar={l:bonito(re.sub(r' (\w{3})$',lambda m:'' if m[1] in cod else m[0],l or '')) for l in set(t['l'])};rua={r:bonito(r,True) for r in set(t['r'])};num={n:numero(n) for n in set(t['n'])}
+    # as casas sem número também contam (""), se não houver outra porta a uns 10 m: na app, ficam com uma bolinha para lhes pôr o número
+    ha={(round(x,4),round(y,4)) for n,x,y in zip(t['n'],t['x'],t['y']) if num[n]}
     C=collections.defaultdict(lambda:collections.defaultdict(set));q=2**Z
     for n,r,cp,l,x,y in zip(*(t[k] for k in('n','r','cp','l','x','y'))):
         n=num[n]
-        if not n:continue
+        if not n:
+            k=(round(x,4),round(y,4))
+            if k in ha:continue
+            ha.add(k)
         px=(x+180)/360*q;py=(1-math.asinh(math.tan(math.radians(y)))/math.pi)/2*q
         C[int(px),int(py)][rua[r],cp or '',lugar[l]].add((n,int(px%1*4096),int(py%1*4096)))
     tot=pt=maior=0

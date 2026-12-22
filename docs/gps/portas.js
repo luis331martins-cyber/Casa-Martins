@@ -1,6 +1,7 @@
 /* Números das portas em Portugal: moradas do INE (CC BY 4.0), via OpenAddresses e Overture Maps.
    Estão em portas/{x}/{y}.json, quadrados de zoom 13 feitos por ferramentas/portas.py; só se descarrega a zona à vista.
-   Cada rua é [nome, código postal, terra, número, x, y, número, dx, dy, …], com x e y de 0 a 4095 dentro do quadrado. */
+   Cada rua é [nome, código postal, terra, número, x, y, número, dx, dy, …], com x e y de 0 a 4095 dentro do quadrado.
+   O número "" é uma casa que o INE tem sem número. */
 const Q=2**13, guardados=new Map();
 export const emPortugal=([x,y])=>x>-9.6&&x<-6.1&&y>36.9&&y<42.2||x>-31.4&&x<-24.9&&y>36.8&&y<39.8||x>-17.4&&x<-15.8&&y>30&&y<33.2;
 const plano=([lon,lat])=>[(lon+180)/360*Q,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*Q];
@@ -25,9 +26,13 @@ async function ruasPerto(p,raio){
   return (await Promise.all(l)).flat();
 }
 export async function portasPerto(p,raio){
-  return (await ruasPerto(p,raio)).flatMap(r=>r.portas.filter(q=>metros(p,q.p)<raio));
+  return (await ruasPerto(p,raio)).flatMap(r=>r.portas.filter(q=>q.n&&metros(p,q.p)<raio).map(q=>({...q,rua:r.rua,morada:[r.cp,r.terra].filter(Boolean).join(", ")})));
 }
-const morada=(r,q)=>({nome:`${r.rua} ${q.n}`,morada:[r.cp,r.terra].filter(Boolean).join(", "),p:q.p});
+/* As casas sem número, com a rua, para se lhes poder pôr um */
+export async function semNumero(p,raio){
+  return (await ruasPerto(p,raio)).flatMap(r=>r.portas.filter(q=>!q.n&&metros(p,q.p)<raio).map(q=>({p:q.p,rua:r.rua,morada:[r.cp,r.terra].filter(Boolean).join(", ")})));
+}
+const morada=(r,q)=>({nome:`${r.rua} ${q.n}`.trim(),morada:[r.cp,r.terra].filter(Boolean).join(", "),p:q.p});
 /* A porta mais perto de um sítio */
 export async function portaEm(p,raio=45){
   let m=null,d=raio;
