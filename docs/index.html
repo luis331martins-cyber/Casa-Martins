@@ -6894,9 +6894,21 @@ function lgConv(dev,st){const A=Array.isArray(st)?st:[st||{}], S=A[0]||{}, info=
   return{id:dev.deviceId,tot,type:info.deviceType||"",name:info.alias||kind,ic,kind,state:String((S.runState&&S.runState.currentState)||""),remain:rem,
     door:[].concat(S.doorStatus||[]).some(d=>d&&/OPEN/i.test(d.doorState||"")),rc:S.remoteControlEnable?!!S.remoteControlEnable.remoteControlEnabled:null,
     cyc:S.cycle&&S.cycle.cycleCount!=null?+S.cycle.cycleCount:null,loc:S.location||null}}
+/* 23/12: cada máquina diz à LG o que aceita (perfil). Guardamos isso e só mostramos os botões que ela aceita
+   (a máquina da loiça, por exemplo, não aceita "Ligar" à distância: dava "Not provided feature"). */
+let lgCaps=(()=>{try{return JSON.parse(localStorage.getItem("casa-lg-caps")||"{}")}catch(e){return{}}})();
+function lgCapsFrom(P,op){const c={modes:[],timer:false};const walk=o=>{if(!o||typeof o!=="object")return;
+    for(const k in o){const v=o[k];if(!v||typeof v!=="object")continue;const m=v.mode||(v.value&&v.value.mode);const w=Array.isArray(m)&&m.includes("w");
+      if(k===op&&w){const L=(v.value&&(v.value.w||v.value.r))||v.w||[];if(Array.isArray(L))c.modes.push(...L)}
+      else if(k==="relativeHourToStop"&&w)c.timer=true;
+      else walk(v)}};
+  walk((P&&P.property)||P);c.modes=[...new Set(c.modes)];return c}
+async function lgCapsLoad(devs){let mud=false;for(const d of devs){const op=LG_OPK[d.type];if(!op||lgCaps[d.id])continue;
+    try{const P=await lgCall(`/devices/${d.id}/profile`);lgCaps[d.id]=lgCapsFrom(P,op);mud=true}catch(e){}}
+  if(mud){try{localStorage.setItem("casa-lg-caps",JSON.stringify(lgCaps))}catch(e){}safe("LG",renderLg)}}
 async function lgLoad(force){if(!lgTok()||lgBusy)return;if(!force&&Date.now()-lgLiveAt<20e3)return;
   const el=document.getElementById("lgBox");if(!force&&(!el||!el.offsetParent))return;lgBusy=true;
-  try{const L=await lgCall("/devices"), out=[];for(const d of L||[]){let st={};try{st=await lgCall(`/devices/${d.deviceId}/state`)}catch(e){}out.push(lgConv(d,st))}lgLive=out;lgLiveErr=""}
+  try{const L=await lgCall("/devices"), out=[];for(const d of L||[]){let st={};try{st=await lgCall(`/devices/${d.deviceId}/state`)}catch(e){}out.push(lgConv(d,st))}lgLive=out;lgLiveErr="";lgCapsLoad(out)}
   catch(e){lgLiveErr=e instanceof TypeError?"sem ligação à LG":e.message}
   lgLiveAt=Date.now();lgBusy=false;safe("LG",renderLg)}
 async function lgCmd(id,body,ok){const x=(lgLive||[]).find(d=>d.id===id);toast("A enviar para a LG…");
@@ -6911,19 +6923,20 @@ function renderLg(){const el=document.getElementById("lgBox");if(!el)return;cons
     ${tk&&devs.some(d=>LG_OPK[d.type])?`<button type="button" class="enact acc" data-lgmic style="flex-direction:row;min-height:44px;gap:8px;font-size:14px"><span style="font-size:20px">🎤</span>Falar com ${devs.filter(d=>LG_OPK[d.type]).length>1?"as máquinas":"a máquina"}</button>`:""}
     ${D&&D.err&&!devs.length?`<p class="note" style="margin:0">Não deu para ver os aparelhos (${esc(D.err)}). Confirma o token da LG.</p>`:""}
     ${tk&&lgLiveErr?`<p class="note" style="margin:0;color:var(--bad)">Os botões não falaram com a LG (${esc(lgLiveErr)}). Confirma a chave em baixo.</p>`:""}
-    ${devs.map(d=>{const op=LG_OPK[d.type], on=lgOn(d), cls=d.door||d.state==="ERROR"?"bad":on?"on":"", run=on||d.state==="RESERVED"||d.state==="PAUSE";
+    ${devs.map(d=>{const cp=lgCaps[d.id], can=m=>!cp||cp.modes.includes(m), op=cp&&!cp.modes.length&&!cp.timer?null:LG_OPK[d.type], on=lgOn(d), cls=d.door||d.state==="ERROR"?"bad":on?"on":"", run=on||d.state==="RESERVED"||d.state==="PAUSE";
       const pct=run&&d.remain!=null&&d.tot?Math.max(3,Math.min(100,Math.round((1-d.remain/d.tot)*100))):null;
       return`<div class="endev"><div class="enic ${cls}">${d.ic}</div><div><div class="nm">${esc(d.name)}</div>
         <span class="enpill ${cls}">${d.door?"Porta aberta":esc(LG_EST[d.state]||(d.state?d.state.toLowerCase().replace(/_/g," "):"—"))}${run&&d.remain?` · faltam ${lgMin(d.remain)}`:""}</span></div></div>
       ${pct!=null?`<div class="enbar"><i style="width:${pct}%"></i></div>`:""}
       ${live&&op&&(d.cyc!=null||d.rc!=null)?`<div class="enmeta">${d.cyc!=null?`<span>🔁 ${d.cyc} lavagens</span>`:""}${d.rc!=null?`<span>${d.rc?"📶 Início remoto ligado":"📴 Início remoto desligado"}</span>`:""}</div>`:""}
       ${live&&op?`<div class="enacts">
-        ${d.state==="POWER_OFF"||!d.state?btn("pri","⏻","Ligar",`data-lgc="${d.id}|${op}|WAKE_UP"`):""}
+        ${(d.state==="POWER_OFF"||!d.state)&&can("WAKE_UP")?btn("pri","⏻","Ligar",`data-lgc="${d.id}|${op}|WAKE_UP"`):""}
+        ${(d.state==="POWER_OFF"||!d.state)&&!can("WAKE_UP")?`<p class="note" style="margin:0;flex-basis:100%">${/DISH/.test(d.type)?"A máquina da loiça":"Esta máquina"} não se liga à distância: liga-a no botão, escolhe o programa e carrega em “Início remoto”. Depois aparece ▶️ Iniciar aqui.</p>`:""}
         ${!on?`<a class="enact acc" href="lgthinqapp://"><span>🧺</span>Programa</a>`:""}
-        ${d.state&&d.state!=="POWER_OFF"&&!on?btn("pri","▶️","Iniciar",`data-lgc="${d.id}|${op}|START"${d.rc===false?" data-lgnorc":""}`):""}
-        ${run?btn("","⏸️","Parar",`data-lgc="${d.id}|${op}|STOP"`):""}
-        ${d.state&&d.state!=="POWER_OFF"&&!on&&/DEVICE_WASH(ER|TOWER)/.test(d.type)?btn("","⏰","Acabar às…",`data-lgt="${d.id}"`):""}
-        ${d.state&&d.state!=="POWER_OFF"?btn("","⏼","Desligar",`data-lgc="${d.id}|${op}|POWER_OFF"`):""}</div>`:live?`<div class="enacts"><a class="enact acc" href="lgthinqapp://"><span>📱</span>Abrir LG ThinQ</a></div><p class="note" style="margin:0">A LG só deixa outras apps ver o estado ${/MICROWAVE/.test(d.type)?"do micro-ondas":"deste aparelho"}; os comandos fazem-se na LG ThinQ ou no próprio aparelho. Avisamos quando acabar.</p>`:""}`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)}
+        ${d.state&&d.state!=="POWER_OFF"&&!on&&can("START")?btn("pri","▶️","Iniciar",`data-lgc="${d.id}|${op}|START"${d.rc===false?" data-lgnorc":""}`):""}
+        ${run&&can("STOP")?btn("","⏸️","Parar",`data-lgc="${d.id}|${op}|STOP"`):""}
+        ${d.state&&d.state!=="POWER_OFF"&&!on&&(cp?cp.timer:/DEVICE_WASH(ER|TOWER)/.test(d.type))?btn("","⏰","Acabar às…",`data-lgt="${d.id}"`):""}
+        ${d.state&&d.state!=="POWER_OFF"&&can("POWER_OFF")?btn("","⏼","Desligar",`data-lgc="${d.id}|${op}|POWER_OFF"`):""}</div>`:live?`<div class="enacts"><a class="enact acc" href="lgthinqapp://"><span>📱</span>Abrir LG ThinQ</a></div><p class="note" style="margin:0">A LG só deixa outras apps ver o estado ${/MICROWAVE/.test(d.type)?"do micro-ondas":"deste aparelho"}; os comandos fazem-se na LG ThinQ ou no próprio aparelho. Avisamos quando acabar.</p>`:""}`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)}
     ${live&&devs.some(d=>LG_OPK[d.type])?`<p class="note" style="margin:0">🧺 Programa abre a LG ThinQ: escolhes lá, carregas em “Início remoto” na máquina e voltas para ▶️ Iniciar.</p>`:""}
     ${tk?`<details${lgOpen?" open":""}><summary style="color:var(--muted);font-size:13px">🔑 Chave da LG neste iPhone</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px"><a class="back" href="https://connect-pat.lgthinq.com" target="_blank" rel="noopener">Pedir nova</a><button type="button" class="back" data-lgprof>🔍 O que as máquinas deixam fazer</button><button type="button" class="back" data-lgdel style="color:var(--bad)">Tirar a chave deste iPhone</button></div></details>`:lgKeyForm()}</div>`;
   if(tk)lgLoad(false)}
@@ -6977,7 +6990,7 @@ async function lgVoz(txt){const t=String(txt||"").toLowerCase().normalize("NFD")
   if(status&&C.length>1){lgSay(C.map(x=>{const e=(LG_EST[x.state]||"desligada").toLowerCase().replace(" ✓","");const nm=lgNm(x);return`${nm[0].toUpperCase()+nm.slice(1)} está ${e}${(lgOn(x)||x.state==="PAUSE")&&x.remain?`, faltam ${lgMin(x.remain)}`:""}`}).join(". ")+".");return}
   if(C.length>1){const R=C.filter(x=>lgOn(x)||x.state==="PAUSE");if(R.length===1&&/\b(para|parar|pausa|pare)\b|acaba|daqui a/.test(t))C=R;else{lgSay("Qual? Diz, por exemplo: inicia a loiça, ou inicia a roupa.");return}}
   const d=C[0], nm=lgNm(d), Nm=nm[0].toUpperCase()+nm.slice(1);
-  const op=LG_OPK[d.type], on=lgOn(d), est=LG_EST[d.state]||"desligada", go=m=>lgCmd(d.id,{operation:{[op]:m}},{START:`${Nm} começou ✓`,STOP:"Parada ✓",POWER_OFF:"Desligada ✓",WAKE_UP:"Ligada ✓"}[m]);
+  const op=LG_OPK[d.type], on=lgOn(d), est=LG_EST[d.state]||"desligada", go=m=>{const cp=lgCaps[d.id];if(cp&&!cp.modes.includes(m)){toast(`${Nm} não aceita isso à distância`);return}lgCmd(d.id,{operation:{[op]:m}},{START:`${Nm} começou ✓`,STOP:"Parada ✓",POWER_OFF:"Desligada ✓",WAKE_UP:"Ligada ✓"}[m])};
   const num=s=>{const W={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quinze:15,dezasseis:16,dezassete:17,dezoito:18,dezanove:19,vinte:20};
     const m=s.match(/(\d{1,2})/);if(m)return+m[1];for(const k in W)if(new RegExp("\\b"+k+"\\b").test(s))return W[k];return null};
   if(status){lgSay(`${Nm} está ${est.toLowerCase().replace(" ✓","")}${(on||d.state==="PAUSE")&&d.remain?`, faltam ${lgMin(d.remain)}`:""}.`);return}
@@ -9010,7 +9023,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v622";
+const APPV="casa-v623";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
