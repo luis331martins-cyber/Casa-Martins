@@ -1472,7 +1472,7 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 .agenda.agsmall{padding:7px 0 7px 10px!important}
 .agenda.agsmall .ahead{margin-bottom:4px!important}
 .agenda.agsmall .ahead b{font-size:11px}
-.agenda.agsmall .acard{width:150px!important;flex-basis:150px!important;padding:5px 8px!important;grid-template-columns:24px minmax(0,1fr);border-radius:10px;border-left-width:3px}
+.agenda.agsmall .acard{width:auto!important;flex-basis:auto!important;max-width:170px;padding:5px 8px!important;grid-template-columns:24px minmax(0,1fr);border-radius:10px;border-left-width:3px}
 .agenda.agsmall .acard .adate small{font-size:8px}
 .agenda.agsmall .acard .adate span{font-size:16px}
 .agenda.agsmall .acard .at{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4635,6 +4635,9 @@ document.addEventListener("click",e=>{const t=e.target.closest('[data-go="anos"]
 /* 25/12 (pedido): "Hoje" — alertas e agenda num só cartão, com 3 linhas e "Ver mais", para as apps não descerem */
 const alStyle=()=>{try{if(!localStorage.getItem("casa-icones-v1")){localStorage.setItem("casa-icones-v1","1");localStorage.setItem("casa-alertas","I")}return localStorage.getItem("casa-alertas")||"I"}catch(e){return"I"}};
 /* 25/12 (pedido): alertas em ícones pequenos (uma só fila) e agenda mais baixa; o tamanho da agenda escolhe-se nas Definições */
+/* nomes curtos na agenda pequena: tira emoji e ano, "Maria: Férias" → "Férias Maria", corta em ~16 letras */
+function agShort(t){let n=alClean(t).replace(/\s+\d{4}\b/g,"").replace(/^🩺\s*/,"").trim();const m=n.match(/^([^:]{2,14}):\s*(.+)$/);if(m)n=m[2].split(/\s+/).slice(0,2).join(" ")+" "+m[1];
+  const w=n.split(/\s+/);let o="";for(const x of w){if((o+" "+x).trim().length>16)break;o=(o+" "+x).trim()}return o||n.slice(0,15)+"…"}
 const agSize=()=>{try{return localStorage.getItem("casa-agsize")||"p"}catch(e){return"p"}};
 /* nome curto por baixo do ícone (1–2 palavras); o nome inteiro fica no toque e no leitor de ecrã */
 function alShort(a){let n=alClean(a.name).replace(/\s+às\s+\d.*$/,"");const cut=t=>{t=t.trim();const w=t.split(/\s+/);let o="";for(const x of w){if((o+" "+x).trim().length>14)break;o=(o+" "+x).trim()}return o||t.slice(0,13)+"…"};let m;
@@ -4763,10 +4766,10 @@ function renderAgenda(){const el=document.getElementById("agenda");if(!el)return
   const tm=new Date(now);tm.setDate(tm.getDate()+1);const tomS=ymd(tm);
   const when=ds=>ds===todayS?"Hoje":ds===tomS?"Amanhã":new Date(ds+"T12:00").toLocaleDateString("pt-PT",{weekday:"long"});
   const PT=planOf(todayS);const meal=PT&&(PT.almoco||PT.jantar)?`<button type="button" class="acard meal" data-go="plano"><span class="at">🍽️ Hoje</span><span class="am">${[PT.almoco?"Almoço: "+esc(PT.almoco):"",PT.jantar?"Jantar: "+esc(PT.jantar):""].filter(Boolean).join(" · ")}</span></button>`:"";
-  el.hidden=alStyle()==="H";el.classList.toggle("agsmall",agSize()==="p");
+  el.hidden=alStyle()==="H";const agenSmall=agSize()==="p";el.classList.toggle("agsmall",agenSmall);
   if(alStyle()==="H"){renderHoje(L.slice(0,8).map(x=>({...x,mm:[x.day===todayS?"Hoje":x.day===tomS?"Amanhã":"",x.m||""].filter(Boolean).join(" · ")})),meal);return}
   el.innerHTML=`<div class="ahead"><b>Agenda</b></div><div class="astrip">`+meal+(L.length?L.slice(0,8).map(x=>{const d=new Date(x.day+"T12:00");
-    return`<button type="button" class="acard${x.st?" "+x.st:""}" data-go="calendario" data-alday="${x.day}" style="--c:${x.col}"><span class="adate"><small>${wdS(d)}</small><span>${d.getDate()}</span></span><span class="at">${esc(x.t)}</span><span class="am">${[x.day===todayS?"Hoje":x.day===tomS?"Amanhã":"",x.m||""].filter(Boolean).map(esc).join(" · ")}</span></button>`}).join("")+"</div>"
+    return`<button type="button" class="acard${x.st?" "+x.st:""}" data-go="calendario" data-alday="${x.day}" style="--c:${x.col}"><span class="adate"><small>${wdS(d)}</small><span>${d.getDate()}</span></span><span class="at" title="${esc(x.t)}">${esc(agenSmall?agShort(x.t):x.t)}</span><span class="am">${[x.day===todayS?"Hoje":x.day===tomS?"Amanhã":"",x.m||""].filter(Boolean).map(esc).join(" · ")}</span></button>`}).join("")+"</div>"
     :meal?"</div>":`</div><div class="anone" style="padding-right:14px">Nada marcado nos próximos dias.</div>`)}
 async function putEv(ev){events.push(ev);renderCal();
   if(store){try{await store.collection("events").doc(ev.id).set(ev)}catch(e){toast("Não foi possível guardar. Tenta outra vez.")}}else evLocal.save()}
@@ -9183,7 +9186,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v632";
+const APPV="casa-v633";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
