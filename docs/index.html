@@ -1418,6 +1418,11 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 #updBar #updGo{background:#1d1606;color:#f4d77f;box-shadow:none}
 @keyframes updIn{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){#updBar{animation:none}}
+
+/* 25/12: dia da compra no "Compra no cartão" */
+.hfday{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hfday input[type=date]{flex:1;min-width:140px;min-height:40px}
+.hfday .qchip.on{background:var(--accent);color:#fff}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -6023,6 +6028,8 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
       <input type="hidden" name="m" value="${mode}"><input type="hidden" name="c" value="${defC}"><input type="hidden" name="a" value="${defA}"><input type="hidden" name="b" value="${pre||""}"><input type="hidden" name="ml" value=""><input type="hidden" name="g" value="${esc(hfPreset&&hfPreset.gift||"")}">
       <input name="v" inputmode="decimal" placeholder="Valor (€)" class="hfv" required>
       <div class="qchips fq">${[10,20,50,100].map(v=>`<button type="button" class="qchip" data-buyv="${v}">${v} €</button>`).join("")}</div>
+      <div class="hfl">Que dia?</div>
+      <div class="hfday"><button type="button" class="qchip on" data-hfday="0">Hoje</button><button type="button" class="qchip" data-hfday="1">Ontem</button><button type="button" class="qchip" data-hfday="2">Anteontem</button><input type="date" name="d" value="${ymd(new Date())}" max="${ymd(new Date())}" aria-label="Dia da compra"></div>
       <label class="tick" style="font-size:14px;margin:2px 0"><input type="checkbox" class="switch" data-hfct="1"> Paguei parte com saldo do cartão Continente</label>
       <label class="f" data-hfctl hidden>Do saldo Continente (€)<input name="ct" inputmode="decimal" placeholder="ex.: 27,00"><small style="color:var(--muted);text-transform:none;letter-spacing:0">No Valor escreve o total da compra. Do banco sai só o resto.</small></label>
       <div class="hfl">Que gasto?</div>
@@ -6038,6 +6045,7 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
   o.innerHTML=`<div class="rdsheet hfsheet" role="dialog" aria-label="Ações rápidas"><div class="grabbar"></div><div class="hfbody"></div><button type="button" class="btn ghost" data-hfx="1">Fechar</button></div>`;
   o.addEventListener("click",ev=>{const t=ev.target;if(t===o||t.closest("[data-hfx],[data-qk]")){o.remove();return}
     const st=t.closest("[data-hfstep]");if(st){draw(st.dataset.hfstep);return}if(t.closest("[data-hfback]")){draw("");return}
+    const dy=t.closest("[data-hfday]");if(dy){const f=dy.closest("form"), x=new Date();x.setDate(x.getDate()-(+dy.dataset.hfday));f.d.value=ymd(x);f.querySelectorAll("[data-hfday]").forEach(b=>b.classList.toggle("on",b===dy));return}
     const cd=t.closest("[data-hfcard]");if(cd){const f=cd.closest("form");f.c.value=cd.dataset.hfcard;f.querySelectorAll("[data-hfcard]").forEach(b=>b.classList.toggle("on",b===cd));return}
     const ac=t.closest("[data-hfacc]");if(ac){const f=ac.closest("form");f.a.value=ac.dataset.hfacc;f.querySelectorAll("[data-hfacc]").forEach(b=>b.classList.toggle("on",b===ac));return}
     const md=t.closest("[data-hfmode]");if(md){const f=md.closest("form"), m=md.dataset.hfmode;f.m.value=m;f.querySelectorAll("[data-hfmode]").forEach(b=>b.setAttribute("aria-pressed",b===md));f.querySelectorAll("[data-hfm]").forEach(x=>x.hidden=x.dataset.hfm!==m);return}
@@ -6047,20 +6055,23 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
     const sp=t.closest("[data-hfsup]");if(sp){const f=sp.closest("form");f.n.value=sp.dataset.hfsup;f.querySelectorAll("[data-hfsup]").forEach(b=>b.classList.toggle("on",b===sp));return}
     const g=t.closest("[data-hfgrp]");if(g){const grp=g.dataset.hfgrp;o.remove();show("casa");hmTab="compras";try{localStorage.setItem("casa-hmtab","compras")}catch(e){}editHm="new";renderHome();
       setTimeout(()=>{const f=document.querySelector('[data-hmform="new"]');if(!f)return;f.g.value=grp;f.querySelectorAll("[data-fset^='g|']").forEach(x=>x.classList.toggle("on",x.dataset.fset==="g|"+grp));f.scrollIntoView({block:"start",behavior:"smooth"});setTimeout(()=>f.n.focus({preventScroll:true}),350)},80)}});
+  o.addEventListener("change",ev=>{if(ev.target.name!=="d"||!ev.target.closest("[data-hfbuy]"))return;const f=ev.target.form, x=new Date(), dd=[0,1,2].map(n=>{const y=new Date(x);y.setDate(x.getDate()-n);return ymd(y)});
+    f.querySelectorAll("[data-hfday]").forEach(b=>b.classList.toggle("on",dd[+b.dataset.hfday]===f.d.value))});
   o.addEventListener("submit",ev=>{const f=ev.target.closest("[data-hfbuy]");if(!f)return;ev.preventDefault();
     let t=String(f.v.value).trim().replace(/\s|€/g,"");if(/,/.test(t))t=t.replace(/\./g,"").replace(",",".");const tot=Math.round(parseFloat(t)*100)/100;if(!tot||tot<=0){toast("Escreve o valor");return}
     /* Pedido (19/12): parte paga com o saldo do cartão Continente — do banco/cartão sai só o resto; o total fica na descrição */
     const ct=f.ct&&!f.querySelector("[data-hfctl]").hidden?Math.round((numIn(f.ct.value)||0)*100)/100:0;/* se o saldo Continente for maior ou igual ao Valor, o Valor é o que saiu do banco (total = Valor + saldo) */
     const paidOnly=ct>0&&ct>=tot, v=paidOnly?tot:Math.round((tot-ct)*100)/100, ctN=ct>0?`${eur(paidOnly?tot+ct:tot)}, ${eur(ct)} saldo Continente`:"";
-    const n=f.n.value.trim().slice(0,40), w="", ml=f.ml.value, d=ymd(new Date()), gift=f.g.value, bud=f.b.value==="prendas"||(gift&&!f.b.value)?hfPrendas().id:f.b.value, B=bud&&bills.find(x=>x.id===bud&&isBud(x)), set=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};set("casa-hfmode",f.m.value);
+    const td=ymd(new Date()), d=/^\d{4}-\d{2}-\d{2}$/.test(f.d.value)&&f.d.value<=td?f.d.value:td;
+    const n=f.n.value.trim().slice(0,40), w="", ml=f.ml.value, gift=f.g.value, bud=f.b.value==="prendas"||(gift&&!f.b.value)?hfPrendas().id:f.b.value, B=bud&&bills.find(x=>x.id===bud&&isBud(x)), set=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};set("casa-hfmode",f.m.value);
     const n2=ctN?`${n?n+" ":""}(${ctN})`:n;
     if(f.m.value==="cred"){const id=f.c.value;if(!cards().some(c=>c.id===id&&isCredit(c))){toast("Escolhe o cartão de crédito");return}set("casa-hfcard",id);
       if(B){const c=cards().find(x=>x.id===id);o.remove();const gn=hfGiftSave(gift,v,n);cardMove(c,v,d,[gn?"🎁 "+gn:"",n2].filter(Boolean).join(" · ").slice(0,80),B.id,"",ml?{ml}:undefined);if(gn)setTimeout(()=>toast(`🎁 Presente de ${gn} marcado como comprado`),2200);return}
       cardBuy=id;renderCards();const cf=document.querySelector(`[data-cardbuy="${id}"]`);if(!cf){toast("Não foi possível guardar");return}
-      cf.v.value=String(v);cf.n.value=n2;if(cf.w)cf.w.value="";o.remove();cf.requestSubmit();return}
+      cf.v.value=String(v);cf.n.value=n2;if(cf.d)cf.d.value=d;if(cf.w)cf.w.value="";o.remove();cf.requestSubmit();return}
     /* débito: sai do saldo da conta; com "Gastos do mês" escolhido fica lá registado (com o banco), senão só desconta no saldo */
     const a=accounts().find(x=>x.id===f.a.value);if(!a){toast("Escolhe a conta");return}set("casa-hfacc",a.id);o.remove();const gn=hfGiftSave(gift,v,n), nm=[gn?"🎁 "+gn:"",n2].filter(Boolean).join(" · ");
-    if(B){const k=houseKey(new Date());putBill({...B,spent:{...(B.spent||{}),[k]:[...spends(B,k),{v,d:+d.slice(8,10),...(nm?{n:nm}:{}),...(ml?{ml}:{}),ab:v,abk:a.id}]}});spendBank(B,v,a.id);toast(`🏦 ${eur(v)}${nm?" · "+nm:""} · em ${B.name}`);if(gn)setTimeout(()=>toast(`🎁 Presente de ${gn} marcado como comprado`),2600)}
+    if(B){const k=houseKey(new Date(d+"T12:00"));putBill({...B,spent:{...(B.spent||{}),[k]:[...spends(B,k),{v,d:+d.slice(8,10),...(nm?{n:nm}:{}),...(ml?{ml}:{}),ab:v,abk:a.id}]}});spendBank(B,v,a.id);toast(`🏦 ${eur(v)}${nm?" · "+nm:""} · em ${B.name}`);if(gn)setTimeout(()=>toast(`🎁 Presente de ${gn} marcado como comprado`),2600)}
     else{const na={...a,bal:Math.round(((+a.bal||0)-v)*100)/100,at:Date.now(),mv:[...(a.mv||[]),{v:-v,d,...(nm?{n:nm}:{})}].slice(-60)};putBill(na);toast(`🏦 ${bankLabel(a.name)}: −${eur(v)}${nm?" · "+nm:""} · saldo ${eur(na.bal)}`)}});
   document.body.appendChild(o);draw(hfPreset&&hfPreset.step||"");hfPreset=null});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-qk]");if(!t)return;const k=t.dataset.qk;
@@ -9023,7 +9034,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v623";
+const APPV="casa-v624";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
