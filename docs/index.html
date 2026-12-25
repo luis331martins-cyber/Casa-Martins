@@ -1900,6 +1900,7 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
     <h1 class="large">Aparelhos</h1>
     <div id="lgBox"></div>
     <div id="enTeka"></div>
+    <div id="enDyson"></div>
   </section>
   <section id="tab-carro" class="group" style="gap:16px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Carro</span><span></span></nav>
@@ -4626,7 +4627,19 @@ document.addEventListener("click",e=>{const t=e.target.closest('[data-go="anos"]
 const alStyle=()=>{try{if(!localStorage.getItem("casa-icones-v1")){localStorage.setItem("casa-icones-v1","1");localStorage.setItem("casa-alertas","I")}return localStorage.getItem("casa-alertas")||"I"}catch(e){return"I"}};
 /* 25/12 (pedido): alertas em ícones pequenos (uma só fila) e agenda mais baixa; o tamanho da agenda escolhe-se nas Definições */
 const agSize=()=>{try{return localStorage.getItem("casa-agsize")||"p"}catch(e){return"p"}};
-function alIconsHTML(A){return`<div class="alicons">${A.map(a=>{const [k,c]=alKind(a), nm=alClean(a.name), m=nm.match(/\b(\d{1,3})\b/), n=m?m[1]:"", lb=n?nm.replace(m[0],"").replace(/\s{2,}/g," ").replace(/^\s*(de\s)?/,"").trim():nm;
+/* nome curto por baixo do ícone (1–2 palavras); o nome inteiro fica no toque e no leitor de ecrã */
+function alShort(a){let n=alClean(a.name).replace(/\s+às\s+\d.*$/,"");const cut=t=>{t=t.trim();const w=t.split(/\s+/);let o="";for(const x of w){if((o+" "+x).trim().length>14)break;o=(o+" "+x).trim()}return o||t.slice(0,13)+"…"};let m;
+  if(/produtos? para comprar/.test(n))return"Compras";if(/^Atualizar \d+ valor/.test(n))return"Valores "+(n.match(/de (\S+)/)||["",""])[1];
+  if(/não há aulas/.test(n))return(m=n.match(/^(\S+):/))?"Sem aulas "+m[1]:"Sem aulas";if(/cópia de segurança/.test(n))return"Cópia";
+  if(/gastou hoje em casa/.test(n))return"Gastos casa";if(/bilha de gás/.test(n))return"Gás";if(/^Faltam presentes/.test(n))return"Presentes";
+  if(m=n.match(/aniversário de (.+)$/i))return cut(m[1]);if(m=n.match(/^Levantar .*bolo.* de (.+?) (hoje|amanhã)/))return"Bolo "+cut(m[1]);
+  if(m=n.match(/^(.+?) (é hoje|é amanhã|daqui a .*)$/))return cut(m[1].replace(/\s\d{4}$/,""));
+  if(m=n.match(/^Dar a contagem: (.+)$/))return"Contagem "+cut(m[1]);if(m=n.match(/^(.+): acima do orçamento$/))return cut(m[1]);
+  if(m=n.match(/^(.+) por pagar$/))return cut(m[1]);if(m=n.match(/^Fechou o extrato (.+)$/))return"Extrato";if(m=n.match(/^Porta do (.+) aberta$/))return"Porta "+m[1];
+  if(m=n.match(/^Escrever o que entrou/))return"Receitas";if(m=n.match(/^Acerto com (\S+)/))return"Acerto "+m[1];if(/^Levantar /.test(n))return"Levantar";if(m=n.match(/^Comprar (.+)$/))return cut(m[1]);
+  if(m=n.match(/^(.+): (quase vazio|vazio|pacote.*)$/))return cut(m[1]);
+  if(m=n.match(/^([^:]{2,14}): (.+)$/))return cut(m[2].split(/\s+/)[0]+" "+m[1]);return cut(n)}
+function alIconsHTML(A){return`<div class="alicons">${A.map(a=>{const [k,c]=alKind(a), nm=alClean(a.name), m=nm.match(/^(?:Atualizar )?(\d{1,3})\b/)||nm.match(/^Faltam presentes para (\d{1,3})/), n=m?m[1]:"", lb=alShort(a);
   return`<button class="alicon" ${alAttr(a)} aria-label="${esc(nm+(a.meta?" · "+a.meta:""))}"><span class="aii" style="background:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ALI[k]}</svg>${n?`<b>${esc(n)}</b>`:""}</span><span class="ail">${esc(lb.charAt(0).toUpperCase()+lb.slice(1))}</span></button>`}).join("")}</div>`}
 let hojeTab="", hojeMore=false, hojeA=[];
 function alAttr(a){return a.lev?`data-levask="${a.lev}"`:a.rd?`data-rdask="${a.rd}|${a.rdk}"`:a.cake?`data-cakeask="${a.cake}"`:a.uask?`data-useask="1"`:a.fat?`data-fatask="${a.fat}"`:`data-go="${a.go}"${a.acr?' data-ctab="receitas"':""}${a.bk?' data-sp="geral"':""}${a.day?` data-alday="${a.day}"`:""}`}
@@ -7149,12 +7162,19 @@ function gasLvlAsk(id){const b=bills.find(x=>x.id===id);if(!b||document.querySel
     toast(`Bilha a ${n}%${g&&g.end?` · deve acabar ~${fmtD(g.end).replace(/ \d{4}$/,"")}`:""} ✓`);safe("Energia",renderEnergia)});
   document.body.appendChild(o);setTimeout(()=>{const i=o.querySelector("#gasP");if(i)i.focus()},100)}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-gaslvl]");if(t&&!t.classList.contains("rdovl"))gasLvlAsk(t.dataset.gaslvl)});
+const DYSON_GO="mydyson://";
 function renderEnergia(){safe("LG",renderLg);
   /* Teka (forno e exaustor): a Teka Home não tem ligação para outras apps — abre-se a app por um atalho do iPhone "Teka Home" */
   const T=document.getElementById("enTeka");if(T)T.innerHTML=`<div class="encard"><div class="enhead"><b>🍳 Teka</b><small>forno e exaustor</small></div>
     <div class="endev"><div class="enic">🔥</div><div><div class="nm">Forno e exaustor</div><span class="enpill">Controla na app Teka Home</span></div></div>
     <div class="enacts"><a class="enact acc" href="shortcuts://run-shortcut?name=Teka%20Home"><span>📱</span>Abrir Teka</a></div>
     <p class="note" style="margin:0">A Teka não deixa outras apps ver nem mexer no forno; este botão abre logo a Teka Home.</p></div>`;
+  /* 25/12: Dyson (aspirador V8 e PencilWash W1) — sem Wi-Fi; o botão abre a app MyDyson (registo, dicas, garantia) */
+  const Dy=document.getElementById("enDyson");if(Dy)Dy.innerHTML=`<div class="encard"><div class="enhead"><b>🌀 Dyson</b><small>MyDyson</small></div>
+    <div class="endev"><div class="enic">🧹</div><div><div class="nm">Aspirador V8</div><span class="enpill">Lavar o filtro 1× por mês</span></div></div>
+    <div class="endev"><div class="enic">🧽</div><div><div class="nm">PencilWash W1</div><span class="enpill">Esvaziar e passar o rolo por água depois de usar</span></div></div>
+    <div class="enacts"><a class="enact acc" href="${DYSON_GO}"><span>📱</span>Abrir MyDyson</a></div>
+    <p class="note" style="margin:0">Estes dois não têm Wi-Fi: a MyDyson serve para registar, ver a garantia e as dicas de limpeza.</p></div>`;
   const G=document.getElementById("enGas"), Lz=document.getElementById("enLuz"), Ag=document.getElementById("enAgua"), H=document.getElementById("enHelp");if(!G||!Lz)return;
   const gas=bills.filter(isGas), luz=bills.filter(b=>!b.kind&&b.rd&&/luz|eletric|galp/i.test(b.name||"")&&!isGas(b)&&!isAgua(b)), agua=bills.filter(isAgua), mk=mKey(), sd=d=>fmtD(d).replace(/ \d{4}$/,"");
   G.innerHTML=`<div class="encard"><div class="enhead"><b>🔥 Gás</b><small>Galp Pluma</small></div>${gas.length?gas.map(b=>{const g=gasInfo(b);
@@ -9145,7 +9165,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v628";
+const APPV="casa-v630";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
