@@ -1461,6 +1461,23 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 .hjd{width:30px;flex:none;text-align:center;font-weight:700;font-size:16px;line-height:1;border-left:3px solid var(--c);padding-left:2px}
 .hjd small{display:block;font-size:9px;color:#ff453a;text-transform:uppercase;font-weight:700;margin-bottom:2px}
 .hjmore{background:transparent;border:0;border-radius:0;box-shadow:none;border-top:.5px solid var(--line);color:var(--accent);font:inherit;font-size:15px;text-align:left;padding:9px 6px 3px}
+
+/* 25/12: alertas em ícones (uma fila) e agenda pequena */
+.alicons{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:6px 2px 2px;margin:0 -2px}.alicons::-webkit-scrollbar{display:none}
+.alicon{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent!important;border:0;padding:0;color:inherit;font:inherit;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.alicon .aii{position:relative;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.alicon .aii svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.alicon .aii b{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#ff3b30;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg,#000)}
+.alicon .ail{font-size:11px;line-height:1.2;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:68px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.agenda.agsmall{padding:7px 0 7px 10px!important}
+.agenda.agsmall .ahead{margin-bottom:4px!important}
+.agenda.agsmall .ahead b{font-size:11px}
+.agenda.agsmall .acard{width:150px!important;flex-basis:150px!important;padding:5px 8px!important;grid-template-columns:24px minmax(0,1fr);border-radius:10px;border-left-width:3px}
+.agenda.agsmall .acard .adate small{font-size:8px}
+.agenda.agsmall .acard .adate span{font-size:16px}
+.agenda.agsmall .acard .at{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agenda.agsmall .acard .am{display:none}
+.agenda.agsmall .acard .adate{grid-row:auto}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -1623,8 +1640,10 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
       </div></details>
       <div class="name">Estilo dos alertas</div>
       <div class="seg" role="group" aria-label="Estilo dos alertas" style="display:grid;grid-template-columns:1fr 1fr 1fr">
-        <button type="button" data-alstyle="A">Lista</button><button type="button" data-alstyle="B">Com ícones</button><button type="button" data-alstyle="C">Quadrados</button><button type="button" data-alstyle="H">Hoje</button>
+        <button type="button" data-alstyle="A">Lista</button><button type="button" data-alstyle="B">Com ícones</button><button type="button" data-alstyle="C">Quadrados</button><button type="button" data-alstyle="H">Hoje</button><button type="button" data-alstyle="I">Ícones</button>
       </div>
+      <div class="name">Tamanho da agenda</div>
+      <div class="seg" role="group" aria-label="Tamanho da agenda" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" data-agsize="p">Pequena</button><button type="button" data-agsize="n">Normal</button></div>
       <div class="name">Letra da data, saudação e hora</div>
       <div class="hfonts" id="hdrFonts" role="group" aria-label="Letra do Início"></div>
       <div class="seg" role="group" aria-label="Onde usar a letra" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" data-hfwhere="hdr">Só no Início</button><button type="button" data-hfwhere="all">Início e títulos</button></div>
@@ -4604,7 +4623,11 @@ function party(name){if(document.getElementById("partyCv"))return;const cv=docum
 document.addEventListener("click",e=>{const t=e.target.closest('[data-go="anos"]');if(!t)return;const m=(t.textContent||"").match(/Hoje é o aniversário de ([^\n·]+?)(?:\s{2,}|Dá os parabéns|$)/);if(m)setTimeout(()=>party(m[1].trim()),60)},true);
 /* Estilo dos alertas no Início (cada telemóvel escolhe na ⚙️): A lista de cartões, B um só cartão estilo iPhone, C quadrados */
 /* 25/12 (pedido): "Hoje" — alertas e agenda num só cartão, com 3 linhas e "Ver mais", para as apps não descerem */
-const alStyle=()=>{try{if(!localStorage.getItem("casa-hoje-v1")){localStorage.setItem("casa-hoje-v1","1");localStorage.setItem("casa-alertas","H")}return localStorage.getItem("casa-alertas")||"H"}catch(e){return"H"}};
+const alStyle=()=>{try{if(!localStorage.getItem("casa-icones-v1")){localStorage.setItem("casa-icones-v1","1");localStorage.setItem("casa-alertas","I")}return localStorage.getItem("casa-alertas")||"I"}catch(e){return"I"}};
+/* 25/12 (pedido): alertas em ícones pequenos (uma só fila) e agenda mais baixa; o tamanho da agenda escolhe-se nas Definições */
+const agSize=()=>{try{return localStorage.getItem("casa-agsize")||"p"}catch(e){return"p"}};
+function alIconsHTML(A){return`<div class="alicons">${A.map(a=>{const [k,c]=alKind(a), nm=alClean(a.name), m=nm.match(/\b(\d{1,3})\b/), n=m?m[1]:"", lb=n?nm.replace(m[0],"").replace(/\s{2,}/g," ").replace(/^\s*(de\s)?/,"").trim():nm;
+  return`<button class="alicon" ${alAttr(a)} aria-label="${esc(nm+(a.meta?" · "+a.meta:""))}"><span class="aii" style="background:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ALI[k]}</svg>${n?`<b>${esc(n)}</b>`:""}</span><span class="ail">${esc(lb.charAt(0).toUpperCase()+lb.slice(1))}</span></button>`}).join("")}</div>`}
 let hojeTab="", hojeMore=false, hojeA=[];
 function alAttr(a){return a.lev?`data-levask="${a.lev}"`:a.rd?`data-rdask="${a.rd}|${a.rdk}"`:a.cake?`data-cakeask="${a.cake}"`:a.uask?`data-useask="1"`:a.fat?`data-fatask="${a.fat}"`:`data-go="${a.go}"${a.acr?' data-ctab="receitas"':""}${a.bk?' data-sp="geral"':""}${a.day?` data-alday="${a.day}"`:""}`}
 function renderHoje(G,meal){const box=document.getElementById("alerts"), A=hojeA;if(!box)return;
@@ -4693,7 +4716,8 @@ function renderAlerts(){setTimeout(()=>{if(typeof renderFolders==="function")saf
   A.sort((a,b)=>a.o-b.o);
   hojeA=A;document.getElementById("alertSec").hidden=!A.length&&alStyle()!=="H";
   {const h=document.querySelector("#alertSec>h2");if(h)h.textContent=alStyle()==="H"?"Hoje":"Alertas"}
-  if(alStyle()!=="H")document.getElementById("alerts").innerHTML=A.length&&alStyle()!=="A"?alertsHTML(A):A.length?A.map(a=>`<button class="alert ${a.cls}" ${a.lev?`data-levask="${a.lev}"`:a.rd?`data-rdask="${a.rd}|${a.rdk}"`:a.cake?`data-cakeask="${a.cake}"`:a.uask?`data-useask="1"`:a.fat?`data-fatask="${a.fat}"`:`data-go="${a.go}"${a.day?` data-alday="${a.day}"`:""}`}><i class="adot ${a.dot}"></i><span style="min-width:0"><span class="name" style="display:block">${esc(a.name)}</span><span class="meta">${esc(a.meta)}</span></span><span class="go">›</span></button>`).join(""):`<div class="empty">Está tudo em dia. Sem contas, validades ou marcações para hoje e amanhã.</div>`;
+  if(alStyle()==="I")document.getElementById("alerts").innerHTML=A.length?alIconsHTML(A):"";
+  else if(alStyle()!=="H")document.getElementById("alerts").innerHTML=A.length&&alStyle()!=="A"?alertsHTML(A):A.length?A.map(a=>`<button class="alert ${a.cls}" ${a.lev?`data-levask="${a.lev}"`:a.rd?`data-rdask="${a.rd}|${a.rdk}"`:a.cake?`data-cakeask="${a.cake}"`:a.uask?`data-useask="1"`:a.fat?`data-fatask="${a.fat}"`:`data-go="${a.go}"${a.day?` data-alday="${a.day}"`:""}`}><i class="adot ${a.dot}"></i><span style="min-width:0"><span class="name" style="display:block">${esc(a.name)}</span><span class="meta">${esc(a.meta)}</span></span><span class="go">›</span></button>`).join(""):`<div class="empty">Está tudo em dia. Sem contas, validades ou marcações para hoje e amanhã.</div>`;
   const nToday=events.filter(e=>evOn(e,todayS)).length;
   const cb=document.getElementById("calBadge");cb.hidden=!nToday;cb.textContent=nToday;
   safe("Agenda",renderAgenda);
@@ -4717,7 +4741,7 @@ function renderAgenda(){const el=document.getElementById("agenda");if(!el)return
   const tm=new Date(now);tm.setDate(tm.getDate()+1);const tomS=ymd(tm);
   const when=ds=>ds===todayS?"Hoje":ds===tomS?"Amanhã":new Date(ds+"T12:00").toLocaleDateString("pt-PT",{weekday:"long"});
   const PT=planOf(todayS);const meal=PT&&(PT.almoco||PT.jantar)?`<button type="button" class="acard meal" data-go="plano"><span class="at">🍽️ Hoje</span><span class="am">${[PT.almoco?"Almoço: "+esc(PT.almoco):"",PT.jantar?"Jantar: "+esc(PT.jantar):""].filter(Boolean).join(" · ")}</span></button>`:"";
-  el.hidden=alStyle()==="H";
+  el.hidden=alStyle()==="H";el.classList.toggle("agsmall",agSize()==="p");
   if(alStyle()==="H"){renderHoje(L.slice(0,8).map(x=>({...x,mm:[x.day===todayS?"Hoje":x.day===tomS?"Amanhã":"",x.m||""].filter(Boolean).join(" · ")})),meal);return}
   el.innerHTML=`<div class="ahead"><b>Agenda</b></div><div class="astrip">`+meal+(L.length?L.slice(0,8).map(x=>{const d=new Date(x.day+"T12:00");
     return`<button type="button" class="acard${x.st?" "+x.st:""}" data-go="calendario" data-alday="${x.day}" style="--c:${x.col}"><span class="adate"><small>${wdS(d)}</small><span>${d.getDate()}</span></span><span class="at">${esc(x.t)}</span><span class="am">${[x.day===todayS?"Hoje":x.day===tomS?"Amanhã":"",x.m||""].filter(Boolean).map(esc).join(" · ")}</span></button>`}).join("")+"</div>"
@@ -9089,10 +9113,11 @@ function applyIcons(){const st=iconStyle();root.dataset.icons=st;const tn=iconTi
 applyIcons();
 document.addEventListener("click",e=>{const t=e.target.closest("#bgRow [data-icobg]");if(!t)return;try{if(t.dataset.icobg)localStorage.setItem("casa-icobg",t.dataset.icobg);else localStorage.removeItem("casa-icobg")}catch(err){}applyIcons();toast("Cor do fundo mudada")});
 document.addEventListener("click",e=>{const t=e.target.closest("#tintRow [data-tint]");if(!t)return;try{if(t.dataset.tint)localStorage.setItem("casa-tint",t.dataset.tint);else localStorage.removeItem("casa-tint")}catch(err){}applyIcons();toast(t.dataset.tint?"Cor dos ícones mudada":"Cada ícone com a sua cor")});
-function applyAlStyle(){const st=alStyle();document.querySelectorAll("[data-alstyle]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.alstyle===st))}
+function applyAlStyle(){const st=alStyle();document.querySelectorAll("[data-alstyle]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.alstyle===st));const z=agSize();document.querySelectorAll("[data-agsize]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.agsize===z))}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-agsize]");if(!t)return;try{localStorage.setItem("casa-agsize",t.dataset.agsize)}catch(err){}applyAlStyle();safe("Agenda",renderAgenda);toast(t.dataset.agsize==="p"?"Agenda pequena":"Agenda normal")});
 applyAlStyle();
 document.addEventListener("click",e=>{const t=e.target.closest("[data-alstyle]");if(!t)return;try{localStorage.setItem("casa-alertas",t.dataset.alstyle)}catch(err){}applyAlStyle();safe("Alertas",renderAlerts);
-  safe("Agenda",renderAgenda);toast({A:"Alertas em lista",B:"Alertas com ícones",C:"Alertas em quadrados",H:"Alertas e agenda num só cartão"}[t.dataset.alstyle])});
+  safe("Agenda",renderAgenda);toast({A:"Alertas em lista",B:"Alertas com ícones",C:"Alertas em quadrados",H:"Alertas e agenda num só cartão",I:"Alertas em ícones"}[t.dataset.alstyle])});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-icostyle]");if(!t)return;try{localStorage.setItem("casa-icones",t.dataset.icostyle)}catch(err){}applyIcons();
   toast({ios:"Ícones como as apps do iPhone",branco:"Ícones brancos (podes escolher a cor)","3d":"Ícones 3D"}[t.dataset.icostyle])});
 document.getElementById("wallColorsBtn").addEventListener("click",()=>{const f=document.getElementById("wallColors");f.hidden=!f.hidden});
@@ -9120,7 +9145,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v627";
+const APPV="casa-v628";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
