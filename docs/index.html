@@ -1478,6 +1478,13 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 .agenda.agsmall .acard .at{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .agenda.agsmall .acard .am{display:none}
 .agenda.agsmall .acard .adate{grid-row:auto}
+
+/* 25/12: Aparelhos por marca */
+.aptiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.aptile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;min-height:120px;color:var(--fg);font:inherit}
+.aptile .api{width:44px;height:44px;border-radius:12px;background:var(--c);display:grid;place-items:center;font-size:24px;margin-bottom:6px}
+.aptile b{font-size:17px}.aptile small{font-size:12px;color:var(--muted)}
+.aptile .apdot{position:absolute;top:14px;right:14px;width:10px;height:10px;border-radius:50%;background:#34c759}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -1898,9 +1905,11 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
   <section id="tab-aparelhos" class="group" style="gap:16px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Aparelhos</span><span></span></nav>
     <h1 class="large">Aparelhos</h1>
-    <div id="lgBox"></div>
-    <div id="enTeka"></div>
-    <div id="enDyson"></div>
+    <div id="apTiles" class="aptiles"></div>
+    <div class="apback" id="apBack" hidden><button type="button" class="back" data-apbrand="">‹ Todas as marcas</button></div>
+    <div id="lgBox" data-apb="lg"></div>
+    <div id="enTeka" data-apb="teka"></div>
+    <div id="enDyson" data-apb="dyson"></div>
   </section>
   <section id="tab-carro" class="group" style="gap:16px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Carro</span><span></span></nav>
@@ -7060,7 +7069,7 @@ function renderLg(){const el=document.getElementById("lgBox");if(!el)return;cons
         ${d.state&&d.state!=="POWER_OFF"&&can("POWER_OFF")?btn("","⏼","Desligar",`data-lgc="${d.id}|${op}|POWER_OFF"`):""}</div>`:live?`<div class="enacts"><a class="enact acc" href="lgthinqapp://"><span>📱</span>Abrir LG ThinQ</a></div><p class="note" style="margin:0">A LG só deixa outras apps ver o estado ${/MICROWAVE/.test(d.type)?"do micro-ondas":"deste aparelho"}; os comandos fazem-se na LG ThinQ ou no próprio aparelho. Avisamos quando acabar.</p>`:""}`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)}
     ${live&&devs.some(d=>LG_OPK[d.type])?`<p class="note" style="margin:0">🧺 Programa abre a LG ThinQ: escolhes lá, carregas em “Início remoto” na máquina e voltas para ▶️ Iniciar.</p>`:""}
     ${tk?`<details${lgOpen?" open":""}><summary style="color:var(--muted);font-size:13px">🔑 Chave da LG neste iPhone</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px"><a class="back" href="https://connect-pat.lgthinq.com" target="_blank" rel="noopener">Pedir nova</a><button type="button" class="back" data-lgprof>🔍 O que as máquinas deixam fazer</button><button type="button" class="back" data-lgdel style="color:var(--bad)">Tirar a chave deste iPhone</button></div></details>`:lgKeyForm()}</div>`;
-  if(tk)lgLoad(false)}
+  if(tk)lgLoad(false);if(typeof renderApTiles==="function")renderApTiles()}
 function lgKeyForm(){return`<details style="margin-top:8px"><summary style="font-weight:600;color:var(--accent)">🔑 Ativar os botões (ligar, iniciar, parar…)</summary>
   <p class="note" style="margin:6px 0">Em <a href="https://connect-pat.lgthinq.com" target="_blank" rel="noopener">connect-pat.lgthinq.com</a> entra com a conta LG, toca em ADD NEW TOKEN, marca todas as permissões e copia o código. Cola-o aqui: fica guardado só neste iPhone.</p>
   <div style="display:flex;gap:8px"><input id="lgK" type="password" autocomplete="off" placeholder="Código da LG" style="flex:1;min-width:0"><button type="button" class="btn" data-lgkey style="width:auto;padding:0 14px">Guardar</button></div></details>`}
@@ -7163,7 +7172,16 @@ function gasLvlAsk(id){const b=bills.find(x=>x.id===id);if(!b||document.querySel
   document.body.appendChild(o);setTimeout(()=>{const i=o.querySelector("#gasP");if(i)i.focus()},100)}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-gaslvl]");if(t&&!t.classList.contains("rdovl"))gasLvlAsk(t.dataset.gaslvl)});
 const DYSON_GO="mydyson://";
-function renderEnergia(){safe("LG",renderLg);
+/* 25/12 (pedido): Aparelhos em quadrados, um por marca; ao tocar, aparecem os aparelhos dessa marca */
+let apOpen="";
+function renderApTiles(){const box=document.getElementById("apTiles");if(!box)return;
+  const lgN=((lgLive&&!lgLiveErr?lgLive:(lgDoc()||{}).devs)||[]), lgRun=lgN.filter(d=>lgOn(d)).length;
+  const B=[["lg","LG ThinQ","🔌","#a50034",lgN.length?`${lgN.length} aparelho${lgN.length===1?"":"s"}${lgRun?` · ${lgRun} a trabalhar`:""}`:"Máquinas e micro-ondas"],["teka","Teka","🍳","#e3000f","Forno e exaustor"],["dyson","Dyson","🌀","#5a5a5f","Aspirador e PencilWash"]];
+  box.hidden=!!apOpen;document.getElementById("apBack").hidden=!apOpen;
+  document.querySelectorAll("#tab-aparelhos [data-apb]").forEach(x=>x.hidden=x.dataset.apb!==apOpen);
+  box.innerHTML=B.map(([k,n,ic,c,m])=>`<button type="button" class="aptile" data-apbrand="${k}" style="--c:${c}"><span class="api">${ic}</span><b>${n}</b><small>${esc(m)}</small>${k==="lg"&&lgRun?'<i class="apdot"></i>':""}</button>`).join("")}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-apbrand]");if(!t)return;apOpen=t.dataset.apbrand;renderApTiles();window.scrollTo(0,0)});
+function renderEnergia(){safe("LG",renderLg);safe("Aparelhos",renderApTiles);
   /* Teka (forno e exaustor): a Teka Home não tem ligação para outras apps — abre-se a app por um atalho do iPhone "Teka Home" */
   const T=document.getElementById("enTeka");if(T)T.innerHTML=`<div class="encard"><div class="enhead"><b>🍳 Teka</b><small>forno e exaustor</small></div>
     <div class="endev"><div class="enic">🔥</div><div><div class="nm">Forno e exaustor</div><span class="enpill">Controla na app Teka Home</span></div></div>
@@ -9165,7 +9183,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v630";
+const APPV="casa-v631";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
