@@ -7171,7 +7171,7 @@ function gasLvlAsk(id){const b=bills.find(x=>x.id===id);if(!b||document.querySel
     toast(`Bilha a ${n}%${g&&g.end?` · deve acabar ~${fmtD(g.end).replace(/ \d{4}$/,"")}`:""} ✓`);safe("Energia",renderEnergia)});
   document.body.appendChild(o);setTimeout(()=>{const i=o.querySelector("#gasP");if(i)i.focus()},100)}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-gaslvl]");if(t&&!t.classList.contains("rdovl"))gasLvlAsk(t.dataset.gaslvl)});
-const DYSON_GO="mydyson://";
+const DYSON_GO="dyson://";
 /* 25/12 (pedido): Aparelhos em quadrados, um por marca; ao tocar, aparecem os aparelhos dessa marca */
 let apOpen="";
 function renderApTiles(){const box=document.getElementById("apTiles");if(!box)return;
@@ -9183,7 +9183,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v631";
+const APPV="casa-v632";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
