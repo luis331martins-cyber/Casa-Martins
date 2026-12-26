@@ -1498,6 +1498,17 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 .msbar s{position:absolute;top:-3px;width:2px;height:14px;background:var(--fg);opacity:.6;border-radius:1px}
 .msd{font-size:12px;font-weight:600}.msd.up{color:var(--bad)}.msd.dn{color:#34c759}
 .msl{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:4px 0}
+
+/* 26/12: IRS */
+.irsrow{display:flex;flex-direction:column;gap:6px}.irsrow .ah{font-size:13px;color:var(--muted)}
+.irsrow .qchip.on{background:var(--accent);color:#fff}
+.irsbox:empty{display:none}
+.irstab{overflow-x:auto}.irstab table{border-collapse:collapse;width:100%;font-size:13px}.irstab th{color:var(--muted);font-weight:600;text-align:right;padding:4px 6px;white-space:nowrap}
+.irstab td{padding:6px;text-align:right;border-top:.5px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}.irstab td:first-child,.irstab th:first-child{text-align:left;font-weight:600}
+.irslist{display:flex;flex-direction:column;gap:10px;max-height:50vh;overflow:auto}
+.irsit{background:var(--fill);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.irsh{display:flex;justify-content:space-between;gap:8px}.irsh span{display:flex;flex-direction:column}.irsh small{color:var(--muted);font-size:12px}
+.irscfg{display:flex;flex-direction:column;gap:8px}.irscr{display:flex;gap:8px}.irscr input{min-width:0;flex:1}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -2280,7 +2291,7 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
         </div>
         <div id="hmSpBox" class="group"></div>
         <div id="budNone" class="empty">Ainda não há gastos do mês.<br>Toca em <b>＋ Adicionar</b> para criar, por exemplo, Supermercado.</div>
-        <button class="back" type="button" data-msum="" style="align-self:flex-start">📋 Resumo do mês ›</button>
+        <div style="display:flex;gap:16px;flex-wrap:wrap"><button class="back" type="button" data-msum="" style="align-self:flex-start">📋 Resumo do mês ›</button><button class="back" type="button" data-irsopen="1">🧾 IRS ›</button></div>
         <button class="back" type="button" data-go="graficos" style="align-self:flex-start">📊 Ver o gráfico dos gastos ›</button>
       </div>
       <div data-ctp="cartao" class="group" style="gap:8px">
@@ -4017,6 +4028,7 @@ function renderBills(){if(!spMigDone&&bills.length&&navigator.onLine&&!window.sp
         <label class="f">Dia<input name="d" type="number" min="1" max="31" inputmode="numeric" value="${x.d||""}"></label>
         ${isRest(b)?`<div class="f wide">Refeição<div class="mlchips">${MEALS.map(([k,e])=>`<label class="mlc"><input type="radio" name="ml" value="${k}"${(mode==="edit"?x.ml:"")===k?" checked":""}><span>${e} ${k}</span></label>`).join("")}</div></div>`:""}
         <label class="f wide">${isRest(b)?"Local (restaurante)":"Onde / o quê (opcional)"}<input name="n" maxlength="40" placeholder="${isRest(b)?"ex.: O Manel":"ex.: Continente"}" value="${mode==="edit"?esc(x.n||""):""}"></label>
+        <div class="irsbox wide" data-k="${k}" data-bn="${esc(b.name+(isRest(b)?" restaurante":""))}" data-sel="${esc(mode==="edit"?x.fp||"":"")}"></div>
         ${accounts().length?`<label class="f wide">Pago com (desconta no saldo)<select name="bk"><option value="">Não descontar</option>${accounts().map(a=>`<option value="${a.id}"${((mode==="edit"?x.abk||(x.ab?b.acc:""):b.acc)||"")===a.id?" selected":""}>${esc(bankLabel(a.name))}</option>`).join("")}</select></label>`:""}
         ${suggest(b).length?`<div class="chips wide">${suggest(b).map(n=>`<button type="button" class="chip" data-note="${esc(n)}">${esc(n)}</button>`).join("")}</div>`:""}
         ${mode==="add"?`<button class="btn wide" type="submit">Juntar gasto</button>`:`${x.it&&x.it.length?`<details class="wide rcit"><summary>🛒 ${x.it.length} produtos</summary>${x.it.map(itT).map(([n,q,v])=>`<div><span>${esc(n)}${q!==1?` <small>×${String(q).replace(".",",")}</small>`:""}</span><b>${eur(+v||0)}</b></div>`).join("")}</details>`:""}${x.f?`<button type="button" class="btn ghost wide" data-fopen="${b.id}|${x.f}">🧾 Ver o talão</button>`:""}<button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-cancelspend="1">Cancelar</button><button class="btn danger wide" type="button" data-delspend="${b.id}|${x.i}">Apagar este gasto</button>`}
@@ -4493,12 +4505,12 @@ document.addEventListener("submit",e=>{
   const v=parseFloat(e.target.v.value), d=Math.min(Math.max(parseInt(e.target.d.value)||1,1),31), n=e.target.n.value.trim();
   if(isNaN(v)||v<=0)return;
   const L=[...spends(b,k)], old=L[+i]||{}, had=+old.ab||0, oldK=old.abk||(had?b.acc:""), bk=e.target.bk?e.target.bk.value:oldK;
-  const pm=old.d===d&&old.pm!=null?old.pm:spPrev(k,{d})?1:0;
-  if(old.card){L[+i]={v,d,pm,...(n?{n}:{}),card:old.card,cb:old.cb};editSpend="";putBill({...b,spent:{...(b.spent||{}),[k]:L}});
+  const pm=old.d===d&&old.pm!=null?old.pm:spPrev(k,{d})?1:0, fpx=e.target.fp?e.target.fp.value:(old.fp||""), fpo=fpx?{fp:fpx}:{};if(fpx)irsLastSet(n,fpx);
+  if(old.card){L[+i]={v,d,pm,...fpo,...(n?{n}:{}),card:old.card,cb:old.cb};editSpend="";putBill({...b,spent:{...(b.spent||{}),[k]:L}});
     const c=cards().find(x=>x.id===old.card), y=c&&(c.buys||[]).find(z=>z.id===old.cb);if(y){const dv=Math.round((v-y.v)*100)/100;putBill({...c,buys:c.buys.map(z=>z.id===old.cb?{...z,v,n:n||z.n,d:k+"-"+String(d).padStart(2,"0")}:z),...(c.used!=null&&dv?{used:Math.max(0,Math.round(((+c.used||0)+dv)*100)/100),usedAt:Date.now()}:{})})}
     toast("Gasto corrigido (também no cartão)");return}
   const ml=(e.target.querySelector("[name=ml]:checked")||{}).value||"";
-  L[+i]={v,d,pm,...(n?{n}:{}),...(ml?{ml}:{}),...(bk?{ab:v,abk:bk}:{})};editSpend="";putBill({...b,spent:{...(b.spent||{}),[k]:L}});
+  L[+i]={v,d,pm,...fpo,...(n?{n}:{}),...(ml?{ml}:{}),...(bk?{ab:v,abk:bk}:{}),...(old.f?{f:old.f}:{}),...(old.it?{it:old.it}:{})};editSpend="";putBill({...b,spent:{...(b.spent||{}),[k]:L}});
   if(oldK===bk)spendBank(b,v-had,bk);else{if(had)spendBank(b,-had,oldK);if(bk)spendBank(b,v,bk)}toast("Gasto corrigido");
 });
 /* Juntar um gasto a uma despesa de "vários gastos" */
@@ -4509,7 +4521,7 @@ document.addEventListener("submit",e=>{
   if(isNaN(v)||v<=0)return;
   const bk=e.target.bk?e.target.bk.value:(b.acc||"");
   const ml=e.target.ml?(e.target.querySelector("[name=ml]:checked")||{}).value:"";
-  const k=mKey(), pm=spPrev(k,{d})?1:0;putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),{v,d,pm,...(n?{n}:{}),...(ml?{ml}:{}),...(bk?{ab:v,abk:bk}:{})}]}});
+  const k=mKey(), pm=spPrev(k,{d})?1:0, fp=e.target.fp?e.target.fp.value:"";if(fp)irsLastSet(n,fp);putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),{v,d,pm,...(fp?{fp}:{}),...(n?{n}:{}),...(ml?{ml}:{}),...(bk?{ab:v,abk:bk}:{})}]}});
   toast(`${eur(v)} em ${b.name}`);if(bk)spendBank(b,v,bk);
 });
 document.getElementById("payAll").addEventListener("click",()=>{
@@ -4656,7 +4668,7 @@ function agShort(t){let n=alClean(t).replace(/\s+\d{4}\b/g,"").replace(/^🩺\s*
 const agSize=()=>{try{return localStorage.getItem("casa-agsize")||"p"}catch(e){return"p"}};
 /* nome curto por baixo do ícone (1–2 palavras); o nome inteiro fica no toque e no leitor de ecrã */
 function alShort(a){let n=alClean(a.name).replace(/\s+às\s+\d.*$/,"");const cut=t=>{t=t.trim();const w=t.split(/\s+/);let o="";for(const x of w){if((o+" "+x).trim().length>14)break;o=(o+" "+x).trim()}return o||t.slice(0,13)+"…"};let m;
-  if(/produtos? para comprar/.test(n))return"Compras";if(/^Resumo de/.test(n))return n;if(/^Atualizar \d+ valor/.test(n))return"Valores "+(n.match(/de (\S+)/)||["",""])[1];
+  if(/produtos? para comprar/.test(n))return"Compras";if(/^Resumo de/.test(n))return n;if(/e-Fatura/.test(n))return"e-Fatura";if(/^Atualizar \d+ valor/.test(n))return"Valores "+(n.match(/de (\S+)/)||["",""])[1];
   if(/não há aulas/.test(n))return(m=n.match(/^(\S+):/))?"Sem aulas "+m[1]:"Sem aulas";if(/cópia de segurança/.test(n))return"Cópia";
   if(/gastou hoje em casa/.test(n))return"Gastos casa";if(/bilha de gás/.test(n))return"Gás";if(/^Faltam presentes/.test(n))return"Presentes";
   if(m=n.match(/aniversário de (.+)$/i))return cut(m[1]);if(m=n.match(/^Levantar .*bolo.* de (.+?) (hoje|amanhã)/))return"Bolo "+cut(m[1]);
@@ -4669,7 +4681,7 @@ function alShort(a){let n=alClean(a.name).replace(/\s+às\s+\d.*$/,"");const cut
 function alIconsHTML(A){return`<div class="alicons">${A.map(a=>{const [k,c]=alKind(a), nm=alClean(a.name), m=nm.match(/^(?:Atualizar )?(\d{1,3})\b/)||nm.match(/^Faltam presentes para (\d{1,3})/), n=m?m[1]:"", lb=alShort(a);
   return`<button class="alicon" ${alAttr(a)} aria-label="${esc(nm+(a.meta?" · "+a.meta:""))}"><span class="aii" style="background:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ALI[k]}</svg>${n?`<b>${esc(n)}</b>`:""}</span><span class="ail">${esc(lb.charAt(0).toUpperCase()+lb.slice(1))}</span></button>`}).join("")}</div>`}
 let hojeTab="", hojeMore=false, hojeA=[];
-function alAttr(a){return a.msum?`data-msum="${a.msum}"`:a.lev?`data-levask="${a.lev}"`:a.rd?`data-rdask="${a.rd}|${a.rdk}"`:a.cake?`data-cakeask="${a.cake}"`:a.uask?`data-useask="1"`:a.fat?`data-fatask="${a.fat}"`:`data-go="${a.go}"${a.acr?' data-ctab="receitas"':""}${a.bk?' data-sp="geral"':""}${a.day?` data-alday="${a.day}"`:""}`}
+function alAttr(a){return a.irs?`data-irsopen="1"`:a.msum?`data-msum="${a.msum}"`:a.lev?`data-levask="${a.lev}"`:a.rd?`data-rdask="${a.rd}|${a.rdk}"`:a.cake?`data-cakeask="${a.cake}"`:a.uask?`data-useask="1"`:a.fat?`data-fatask="${a.fat}"`:`data-go="${a.go}"${a.acr?' data-ctab="receitas"':""}${a.bk?' data-sp="geral"':""}${a.day?` data-alday="${a.day}"`:""}`}
 function renderHoje(G,meal){const box=document.getElementById("alerts"), A=hojeA;if(!box)return;
   const tab=hojeTab==="ag"&&G.length||!A.length?"ag":"al", N=3;
   const R=tab==="al"?A.map(a=>{const [k,c]=alKind(a);return`<button class="hjrow" ${alAttr(a)}><span class="alic" style="background:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ALI[k]}</svg></span><span class="hjt"><span class="name">${esc(alClean(a.name))}</span>${a.meta?`<small>${esc(a.meta)}</small>`:""}</span><span class="go">›</span></button>`})
@@ -4754,6 +4766,7 @@ function renderAlerts(){setTimeout(()=>{if(typeof renderFolders==="function")saf
   const toBuy=items.filter(i=>i.lvl<2&&!skipOn(i)&&!i.cart).length;
   {const kc=houseKey(new Date()), kp=kPrev(kc), st=houseStart(kc), dd=Math.floor((Date.now()-st)/864e5);let seen=false;try{seen=!!localStorage.getItem("casa-msum-"+kp)}catch(e){}
    if(dd>=0&&dd<6&&!seen&&bills.some(isBud))A.push({o:3,cls:"",dot:"bl",go:"despesas",msum:kp,name:`Resumo de ${mFull(kp).split(" de ")[0]}`,meta:"Quanto entrou, saiu e em quê"})}
+  {const t=new Date();if(t.getMonth()===1&&t.getDate()<=25&&t.getFullYear()>=2028)A.push({o:2,cls:"warn",dot:"bl",go:"despesas",irs:1,name:"Confirmar faturas no e-Fatura",meta:`Até 25 de fevereiro · IRS ${t.getFullYear()-1}`})}
   if(toBuy)A.push({o:4,cls:"",dot:"ex",go:"lista",name:`${toBuy} produto${toBuy===1?"":"s"} para comprar`,meta:"Ver a lista de compras"});
   A.sort((a,b)=>a.o-b.o);
   hojeA=A;document.getElementById("alertSec").hidden=!A.length&&alStyle()!=="H";
@@ -6175,6 +6188,7 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
       <div class="qchips fq hfbuds">${L.map(([id,l])=>`<button type="button" class="qchip${pre!=null&&id===pre?" on":""}" data-hfbud="${id}">${esc(l)}</button>`).join("")}</div>
       <div class="hfopts">${pre!=null?hfOpts(pre):""}</div>
       <input name="n" placeholder="Onde ou o quê (opcional)" autocapitalize="sentences">
+      <div class="irsbox"></div>
       <div class="seg hfmode" role="group" aria-label="Débito ou crédito"><button type="button" data-hfmode="deb" aria-pressed="${mode==="deb"}">🏦 Débito</button><button type="button" data-hfmode="cred" aria-pressed="${mode==="cred"}">💳 Crédito</button></div>
       <div class="hfcards" data-hfm="deb"${mode==="deb"?"":" hidden"}>${A.map(a=>`<button type="button" class="hfcd${a.id===defA?" on":""}" data-hfacc="${a.id}"><b>🏦 ${esc(bankLabel(a.name))}</b><small>Saldo ${eur(+a.bal||0)}</small></button>`).join("")||`<div class="an">Ainda não há contas do banco.</div>`}</div>
       <div class="hfcards" data-hfm="cred"${mode==="cred"?"":" hidden"}>${CR.map(c=>`<button type="button" class="hfcd${c.id===defC?" on":""}" data-hfcard="${c.id}"><b>💳 ${esc(c.name)}</b><small>${[c.who,c.limit?"livre "+eur(cardFree(c)):""].filter(Boolean).map(esc).join(" · ")}</small></button>`).join("")||`<div class="an">Ainda não há cartões de crédito.</div>`}</div>
@@ -6202,15 +6216,16 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
     const ct=f.ct&&!f.querySelector("[data-hfctl]").hidden?Math.round((numIn(f.ct.value)||0)*100)/100:0;/* se o saldo Continente for maior ou igual ao Valor, o Valor é o que saiu do banco (total = Valor + saldo) */
     const paidOnly=ct>0&&ct>=tot, v=paidOnly?tot:Math.round((tot-ct)*100)/100, ctN=ct>0?`${eur(paidOnly?tot+ct:tot)}, ${eur(ct)} saldo Continente`:"";
     const td=ymd(new Date()), d=/^\d{4}-\d{2}-\d{2}$/.test(f.d.value)&&f.d.value<=td?f.d.value:td;
+    const fpv=f.fp?f.fp.value:"";if(fpv)irsLastSet(f.n.value.trim(),fpv);
     const n=f.n.value.trim().slice(0,40), w="", ml=f.ml.value, gift=f.g.value, bud=f.b.value==="prendas"||(gift&&!f.b.value)?hfPrendas().id:f.b.value, B=bud&&bills.find(x=>x.id===bud&&isBud(x)), set=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};set("casa-hfmode",f.m.value);
     const n2=ctN?`${n?n+" ":""}(${ctN})`:n;
     if(f.m.value==="cred"){const id=f.c.value;if(!cards().some(c=>c.id===id&&isCredit(c))){toast("Escolhe o cartão de crédito");return}set("casa-hfcard",id);
-      if(B){const c=cards().find(x=>x.id===id);o.remove();const gn=hfGiftSave(gift,v,n);cardMove(c,v,d,[gn?"🎁 "+gn:"",n2].filter(Boolean).join(" · ").slice(0,80),B.id,"",ml?{ml}:undefined);if(gn)setTimeout(()=>toast(`🎁 Presente de ${gn} marcado como comprado`),2200);return}
+      if(B){const c=cards().find(x=>x.id===id);o.remove();const gn=hfGiftSave(gift,v,n);cardMove(c,v,d,[gn?"🎁 "+gn:"",n2].filter(Boolean).join(" · ").slice(0,80),B.id,"",ml||fpv?{...(ml?{ml}:{}),...(fpv?{fp:fpv}:{})}:undefined);if(gn)setTimeout(()=>toast(`🎁 Presente de ${gn} marcado como comprado`),2200);return}
       cardBuy=id;renderCards();const cf=document.querySelector(`[data-cardbuy="${id}"]`);if(!cf){toast("Não foi possível guardar");return}
       cf.v.value=String(v);cf.n.value=n2;if(cf.d)cf.d.value=d;if(cf.w)cf.w.value="";o.remove();cf.requestSubmit();return}
     /* débito: sai do saldo da conta; com "Gastos do mês" escolhido fica lá registado (com o banco), senão só desconta no saldo */
     const a=accounts().find(x=>x.id===f.a.value);if(!a){toast("Escolhe a conta");return}set("casa-hfacc",a.id);o.remove();const gn=hfGiftSave(gift,v,n), nm=[gn?"🎁 "+gn:"",n2].filter(Boolean).join(" · ");
-    if(B){const k=houseKey(new Date(d+"T12:00"));putBill({...B,spent:{...(B.spent||{}),[k]:[...spends(B,k),{v,d:+d.slice(8,10),pm:pmOf(d,k),...(nm?{n:nm}:{}),...(ml?{ml}:{}),ab:v,abk:a.id}]}});spendBank(B,v,a.id);toast(`🏦 ${eur(v)}${nm?" · "+nm:""} · em ${B.name}`);if(gn)setTimeout(()=>toast(`🎁 Presente de ${gn} marcado como comprado`),2600)}
+    if(B){const k=houseKey(new Date(d+"T12:00"));putBill({...B,spent:{...(B.spent||{}),[k]:[...spends(B,k),{v,d:+d.slice(8,10),pm:pmOf(d,k),...(nm?{n:nm}:{}),...(ml?{ml}:{}),...(fpv?{fp:fpv}:{}),ab:v,abk:a.id}]}});spendBank(B,v,a.id);toast(`🏦 ${eur(v)}${nm?" · "+nm:""} · em ${B.name}`);if(gn)setTimeout(()=>toast(`🎁 Presente de ${gn} marcado como comprado`),2600)}
     else{const na={...a,bal:Math.round(((+a.bal||0)-v)*100)/100,at:Date.now(),mv:[...(a.mv||[]),{v:-v,d,...(nm?{n:nm}:{})}].slice(-60)};putBill(na);toast(`🏦 ${bankLabel(a.name)}: −${eur(v)}${nm?" · "+nm:""} · saldo ${eur(na.bal)}`)}});
   document.body.appendChild(o);draw(hfPreset&&hfPreset.step||"");hfPreset=null});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-qk]");if(!t)return;const k=t.dataset.qk;if(k==="wifi"){setTimeout(wifiOpen,60);return}
@@ -9019,6 +9034,7 @@ function rcOpen(file,bid,txt,g,opt={}){const isPdf=rcIsPdf(file);
     ${payOpts.length>1?`<div class="rcg rcpays"><span class="ah" style="display:block;font-size:13px;color:var(--muted);margin:2px 2px 6px">${prows.length>1?`💳 Li ${prows.length} pagamentos: diz com que cartão foi cada um`:"💳 Pago com"}</span>${prows.map((r,i)=>`<div class="rcpay" style="display:flex;gap:8px;margin-bottom:6px">${prows.length>1?`<input class="rcpv" type="text" inputmode="decimal" value="${r.v.toFixed(2).replace(".",",")}" style="width:96px;flex:none">`:""}<select class="rcpk" style="flex:1;min-width:0">${payOpts.map(([val,l])=>`<option value="${val}"${val===r.sel?" selected":""}>${esc(l)}</option>`).join("")}</select></div>`).join("")}</div>`:""}
     <label class="f">Dia da compra<input id="rcD" type="date" value="${ds}"></label>
     <label class="f">Loja<input id="rcS" value="${esc(g.shop||"")}" placeholder="ex.: Continente"></label>
+    ${(ds>=IRS_START&&irsCat([bud0.name,g.shop].join(" ")+(isRest(bud0)?" restaurante":"")))?`<div id="rcIrs">${irsChips(irsGuess(txt)||irsLastGet(g.shop),"rcfp")}${irsGuess(txt)?`<p class="note" style="margin:0">Li o NIF de ${esc(irsGuess(txt))} na fatura.</p>`:""}</div>`:""}
     <label class="tick" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px"><input type="checkbox" id="rcP" class="switch"${old?"":" checked"}> Somar também os produtos ao Em casa</label>
     <p class="note" style="margin:0">${opt.cart?"Os produtos do talão já ficaram em casa. Deixa isto desligado para não somar duas vezes.":old?"Talão antigo: o que compraste já foi quase tudo gasto, por isso não soma os produtos (liga se quiseres).":"Depois mostra os produtos que li para confirmares."}</p>
     <button type="button" class="btn" data-rcq="ok" id="rcOk">✓ Juntar gasto</button><button type="button" class="btn ghost" data-rcq="x">Cancelar</button></div>`;
@@ -9037,7 +9053,7 @@ function rcOpen(file,bid,txt,g,opt={}){const isPdf=rcIsPdf(file);
   o.addEventListener("click",async ev=>{const gb=ev.target.closest("[data-rcgift]");if(gb){ev.preventDefault();const i=+gb.dataset.rcgift;if(gifts.has(i))gifts.delete(i);else gifts.set(i,gWho[0]&&gWho[0].d<=60?gWho[0].id:"");gRender();return}
     const pk=ev.target.closest("[data-rcpick]");if(pk){o.querySelector("#rcV").value=pk.dataset.rcpick;paint();return}
     const q=ev.target.closest("[data-rcq]");if(ev.target!==o&&!q)return;if(!q||q.dataset.rcq==="x"){o.remove();return}
-    const v=Math.round(numIn(o.querySelector("#rcV").value)*100)/100, d=o.querySelector("#rcD").value||ymd(new Date()), n=o.querySelector("#rcS").value.trim().slice(0,40), prods=o.querySelector("#rcP").checked, arch=o.querySelector("#rcA").checked,
+    const v=Math.round(numIn(o.querySelector("#rcV").value)*100)/100, d=o.querySelector("#rcD").value||ymd(new Date()), n=o.querySelector("#rcS").value.trim().slice(0,40), prods=o.querySelector("#rcP").checked, arch=o.querySelector("#rcA").checked, rcfp=(o.querySelector("[name=rcfp]")||{}).value||"",
       rows=o.querySelectorAll(".rcpv").length?[...o.querySelectorAll(".rcpay")].map(r=>({v:Math.round((numIn(r.querySelector(".rcpv").value)||0)*100)/100,sel:r.querySelector(".rcpk").value})):[], selOne=(o.querySelector(".rcpk")||{}).value||"";
     if(!(v>0)){toast("Escreve o total");return}o.remove();
     let fid="";if(store&&fb&&houseCode&&navigator.onLine){try{if(isPdf&&file.size>5*1048576)throw 0;const data=isPdf?await readDataURL(file):await shrinkDoc(file), parts=[];for(let i=0;i<data.length;i+=900000)parts.push(data.slice(i,i+900000));fid=uid();await Promise.race([fb.putFile(houseCode,fid,parts),new Promise((_,rj)=>setTimeout(()=>rj("tempo"),25000))]);
@@ -9053,10 +9069,10 @@ function rcOpen(file,bid,txt,g,opt={}){const isPdf=rcIsPdf(file);
     const gTot=Math.round(GL.reduce((a,z)=>a+(+z.y.v),0)*100)/100, gi=Math.max(0,P.findIndex(r=>r.v>=gTot)), gSel=P[gi].sel;if(gTot)P[gi].v=Math.max(0,Math.round((P[gi].v-gTot)*100)/100);
     P.filter(r=>r.v>0).forEach((r,i)=>{const ex={...(i===0&&fid?{f:fid}:{}),...(i===0?it:{})};b=bills.find(x=>x.id===bid);
       if(r.sel.startsWith("c:")){const c=cards().find(x=>x.id===r.sel.slice(2));if(c){cardMove(c,r.v,d,n,bid,"",ex);return}}
-      const ac=r.sel.startsWith("a:")?r.sel.slice(2):"";putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),{v:r.v,d:+d.slice(8,10),pm:pmOf(d,k),...(n?{n}:{}),...ex,...(ac?{ab:r.v,abk:ac}:{})}]}});if(ac)spendBank(b,r.v,ac)});
+      const ac=r.sel.startsWith("a:")?r.sel.slice(2):"";putBill({...b,spent:{...(b.spent||{}),[k]:[...spends(b,k),{v:r.v,d:+d.slice(8,10),pm:pmOf(d,k),...(rcfp?{fp:rcfp}:{}),...(n?{n}:{}),...ex,...(ac?{ab:r.v,abk:ac}:{})}]}});if(ac)spendBank(b,r.v,ac)});
     GL.forEach(z=>{const W=z.w?gWho.find(x=>x.id===z.w):null, nm=`🎁 ${z.y.n}${W?" · "+W.l.replace(/^\S+\s/,""):""}`.slice(0,60), gv=Math.round(+z.y.v*100)/100;
       if(gSel.startsWith("c:")){const c=cards().find(x=>x.id===gSel.slice(2));if(c)cardMove(c,gv,d,nm,gBud.id,"")}
-      else{const B=bills.find(x=>x.id===gBud.id), ac=gSel.startsWith("a:")?gSel.slice(2):"";putBill({...B,spent:{...(B.spent||{}),[k]:[...spends(B,k),{v:gv,d:+d.slice(8,10),pm:pmOf(d,k),n:nm,...(ac?{ab:gv,abk:ac}:{})}]}});if(ac)spendBank(B,gv,ac)}
+      else{const B=bills.find(x=>x.id===gBud.id), ac=gSel.startsWith("a:")?gSel.slice(2):"";putBill({...B,spent:{...(B.spent||{}),[k]:[...spends(B,k),{v:gv,d:+d.slice(8,10),pm:pmOf(d,k),...(rcfp?{fp:rcfp}:{}),n:nm,...(ac?{ab:gv,abk:ac}:{})}]}});if(ac)spendBank(B,gv,ac)}
       if(W&&W.id.startsWith("b:")){const bd=bills.find(x=>x.id===W.id.slice(2));if(bd)putBill({...bd,ideas:[...(bd.ideas||[]),{id:uid(),t:`${z.y.n} (${eur(gv)})`,done:true}].slice(-30)})}
       if(W&&W.id.startsWith("e:")){const x=evtById(W.id.slice(2));if(x)putBill({...x,gift:x.gift||z.y.n,giftOk:true,giftV:Math.round(((+x.giftV||0)+gv)*100)/100})}});
     toast(`🧾 ${eur(v)}${n?" · "+n:""} juntado em ${mFull(k).split(" de ")[0]}${P.length>1?` (${P.length} pagamentos)`:""}${gTot?` · 🎁 ${eur(gTot)} em ${gBud.name}`:""}${k!==mKey()?" (muda de mês para o ver)":""}`)}
@@ -9254,7 +9270,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v634";
+const APPV="casa-v635";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
@@ -9341,6 +9357,68 @@ function msumOpen(k){k=k||mKey();const p=kPrev(k), A=contas(), fx=fixas().filter
   o.addEventListener("click",e=>{const t=e.target;if(t===o||t.closest("[data-msx]")){o.remove();return}const m=t.closest("[data-msk]");if(m){o.remove();msumOpen(m.dataset.msk)}});document.body.appendChild(o)}
 function mKeyNow(){return houseKey(new Date())}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-msum]");if(!t)return;e.preventDefault();e.stopPropagation();msumOpen(t.dataset.msum||mKey());safe("Alertas",renderAlerts)},true);
+/* 26/12 (pedido): IRS — cada gasto de saúde, educação, restaurante, cabeleireiro, oficina… fica com "fatura com NIF de" (fp: nome ou "-" sem fatura).
+   Conta a partir de 1/1/2027. Os NIF nunca ficam guardados: só os 3 últimos números (para adivinhar a pessoa ao ler a fatura). */
+const IRS_START="2027-01-01";
+const irsCfg=()=>bills.find(b=>b.id==="irs-cfg")||{id:"irs-cfg",kind:"flag",people:[]};
+function irsPeople(){const P=(irsCfg().people||[]).filter(x=>x&&x.n);if(P.length)return P;
+  const S=new Set([myName(),...bills.map(b=>b.who).filter(w=>typeof w==="string"&&/^[A-ZÀ-Ý][\wÀ-ÿ]{1,14}$/.test(w))].filter(Boolean));return[...S].slice(0,6).map(n=>({n}))}
+function irsCat(t){t=noAcc(String(t||"")).toLowerCase();
+  if(/farmac|hospital|clinic|medic|dentist|otica|analises|consulta|fisioter|psicolog|vacina|sams|cuf|luz saude|lusiadas|parafarm/.test(t))return"saude";
+  if(/escola|colegio|livr|explica|propina|creche|\batl\b|material escolar|universidade|infantario/.test(t))return"educ";
+  if(/restaura|almoco|jantar|take.?away|pastelaria|snack|tasca|marisqueira|pizzaria|churrasq/.test(t))return"rest";
+  if(/cabeleir|barbear|estetic|manicure|unhas/.test(t))return"cab";
+  if(/oficina|pneu|mecanic|bate.?chapa|inspec/.test(t))return"ofic";
+  if(/veterin/.test(t))return"vet";if(/ginasio|fitness/.test(t))return"gin";return""}
+const IRS_LB={saude:"Saúde",educ:"Educação",rest:"Restaurantes",cab:"Cabeleireiro",ofic:"Oficina",vet:"Veterinário",gin:"Ginásio"};
+const IRS_IVA={rest:.13,cab:.23,ofic:.23,vet:.23,gin:.23};
+const irsLastGet=n=>{try{return(JSON.parse(localStorage.getItem("casa-irs-last")||"{}"))[noAcc(n||"").toLowerCase()]||""}catch(e){return""}};
+const irsLastSet=(n,p)=>{if(!n||!p)return;try{const m=JSON.parse(localStorage.getItem("casa-irs-last")||"{}");m[noAcc(n).toLowerCase()]=p;localStorage.setItem("casa-irs-last",JSON.stringify(m))}catch(e){}};
+/* adivinha a pessoa pelo NIF impresso na fatura (3 últimos números) */
+function irsGuess(txt){const N=(String(txt||"").replace(/(\d)[ .](?=\d)/g,"$1").match(/\d{9}/g)||[]);for(const p of irsPeople())if(p.d&&N.some(x=>x.endsWith(p.d)))return p.n;return""}
+function irsChips(sel,name){const P=irsPeople();return`<div class="irsrow"><span class="ah">🧾 Fatura com NIF de</span><div class="qchips">${P.map(p=>`<button type="button" class="qchip${sel===p.n?" on":""}" data-irsp="${esc(p.n)}">${esc(p.n)}</button>`).join("")}<button type="button" class="qchip${sel==="-"?" on":""}" data-irsp="-">Sem fatura</button>${P.length?"":`<button type="button" class="qchip" data-irscfg="1">+ Pessoas</button>`}</div><input type="hidden" name="${name||"fp"}" value="${esc(sel||"")}"></div>`}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-irsp]");if(!t)return;const r=t.closest(".irsrow"), h=r.querySelector("input[type=hidden]"), on=h.value!==t.dataset.irsp;h.value=on?t.dataset.irsp:"";r.querySelectorAll("[data-irsp]").forEach(b=>b.classList.toggle("on",on&&b===t))});
+/* todos os gastos do ano (com data completa) */
+function irsAll(Y){const out=[];for(const b of bills.filter(isBud))for(const k in(b.spent||{})){const L=b.spent[k];if(!Array.isArray(L))continue;
+    L.forEach((x,i)=>{if(!x||!x.d)return;const pm=spPrev(k,x), dt=new Date(+k.slice(0,4),+k.slice(5)-1-(pm?1:0),+x.d,12), ds=ymd(dt);if(ds<IRS_START||dt.getFullYear()!==Y)return;
+      const c=irsCat([b.name,x.n,x.ml].join(" "))||(isRest(b)?"rest":"");if(!c)return;out.push({b,k,i,x,ds,c})})}return out.sort((a,c)=>c.ds.localeCompare(a.ds))}
+function irsOpen(Y,tab){Y=Y||Math.max(2027,new Date().getFullYear());const A=irsAll(Y), P=irsPeople(), todo=A.filter(r=>!r.x.fp), cats=["saude","educ","rest","cab","ofic","vet","gin"];
+  const sum=(fl)=>A.filter(fl).reduce((t,r)=>t+(+r.x.v||0),0), who=[...P.map(p=>p.n)], used=cats.filter(c=>A.some(r=>r.c===c));
+  const ded=c=>{const v=sum(r=>r.c===c&&r.x.fp&&r.x.fp!=="-");return c==="saude"?v*.15:c==="educ"?v*.30:v/(1+IRS_IVA[c])*IRS_IVA[c]*.15};
+  const dS=Math.min(1000,ded("saude")), dE=Math.min(800,ded("educ")), dI=Math.min(250,["rest","cab","ofic","vet","gin"].reduce((t,c)=>t+ded(c),0)), dT=dS+dE+dI;
+  tab=tab||(todo.length?"sep":"tot");
+  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="IRS"><div class="rdh">🧾 IRS ${Y}</div>
+    ${Y===2027&&ymd(new Date())<IRS_START?`<div class="rdm">Começa a contar a 1 de janeiro de 2027. A partir daí, cada gasto de saúde, educação, restaurante, cabeleireiro ou oficina pergunta de quem é a fatura.</div>`:""}
+    <div class="seg" role="group" style="display:flex"><button type="button" style="flex:1" data-irstab="tot" aria-pressed="${tab==="tot"}">Por pessoa</button><button type="button" style="flex:1" data-irstab="sep" aria-pressed="${tab==="sep"}">Por separar${todo.length?" "+todo.length:""}</button><button type="button" style="flex:1" data-irstab="cfg" aria-pressed="${tab==="cfg"}">Pessoas</button></div>
+    ${tab==="tot"?`${used.length?`<div class="irstab"><table><tr><th></th>${used.map(c=>`<th>${IRS_LB[c]}</th>`).join("")}</tr>${[...who,"-",""].map(w=>{const row=used.map(c=>sum(r=>r.c===c&&(r.x.fp||"")===w));if(!row.some(v=>v))return"";
+        return`<tr><td>${w==="-"?"Sem fatura":w===""?"<i>Por separar</i>":esc(w)}</td>${row.map(v=>`<td>${v?eur(v).replace(",00",""):"—"}</td>`).join("")}</tr>`}).join("")}</table></div>
+      <div class="mstri" style="margin-top:4px"><div><small>Saúde</small><b>${eur(dS)}</b></div><div><small>Educação</small><b>${eur(dE)}</b></div><div><small>IVA</small><b>${eur(dI)}</b></div></div>
+      <p class="note" style="margin:0">Deve descontar cerca de <b>${eur(dT)}</b> no IRS (estimativa, só com as faturas com NIF). Saúde 15% até 1000 €, educação 30% até 800 €, 15% do IVA de restaurantes, cabeleireiro, oficina e veterinário até 250 €. Confirma sempre no e-Fatura de cada pessoa.</p>`
+      :`<p class="note">Ainda não há gastos de IRS em ${Y}.</p>`}`
+    :tab==="sep"?(todo.length?`<p class="note" style="margin:0">Toca no nome de quem pediu a fatura com NIF.</p><div class="irslist">${todo.slice(0,40).map(r=>`<div class="irsit"><div class="irsh"><span><b>${esc(r.x.n||r.b.name)}</b><small>${fmtD(r.ds).replace(/ \d{4}$/,"")} · ${IRS_LB[r.c]}</small></span><b>${eur(+r.x.v||0)}</b></div><div class="qchips">${who.map(w=>`<button type="button" class="qchip" data-irsset="${r.b.id}|${r.k}|${r.i}|${esc(w)}">${esc(w)}</button>`).join("")}<button type="button" class="qchip" data-irsset="${r.b.id}|${r.k}|${r.i}|-">Sem fatura</button></div></div>`).join("")}</div>`:`<p class="note">Está tudo separado ✓</p>`)
+    :`<p class="note" style="margin:0">As pessoas que pedem faturas com NIF. Os 3 últimos números do NIF servem só para a app adivinhar a pessoa quando lê uma fatura (o NIF completo nunca fica guardado).</p>
+      <div class="irscfg">${[...(irsCfg().people||[]).length?irsCfg().people:P,{n:"",d:""}].map((p,i)=>`<div class="irscr"><input data-irsn="${i}" placeholder="Nome" value="${esc(p.n||"")}" autocapitalize="words"><input data-irsd="${i}" placeholder="3 últimos" inputmode="numeric" maxlength="3" value="${esc(p.d||"")}" style="width:96px;flex:none"></div>`).join("")}</div>
+      <button type="button" class="btn" data-irssave="1">Guardar pessoas</button>`}
+    <div style="display:flex;gap:8px"><button type="button" class="btn ghost" data-irsy="${Y-1}"${Y<=2027?" hidden":""}>‹ ${Y-1}</button><button type="button" class="btn ghost" data-irsy="${Y+1}"${Y>=new Date().getFullYear()?" hidden":""}>${Y+1} ›</button></div>
+    <button type="button" class="btn ghost" data-irsx="1">Fechar</button></div>`;
+  o.addEventListener("click",e=>{const t=e.target;if(t===o||t.closest("[data-irsx]")){o.remove();return}
+    const tb=t.closest("[data-irstab]");if(tb){o.remove();irsOpen(Y,tb.dataset.irstab);return}const yy=t.closest("[data-irsy]");if(yy){o.remove();irsOpen(+yy.dataset.irsy);return}
+    const st=t.closest("[data-irsset]");if(st){const [bid,k,i,w]=st.dataset.irsset.split("|"), b=bills.find(x=>x.id===bid);if(!b)return;const L=[...spends(b,k)];L[+i]={...L[+i],fp:w};putBill({...b,spent:{...b.spent,[k]:L}});irsLastSet(L[+i].n,w);
+      const it=st.closest(".irsit");if(it){it.style.opacity=".35";it.querySelectorAll("button").forEach(x=>x.disabled=true)}toast(w==="-"?"Sem fatura":"Fatura de "+w);return}
+    if(t.closest("[data-irssave]")){const people=[...o.querySelectorAll("[data-irsn]")].map(x=>({n:x.value.trim().slice(0,20),d:(o.querySelector(`[data-irsd="${x.dataset.irsn}"]`).value||"").replace(/\D/g,"").slice(0,3)})).filter(p=>p.n);
+      putBill({...irsCfg(),people});toast("Pessoas guardadas ✓");o.remove();setTimeout(()=>irsOpen(Y,"cfg"),60)}});
+  document.body.appendChild(o)}
+/* caixa "Fatura com NIF de" nos formulários: aparece só quando o gasto conta para o IRS e é de 2027 em diante */
+function irsBoxUpd(f){const bx=f&&f.querySelector(".irsbox");if(!bx)return;let ds="";
+  if(f.d&&f.d.type==="date")ds=f.d.value;else if(f.d&&bx.dataset.k){const k=bx.dataset.k, d=+f.d.value||1, pm=spPrev(k,{d});ds=ymd(new Date(+k.slice(0,4),+k.slice(5)-1-(pm?1:0),d,12))}
+  let bn=bx.dataset.bn||"";if(f.b){const B=bills.find(x=>x.id===f.b.value);bn=B?B.name+(isRest(B)?" restaurante":""):f.b.value==="prendas"?"Prendas":""}
+  const ml=(f.ml&&f.ml.value)||((f.querySelector("[name=ml]:checked")||{}).value)||"", n=f.n?f.n.value:"", c=ds>=IRS_START?irsCat([bn,n,ml].join(" ")):"";
+  const cur=f.fp?f.fp.value:"";if(!c){bx.innerHTML="";bx.dataset.c="";return}if(bx.dataset.c===c&&bx.innerHTML)return;bx.dataset.c=c;
+  bx.innerHTML=irsChips(cur||bx.dataset.sel||irsLastGet(n),"fp")}
+document.addEventListener("input",e=>{const f=e.target.form;if(f&&f.querySelector(".irsbox"))irsBoxUpd(f)});
+document.addEventListener("change",e=>{const f=e.target.form;if(f&&f.querySelector(".irsbox"))irsBoxUpd(f)});
+document.addEventListener("click",e=>{const f=e.target.closest("form");if(f&&f.querySelector(".irsbox")&&e.target.closest("[data-hfbud],[data-hfml],[data-hfsup],[data-hfday]"))setTimeout(()=>irsBoxUpd(f),0)});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-irsopen],[data-irscfg]");if(!t)return;e.preventDefault();irsOpen(0,t.dataset.irscfg?"cfg":"")});
 const INST_URL="https://luis331martins-cyber.github.io/Casa-Martins/Casa.mobileconfig";
 /* na app aberta pelo perfil (?perfil=1, ou depois de Colar o aspeto) já não é preciso Instalar nem Passar o aspeto */
 if(/[?&]perfil=1/.test(location.search)){ls.set("casa-perfil","1");history.replaceState(null,"",location.pathname+location.hash)}
