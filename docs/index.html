@@ -380,7 +380,7 @@ form.addbill{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-i
 .hfonts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .hfont{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:12px;background:var(--fill);color:var(--fg);border:2px solid transparent}
 .hfont b{font-size:19px;font-weight:700;line-height:1.1}.hfont small{font-family:CasaEmoji,-apple-system,system-ui,sans-serif;font-size:10.5px;color:var(--muted)}.hfont[aria-pressed="true"]{border-color:var(--accent)}
-#tab-definicoes[data-sp="ecra"] #spMenu,#tab-definicoes[data-sp="apps"] #spMenu,#tab-definicoes[data-sp="geral"] #spMenu,#tab-definicoes:is([data-sp="ecra"],[data-sp="apps"],[data-sp="geral"]) :is(#nameForm,#accEnd),#tab-definicoes:is([data-sp="ecra"],[data-sp="apps"],[data-sp="geral"]) > .item{display:none!important}
+#tab-definicoes[data-sp="ecra"] #spMenu,#tab-definicoes[data-sp="apps"] #spMenu,#tab-definicoes[data-sp="geral"] #spMenu,#tab-definicoes:is([data-sp="ecra"],[data-sp="apps"],[data-sp="geral"]) :is(#spProf,#spUpd,#accEnd),#tab-definicoes:is([data-sp="ecra"],[data-sp="apps"],[data-sp="geral"]) > .item{display:none!important}
 #tab-definicoes .sp{display:none!important}#tab-definicoes[data-sp="ecra"] [data-spp="ecra"],#tab-definicoes[data-sp="apps"] [data-spp="apps"],#tab-definicoes[data-sp="geral"] [data-spp="geral"]{display:flex!important;flex-direction:column;gap:12px}
 .spmenu{background:var(--surface);border-radius:12px;overflow:hidden}.sprow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;background:none;color:var(--fg);font:inherit;font-size:17px;text-align:left;position:relative}
 .sprow+.sprow::before{content:"";position:absolute;top:0;left:58px;right:0;border-top:1px solid var(--line)}.sprow .spgo{margin-left:auto;color:var(--muted);font-size:20px}
@@ -1440,7 +1440,7 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 .spday{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:8px 0 0}
 .spend.sprow{grid-template-columns:1fr auto auto;border-top:0;padding:6px 0;width:100%;background:transparent;border-left:0;border-right:0;border-bottom:0;text-align:left;color:inherit;font:inherit}
 .spday+.spend.sprow{padding-top:2px}
-.sprow+.sprow{border-top:.5px solid var(--line)}
+.spend.sprow+.spend.sprow{border-top:.5px solid var(--line)}
 .budget .spend.sprow{display:grid!important;width:100%!important;grid-template-columns:minmax(0,1fr) auto auto!important;justify-self:stretch;align-self:stretch}
 .sprow .sptx{display:flex;flex-direction:column;min-width:0;text-align:left}
 .sprow .sptx b{font-weight:500;font-size:15px}
@@ -1514,6 +1514,22 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 .mnrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:.5px solid var(--line)}.mnrow:first-of-type{border-top:0}
 .mnic{font-size:22px;width:28px;text-align:center;flex:none}.mnn{flex:1;min-width:0;display:flex;flex-direction:column;font-size:15px}.mnn small{color:var(--muted);font-size:12px}
 .mnev{width:56px;flex:none;text-align:center}.qchip.on{background:var(--accent);color:#fff}
+
+/* 26/12: definições ao estilo do iPhone */
+#spProf{padding:0}
+.spme{display:flex;align-items:center;gap:14px;width:100%;padding:14px;background:none;border:0;color:var(--fg);font:inherit;text-align:left}
+.spav{width:62px;height:62px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:24px;font-weight:700;color:#3b2a06;letter-spacing:.02em;
+  background:linear-gradient(145deg,#f7e3a1,#d4a640 55%,#a87a1e);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 8px rgba(0,0,0,.25)}
+.spmt{display:flex;flex-direction:column;min-width:0;flex:1}.spmt b{font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.spmt small{color:var(--muted);font-size:14px;margin-top:2px}
+.spme .spgo{color:var(--muted);font-size:22px}
+#nameForm{display:flex;flex-direction:column;gap:10px;padding:14px}#nameForm[hidden]{display:none}
+#tab-definicoes .sprow{display:flex!important;grid-template-columns:none!important}
+#tab-definicoes .sprow > span:nth-child(2){flex:1;min-width:0}
+.spval{color:var(--muted);font-size:16px;margin-left:auto}
+.spval+.spgo{margin-left:6px}
+.spout{justify-content:center;color:#ff453a!important;font-weight:500}
+.spfoot{margin:6px 16px 0;color:var(--muted);font-size:13px;text-align:center}
+.spnew{background:#ff3b30;color:#fff;font-size:13px;font-weight:600;padding:3px 9px;border-radius:10px}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -1627,12 +1643,13 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
   </section>
 
   <section id="tab-definicoes" class="group" style="gap:16px" hidden>
-    <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Esta casa</span><span></span></nav>
-    <h1 class="large">Esta casa</h1>
-    <div><form class="item" id="nameForm" autocomplete="off" style="align-items:end">
-      <label class="f" style="min-width:0">O teu nome neste telemóvel<input id="myName" placeholder="ex.: Luís" autocapitalize="words" maxlength="30" autocomplete="given-name"></label>
-      <button class="btn" type="submit">Guardar</button>
-    </form></div>
+    <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Definições</span><span></span></nav>
+    <h1 class="large">Definições</h1>
+    <div class="spmenu" id="spProf">
+      <button type="button" class="spme" id="spMe" aria-label="Mudar o teu nome"><span class="spav" id="spAv">?</span><span class="spmt"><b id="spNm">O teu nome</b><small id="spSub">Toca para escrever o teu nome</small></span><span class="spgo">›</span></button>
+      <form id="nameForm" autocomplete="off" hidden><label class="f" style="min-width:0">O teu nome neste telemóvel<input id="myName" placeholder="ex.: Luís" autocapitalize="words" maxlength="30" autocomplete="given-name"></label>
+      <div style="display:flex;gap:8px"><button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" id="nameX">Cancelar</button></div></form>
+    </div>
     <div class="spmenu" id="spMenu">
       <button type="button" class="sprow" data-sp="ecra"><span class="spic" style="background:#5e5ce6"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M9 7h6M9 11h6"/></svg></span><span>Papel de Parede e Ecrã</span><span class="spgo">›</span></button>
       <button type="button" class="sprow" data-sp="apps"><span class="spic" style="background:#0a84ff"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></span><span>Aplicações</span><span class="spgo">›</span></button>
@@ -1778,15 +1795,12 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
       <div style="min-width:0"><div class="name">Passar o aspeto para outra app</div><div class="meta">Fundo, cores, letras, ícones, ordem do Início e as chaves deste iPhone (LG ThinQ, pesquisa)</div></div>
       <div style="display:flex;gap:8px"><button class="btn ghost" type="button" id="xferCopy">Copiar</button><button class="btn ghost" type="button" id="xferPaste">Colar</button></div>
     </div>
-    <div class="item">
-      <div style="min-width:0"><div class="name">Atualizar a app</div><div class="meta" id="appVer"></div></div>
-      <button class="icbtn" type="button" id="updBtn" aria-label="Atualizar a app"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
+    <div class="spmenu" id="spUpd">
+      <button type="button" class="sprow" id="updBtn"><span class="spic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></span><span>Atualizar a app</span><span class="spval" id="appVer"></span><span class="spgo">›</span></button>
     </div>
-    <div id="accEnd" class="group" hidden>
-      <div class="item">
-        <div style="min-width:0"><div class="name">Terminar sessão</div><div class="meta" id="accEmail"></div></div>
-        <button class="icbtn off" type="button" id="logoutBtn" aria-label="Terminar sessão"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
-      </div>
+    <div id="accEnd" hidden>
+      <div class="spmenu"><button type="button" class="sprow spout" id="logoutBtn">Terminar sessão</button></div>
+      <p class="spfoot" id="accEmail"></p>
     </div>
   </section>
 
@@ -4617,10 +4631,16 @@ function myName(){try{return localStorage.getItem("casa-nome")||""}catch(e){retu
 function setMyName(n){n=String(n||"").trim().slice(0,30);if(!n)return;try{localStorage.setItem("casa-nome",n)}catch(e){}hello()}
 function hello(){const n=myName(), h=now.getHours();
   document.getElementById("hello").textContent=n?`Olá, ${n}`:h<6?"Boa noite":h<13?"Bom dia":h<20?"Boa tarde":"Boa noite";
-  document.getElementById("myName").value=n}
+  document.getElementById("myName").value=n;safe("Perfil",spProfFill)}
 hello();
 document.getElementById("nameForm").addEventListener("submit",e=>{e.preventDefault();
-  const n=document.getElementById("myName").value.trim();if(!n)return;setMyName(n);toast("Olá, "+myName()+"!");show("inicio")});
+  const n=document.getElementById("myName").value.trim();if(!n)return;setMyName(n);toast("Olá, "+myName()+"!");spNameShow(false);safe("Perfil",spProfFill)});
+function spProfFill(){const n=myName(), ini=n?n.split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join("").toUpperCase():"?", u=(document.getElementById("accEmail").dataset.u||"");
+  document.getElementById("spAv").textContent=ini;document.getElementById("spNm").textContent=n||"O teu nome";
+  document.getElementById("spSub").textContent=n?(u?u+" · ":"")+"Casa Martins":"Toca para escrever o teu nome"}
+function spNameShow(on){document.getElementById("nameForm").hidden=!on;document.getElementById("spMe").hidden=on;if(on){const i=document.getElementById("myName");i.value=myName();setTimeout(()=>i.focus(),50)}}
+document.getElementById("spMe").addEventListener("click",()=>spNameShow(true));document.getElementById("nameX").addEventListener("click",()=>spNameShow(false));
+setTimeout(()=>safe("Perfil",spProfFill),0);
 function billsOn(dateStr){if(dateStr.slice(0,7)<START)return[];const d=new Date(dateStr+"T00:00");const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
   return fixas().filter(b=>inMon(b,dateStr.slice(0,7))&&b.day&&(b.dd?ymd(new Date(d.getFullYear(),d.getMonth(),ddD(b,dateStr.slice(0,7))))===dateStr:Math.min(b.day,last)===d.getDate()))}
 /* Marcações de vários dias: {date (primeiro dia), end (último dia)} */
@@ -4945,7 +4965,7 @@ function renderHouse(){if(typeof chatFabState==="function")chatFabState();
   document.getElementById("houseShared").hidden=!houseCode;
   document.getElementById("houseLocal").hidden=!!houseCode;
   if(houseCode){document.getElementById("houseCode").textContent=fmtCode(houseCode);renderPush()}
-  const ab=document.getElementById("accBox");ab.hidden=!(acct&&acct.email);document.getElementById("accEnd").hidden=ab.hidden;if(acct){document.getElementById("accEmail").textContent="Utilizador: "+userOf(acct.email);if(String(acct.email||"").endsWith("@"+USERDOMAIN))ls.set("casa-ultuser",userOf(acct.email))}
+  const ab=document.getElementById("accBox");ab.hidden=!(acct&&acct.email);document.getElementById("accEnd").hidden=ab.hidden;if(acct){document.getElementById("accEmail").textContent="Sessão iniciada como "+userOf(acct.email);document.getElementById("accEmail").dataset.u=userOf(acct.email);safe("Perfil",spProfFill);if(String(acct.email||"").endsWith("@"+USERDOMAIN))ls.set("casa-ultuser",userOf(acct.email))}
 }
 async function renderPush(){
   const meta=document.getElementById("pushMeta"), btn=document.getElementById("pushBtn");
@@ -8847,7 +8867,7 @@ document.addEventListener("click",e=>{const f=e.target.closest("[data-openfold]"
 renderFolders();setInterval(()=>{if(!document.getElementById("tab-inicio").hidden&&!openFold)safe("Pastas",renderFolders)},3000);
 /* Definições em separadores (como no iPhone): menu → Papel de Parede e Ecrã, Aplicações, Geral */
 function spOpen(k){const sec=document.getElementById("tab-definicoes");sec.dataset.sp=k||"";const t={ecra:"Papel de Parede e Ecrã",apps:"Aplicações",geral:"Geral"}[k];
-  sec.querySelector("h1.large").textContent=t||"Esta casa";const nb=sec.querySelector(".navback");nb.lastChild.textContent=k?"Definições":"Início";
+  sec.querySelector("h1.large").textContent=t||"Definições";const nb=sec.querySelector(".navback");nb.lastChild.textContent=k?"Definições":"Início";
   if(k==="ecra")buildHdrFonts();if(k==="apps")applyAppsOff();if(k==="geral")safe("Cópia",bkMeta);scrollTo(0,0)}
 document.addEventListener("click",e=>{const r=e.target.closest("button[data-sp]");if(r){if(r.dataset.go){e.stopPropagation();show(r.dataset.go)}spOpen(r.dataset.sp);return}
   const nb=e.target.closest("#tab-definicoes .navback");if(nb&&document.getElementById("tab-definicoes").dataset.sp){e.preventDefault();e.stopPropagation();spOpen("")}},true);
@@ -9334,7 +9354,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v636";
+const APPV="casa-v637";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
@@ -9360,7 +9380,7 @@ async function checkUpdate(force){if(!navigator.onLine||(!force&&Date.now()-updC
     const nova=v&&v!==APPV;updShow(nova,v);return nova}catch(e){return null}}
 /* pontinho na roda sempre que há versão nova; o balão sai da roda, e "Agora não" cala-o até à versão seguinte */
 let updCalada="";
-function updShow(nova,v){const g=document.getElementById("gear"), b=document.getElementById("updBar");if(g)g.classList.toggle("nova",!!nova);
+function updShow(nova,v){const g=document.getElementById("gear"), b=document.getElementById("updBar");{const av=document.getElementById("appVer");if(av)av.innerHTML=nova?`<span class="spnew">Nova versão</span>`:`Versão ${APP_MAJOR}`}if(g)g.classList.toggle("nova",!!nova);
   const mostrar=!!nova&&v!==updCalada;b.hidden=!mostrar;if(!mostrar)return;
   const r=g&&!g.hidden&&g.offsetParent?g.getBoundingClientRect():null;
   if(r&&r.bottom>0){b.style.top=(r.bottom+14)+"px";b.style.setProperty("--seta",Math.max(14,Math.min(innerWidth-12-r.left-r.width/2-10,280))+"px")}else{b.style.top="";b.style.removeProperty("--seta")}
