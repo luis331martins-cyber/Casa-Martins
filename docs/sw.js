@@ -1,7 +1,7 @@
 /* Service worker: guarda a app para funcionar sem rede e mostra as notificações push.
    Ao mudar ficheiros da app, sobe a versão para os telemóveis irem buscar a nova. */
-const VERSION="casa-v633";
-const SHELL=["./","index.html","casa-firebase.js","firebase-config.js","manifest.json",
+const VERSION="casa-v634";
+const SHELL=["./","index.html","casa-firebase.js","firebase-config.js","manifest.json","qr.js?v=1",
   "icons/casam.svg","icons/casam-180.png","icons/casam-192.png","icons/casam-512.png",
   ...["despensa","carne","lista","comer","plano","despesas","creditos","cartoes","poupancas","docs","meds","saude","carro","videos","jogos","gear","anos","escola","viagens","casa","eventos"].map(n=>`icons/3d/${n}.webp`)];
 const SDK=["app","auth","firestore","messaging"].map(n=>`https://www.gstatic.com/firebasejs/12.19.0/firebase-${n}.js`);

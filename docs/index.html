@@ -1485,6 +1485,19 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 .aptile .api{width:44px;height:44px;border-radius:12px;background:var(--c);display:grid;place-items:center;font-size:24px;margin-bottom:6px}
 .aptile b{font-size:17px}.aptile small{font-size:12px;color:var(--muted)}
 .aptile .apdot{position:absolute;top:14px;right:14px;width:10px;height:10px;border-radius:50%;background:#34c759}
+
+.wfqr{background:#fff;border-radius:18px;padding:14px;width:min(260px,70vw);aspect-ratio:1;margin:4px auto;display:grid;place-items:center}
+.wfqr svg{width:100%;height:100%}
+
+/* 26/12: resumo do mês */
+.mstri{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px;background:var(--fill);border-radius:14px;padding:10px 6px}
+.mstri small{display:block;color:var(--muted);font-size:12px}.mstri b{font-size:18px;font-variant-numeric:tabular-nums}
+.msbars{display:flex;flex-direction:column;gap:10px}
+.msbt{display:flex;gap:8px;align-items:baseline;font-size:14px}.msbt span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msbar{position:relative;height:8px;border-radius:4px;background:var(--fill);margin-top:4px}.msbar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.msbar s{position:absolute;top:-3px;width:2px;height:14px;background:var(--fg);opacity:.6;border-radius:1px}
+.msd{font-size:12px;font-weight:600}.msd.up{color:var(--bad)}.msd.dn{color:#34c759}
+.msl{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:4px 0}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -1910,6 +1923,7 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
     <div id="lgBox" data-apb="lg"></div>
     <div id="enTeka" data-apb="teka"></div>
     <div id="enDyson" data-apb="dyson"></div>
+    <div id="shBox" data-apb="shelly"></div>
   </section>
   <section id="tab-carro" class="group" style="gap:16px" hidden>
     <nav class="navbar"><button class="navback" type="button" data-go="inicio"><svg viewBox="0 0 12 21" aria-hidden="true"><path d="M10.5 1.5 1.5 10.5l9 9"/></svg>Início</button><span class="navtitle" aria-hidden="true">Carro</span><span></span></nav>
@@ -2266,6 +2280,7 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
         </div>
         <div id="hmSpBox" class="group"></div>
         <div id="budNone" class="empty">Ainda não há gastos do mês.<br>Toca em <b>＋ Adicionar</b> para criar, por exemplo, Supermercado.</div>
+        <button class="back" type="button" data-msum="" style="align-self:flex-start">📋 Resumo do mês ›</button>
         <button class="back" type="button" data-go="graficos" style="align-self:flex-start">📊 Ver o gráfico dos gastos ›</button>
       </div>
       <div data-ctp="cartao" class="group" style="gap:8px">
@@ -4641,7 +4656,7 @@ function agShort(t){let n=alClean(t).replace(/\s+\d{4}\b/g,"").replace(/^🩺\s*
 const agSize=()=>{try{return localStorage.getItem("casa-agsize")||"p"}catch(e){return"p"}};
 /* nome curto por baixo do ícone (1–2 palavras); o nome inteiro fica no toque e no leitor de ecrã */
 function alShort(a){let n=alClean(a.name).replace(/\s+às\s+\d.*$/,"");const cut=t=>{t=t.trim();const w=t.split(/\s+/);let o="";for(const x of w){if((o+" "+x).trim().length>14)break;o=(o+" "+x).trim()}return o||t.slice(0,13)+"…"};let m;
-  if(/produtos? para comprar/.test(n))return"Compras";if(/^Atualizar \d+ valor/.test(n))return"Valores "+(n.match(/de (\S+)/)||["",""])[1];
+  if(/produtos? para comprar/.test(n))return"Compras";if(/^Resumo de/.test(n))return n;if(/^Atualizar \d+ valor/.test(n))return"Valores "+(n.match(/de (\S+)/)||["",""])[1];
   if(/não há aulas/.test(n))return(m=n.match(/^(\S+):/))?"Sem aulas "+m[1]:"Sem aulas";if(/cópia de segurança/.test(n))return"Cópia";
   if(/gastou hoje em casa/.test(n))return"Gastos casa";if(/bilha de gás/.test(n))return"Gás";if(/^Faltam presentes/.test(n))return"Presentes";
   if(m=n.match(/aniversário de (.+)$/i))return cut(m[1]);if(m=n.match(/^Levantar .*bolo.* de (.+?) (hoje|amanhã)/))return"Bolo "+cut(m[1]);
@@ -4654,7 +4669,7 @@ function alShort(a){let n=alClean(a.name).replace(/\s+às\s+\d.*$/,"");const cut
 function alIconsHTML(A){return`<div class="alicons">${A.map(a=>{const [k,c]=alKind(a), nm=alClean(a.name), m=nm.match(/^(?:Atualizar )?(\d{1,3})\b/)||nm.match(/^Faltam presentes para (\d{1,3})/), n=m?m[1]:"", lb=alShort(a);
   return`<button class="alicon" ${alAttr(a)} aria-label="${esc(nm+(a.meta?" · "+a.meta:""))}"><span class="aii" style="background:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ALI[k]}</svg>${n?`<b>${esc(n)}</b>`:""}</span><span class="ail">${esc(lb.charAt(0).toUpperCase()+lb.slice(1))}</span></button>`}).join("")}</div>`}
 let hojeTab="", hojeMore=false, hojeA=[];
-function alAttr(a){return a.lev?`data-levask="${a.lev}"`:a.rd?`data-rdask="${a.rd}|${a.rdk}"`:a.cake?`data-cakeask="${a.cake}"`:a.uask?`data-useask="1"`:a.fat?`data-fatask="${a.fat}"`:`data-go="${a.go}"${a.acr?' data-ctab="receitas"':""}${a.bk?' data-sp="geral"':""}${a.day?` data-alday="${a.day}"`:""}`}
+function alAttr(a){return a.msum?`data-msum="${a.msum}"`:a.lev?`data-levask="${a.lev}"`:a.rd?`data-rdask="${a.rd}|${a.rdk}"`:a.cake?`data-cakeask="${a.cake}"`:a.uask?`data-useask="1"`:a.fat?`data-fatask="${a.fat}"`:`data-go="${a.go}"${a.acr?' data-ctab="receitas"':""}${a.bk?' data-sp="geral"':""}${a.day?` data-alday="${a.day}"`:""}`}
 function renderHoje(G,meal){const box=document.getElementById("alerts"), A=hojeA;if(!box)return;
   const tab=hojeTab==="ag"&&G.length||!A.length?"ag":"al", N=3;
   const R=tab==="al"?A.map(a=>{const [k,c]=alKind(a);return`<button class="hjrow" ${alAttr(a)}><span class="alic" style="background:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ALI[k]}</svg></span><span class="hjt"><span class="name">${esc(alClean(a.name))}</span>${a.meta?`<small>${esc(a.meta)}</small>`:""}</span><span class="go">›</span></button>`})
@@ -4737,6 +4752,8 @@ function renderAlerts(){setTimeout(()=>{if(typeof renderFolders==="function")saf
   /* Valores do mês seguinte por atualizar (a partir do dia 20) */
   if(typeof askPending==="function"){const P=askPending();if(P.length)A.push({o:1,cls:"warn",dot:"bl",go:"despesas",name:`Atualizar ${P.length} valor${P.length===1?"":"es"} de ${[...new Set(P.map(x=>mFull(x.k).split(" de ")[0]))].join(" e ")}`,meta:P.map(x=>x.b.name).join(", ")})}
   const toBuy=items.filter(i=>i.lvl<2&&!skipOn(i)&&!i.cart).length;
+  {const kc=houseKey(new Date()), kp=kPrev(kc), st=houseStart(kc), dd=Math.floor((Date.now()-st)/864e5);let seen=false;try{seen=!!localStorage.getItem("casa-msum-"+kp)}catch(e){}
+   if(dd>=0&&dd<6&&!seen&&bills.some(isBud))A.push({o:3,cls:"",dot:"bl",go:"despesas",msum:kp,name:`Resumo de ${mFull(kp).split(" de ")[0]}`,meta:"Quanto entrou, saiu e em quê"})}
   if(toBuy)A.push({o:4,cls:"",dot:"ex",go:"lista",name:`${toBuy} produto${toBuy===1?"":"s"} para comprar`,meta:"Ver a lista de compras"});
   A.sort((a,b)=>a.o-b.o);
   hojeA=A;document.getElementById("alertSec").hidden=!A.length&&alStyle()!=="H";
@@ -6132,7 +6149,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-bdbuy]");i
 document.addEventListener("change",e=>{const t=e.target.closest("[data-hfct]");if(!t)return;const l=t.closest("form").querySelector("[data-hfctl]");l.hidden=!t.checked;if(t.checked)l.querySelector("input").focus()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-evtbuy]");if(!b)return;hfPreset={step:"card",gift:"e:"+b.dataset.evtbuy};document.getElementById("hFab").click()});
 document.getElementById("hFab").addEventListener("click",()=>{const o=document.createElement("div");o.className="rdovl";
-  const act=[["comprei","🧺","Comprei para casa","Iogurtes, leite, fruta… soma em casa","#30b0c7"],["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"]];
+  const act=[["comprei","🧺","Comprei para casa","Iogurtes, leite, fruta… soma em casa","#30b0c7"],["baixa","➖","Dar baixa","Gastou-se algo de casa","#ff9500"],["lista","🛒","Juntar à lista","Para comprar","#34c759"],["wifi","📶","Wi-Fi visitas","Mostrar o código QR","#0a84ff"]];
   const step=[["card","💳","Compra no cartão","Débito ou crédito","#5856d6"],["casa","🛍️","Compras","Para a casa, com garantia","#a2845e"]];
   const home=()=>`<div class="rdh" style="margin:0">O que queres fazer?</div>
     <div class="hfgrid">${act.map(([k,e,t,d,c])=>`<button type="button" class="hfa" data-qk="${k}" style="--c:${c}"><i>${e}</i><b>${t}</b><small>${d}</small></button>`).join("")}${step.map(([k,e,t,d,c])=>`<button type="button" class="hfa" data-hfstep="${k}" style="--c:${c}"><i>${e}</i><b>${t}</b><small>${d}</small></button>`).join("")}</div>
@@ -6196,7 +6213,7 @@ document.getElementById("hFab").addEventListener("click",()=>{const o=document.c
     if(B){const k=houseKey(new Date(d+"T12:00"));putBill({...B,spent:{...(B.spent||{}),[k]:[...spends(B,k),{v,d:+d.slice(8,10),pm:pmOf(d,k),...(nm?{n:nm}:{}),...(ml?{ml}:{}),ab:v,abk:a.id}]}});spendBank(B,v,a.id);toast(`🏦 ${eur(v)}${nm?" · "+nm:""} · em ${B.name}`);if(gn)setTimeout(()=>toast(`🎁 Presente de ${gn} marcado como comprado`),2600)}
     else{const na={...a,bal:Math.round(((+a.bal||0)-v)*100)/100,at:Date.now(),mv:[...(a.mv||[]),{v:-v,d,...(nm?{n:nm}:{})}].slice(-60)};putBill(na);toast(`🏦 ${bankLabel(a.name)}: −${eur(v)}${nm?" · "+nm:""} · saldo ${eur(na.bal)}`)}});
   document.body.appendChild(o);draw(hfPreset&&hfPreset.step||"");hfPreset=null});
-document.addEventListener("click",e=>{const t=e.target.closest("[data-qk]");if(!t)return;const k=t.dataset.qk;
+document.addEventListener("click",e=>{const t=e.target.closest("[data-qk]");if(!t)return;const k=t.dataset.qk;if(k==="wifi"){setTimeout(wifiOpen,60);return}
   if(k==="comprei"){show("lista");setTimeout(()=>{pickReg=true;regAdd=true;const b=document.getElementById("pickBox");b.hidden=false;pickSel={};pickQ="";pickCat="";pickRender();b.scrollIntoView({block:"start",behavior:"smooth"})},80)}
   else if(k==="baixa"){show("despensa");setTimeout(()=>{const b=document.getElementById("useBox");if(b&&b.hidden)document.getElementById("useOpen").click()},80)}
   else if(k==="lista"){show("lista");setTimeout(()=>{if(document.getElementById("sJoin").hidden)document.getElementById("sJoinBtn").click()},80)}
@@ -7175,16 +7192,67 @@ function gasLvlAsk(id){const b=bills.find(x=>x.id===id);if(!b||document.querySel
   document.body.appendChild(o);setTimeout(()=>{const i=o.querySelector("#gasP");if(i)i.focus()},100)}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-gaslvl]");if(t&&!t.classList.contains("rdovl"))gasLvlAsk(t.dataset.gaslvl)});
 const DYSON_GO="dyson://";
+/* 26/12: Shelly (tomadas e interruptores) pela Shelly Cloud. A chave fica só neste iPhone (casa-shelly);
+   os nomes e o "não desligar" (ex.: arca) ficam nos dados da casa (bill "shelly-cfg"), para os dois telemóveis. */
+let shLive=null, shErr="", shBusy=false, shAt=0;
+const shKey=()=>{try{return JSON.parse(localStorage.getItem("casa-shelly")||"null")}catch(e){return null}};
+const shCfg=()=>bills.find(b=>b.id==="shelly-cfg")||{id:"shelly-cfg",kind:"flag",dev:{}};
+function shSummary(){if(!shKey())return"Por ligar";if(!shLive)return shErr?"Sem ligação":"…";const L=Object.values(shLive), on=L.filter(d=>d.on).length;return`${L.length} aparelho${L.length===1?"":"s"}${on?` · ${on} ligado${on===1?"":"s"}`:""}`}
+async function shCall(path,params,k){k=k||shKey();const body=new URLSearchParams({...params,auth_key:k.key});
+  const r=await fetch(`https://${k.srv}${path}`,{method:"POST",body});const j=await r.json();if(!j.isok)throw new Error((j.errors&&Object.keys(j.errors)[0])||"a Shelly não aceitou");return j.data}
+function shConv(id,st){const sw=st["switch:0"]||(st.relays&&{output:st.relays[0].ison})||null, mt=st["switch:0"]||(st.meters&&{apower:st.meters[0].power})||{}, tp=st["temperature:0"]||st.tmp, hm=st["humidity:0"]||st.hum;
+  return{id,on:sw?!!sw.output:null,w:mt.apower!=null?+mt.apower:null,kwh:sw&&sw.aenergy?+(sw.aenergy.total/1000).toFixed(2):null,t:tp?(tp.tC!=null?tp.tC:tp.value):null,h:hm?(hm.rh!=null?hm.rh:hm.value):null,online:st.cloud?st.cloud.connected!==false:true,model:(st.sys&&st.sys.device&&st.sys.device.model)||st.code||""}}
+async function shLoad(force){const k=shKey();if(!k||shBusy)return;if(!force&&Date.now()-shAt<15e3)return;shBusy=true;
+  try{const d=await shCall("/device/all_status",{show_info:"true"});const S=d.devices_status||{}, out={};for(const id in S)out[id]=shConv(id,S[id]);shLive=out;shErr=""}
+  catch(e){shErr=e instanceof TypeError?"o iPhone não conseguiu falar com a Shelly":e.message}
+  shAt=Date.now();shBusy=false;safe("Shelly",renderShelly)}
+async function shSet(id,on){const c=(shCfg().dev||{})[id]||{};if(!on&&c.keep&&!confirm(`${c.name||"Este aparelho"} está marcado para não desligar. Desligar mesmo?`))return;
+  toast(on?"A ligar…":"A desligar…");const k=shKey(), body=new URLSearchParams({id,channel:"0",turn:on?"on":"off",auth_key:k.key});
+  try{await shCall("/device/relay/control",{id,channel:"0",turn:on?"on":"off"});toast(on?"Ligado ✓":"Desligado ✓")}
+  catch(e){if(e instanceof TypeError){try{await fetch(`https://${k.srv}/device/relay/control`,{method:"POST",body,mode:"no-cors"});toast("Enviado ✓ (a confirmar)")}catch(x){toast("Sem ligação à Shelly");return}}else{toast("A Shelly não aceitou: "+e.message);return}}
+  if(shLive&&shLive[id])shLive[id].on=on;safe("Shelly",renderShelly);setTimeout(()=>shLoad(true),2500)}
+function renderShelly(){const el=document.getElementById("shBox");if(!el)return;const k=shKey(), C=shCfg().dev||{};
+  const form=`<details${k?"":" open"} style="margin-top:6px"><summary style="font-weight:600;color:var(--accent)">🔑 ${k?"Chave da Shelly neste iPhone":"Ligar a Shelly"}</summary>
+    <p class="note" style="margin:6px 0">Na app <b>Shelly Smart Control</b>: ☰ → Definições do utilizador → <b>Chave de autorização da cloud</b> → “Obter chave”. Copia o <b>servidor</b> (ex.: shelly-123-eu.shelly.cloud) e a <b>chave</b>. Ficam só neste iPhone.</p>
+    <input id="shS" placeholder="Servidor (ex.: shelly-123-eu.shelly.cloud)" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(k&&k.srv||"")}" style="margin-bottom:6px">
+    <div style="display:flex;gap:8px"><input id="shK" type="password" autocomplete="off" placeholder="Chave" style="flex:1;min-width:0"><button type="button" class="btn" data-shkey="1" style="width:auto;padding:0 14px">Guardar</button></div>
+    ${k?`<button type="button" class="back" data-shdel="1" style="color:var(--bad);margin-top:6px">Tirar a chave deste iPhone</button>`:""}</details>`;
+  if(!k){el.innerHTML=`<div class="encard"><div class="enhead"><b>💡 Shelly</b><small>tomadas e interruptores</small></div><p class="note" style="margin:0">Quando as Shelly estiverem montadas e na app Shelly, liga-as aqui para veres o consumo e ligar/desligar.</p>${form}</div>`;return}
+  const L=Object.values(shLive||{}).sort((a,b)=>(C[a.id]&&C[a.id].name||a.id).localeCompare(C[b.id]&&C[b.id].name||b.id,"pt")), ago=Math.round((Date.now()-shAt)/6e4);
+  const btn=(cls,ic,lb,attr)=>`<button type="button" class="enact ${cls}" ${attr}><span>${ic}</span>${lb}</button>`;
+  el.innerHTML=`<div class="encard"><div class="enhead"><b>💡 Shelly</b><small>${shBusy?"a atualizar…":!shAt?"":ago<1?"agora":`há ${ago} min`} · <button type="button" class="back" data-shref="1" style="font-size:inherit;padding:0">🔄</button></small></div>
+    ${shErr?`<p class="note" style="margin:0;color:var(--bad)">Não deu para falar com a Shelly (${esc(shErr)}). Confirma o servidor e a chave.</p>`:""}
+    ${!shLive&&!shErr?`<p class="note" style="margin:0">A procurar os aparelhos…</p>`:shLive&&!L.length?`<p class="note" style="margin:0">A Shelly ainda não tem aparelhos nesta conta.</p>`:""}
+    ${L.map(d=>{const c=C[d.id]||{}, nm=c.name||d.model||"Shelly", sens=d.on==null&&d.t!=null;
+      return`<div class="endev"><div class="enic${d.on?" on":""}">${c.ic||(sens?"🌡️":"🔌")}</div><div><div class="nm">${esc(nm)} <button type="button" class="back" data-shname="${d.id}" style="padding:0;font-size:13px">✎</button></div>
+        <span class="enpill${d.on?" on":""}">${!d.online?"Sem ligação":sens?`${d.t}°C${d.h!=null?` · ${Math.round(d.h)}%`:""}`:d.on?"Ligado":"Desligado"}${d.w!=null&&d.on?` · ${Math.round(d.w)} W`:""}</span>${c.keep?` <span class="enpill">🔒 não desligar</span>`:""}</div></div>
+        ${d.kwh!=null?`<div class="enmeta"><span>⚡ ${String(d.kwh).replace(".",",")} kWh no total</span></div>`:""}
+        ${d.on!=null?`<div class="enacts">${d.on?btn(c.keep?"":"","⏼","Desligar",`data-shset="${d.id}|0"`):btn("pri","⏻","Ligar",`data-shset="${d.id}|1"`)}${btn("",c.keep?"🔓":"🔒",c.keep?"Pode desligar":"Não desligar",`data-shkeep="${d.id}"`)}</div>`:""}`}).join(`<hr style="border:0;border-top:.5px solid var(--line);margin:0">`)}
+    ${form}</div>`;
+  shLoad(false);if(typeof renderApTiles==="function")renderApTiles()}
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-shkey],[data-shdel],[data-shref],[data-shset],[data-shname],[data-shkeep]");if(!t)return;
+  if(t.dataset.shref){shLoad(true);renderShelly();return}
+  if(t.dataset.shdel){if(!confirm("Tirar a chave da Shelly deste iPhone?"))return;try{localStorage.removeItem("casa-shelly")}catch(x){}shLive=null;renderShelly();return}
+  if(t.dataset.shkey){const srv=(document.getElementById("shS").value||"").trim().replace(/^https?:\/\//,"").replace(/\/.*$/,""), key=(document.getElementById("shK").value||"").trim();
+    if(!/\.shelly\.cloud$/.test(srv)){toast("O servidor acaba em .shelly.cloud");return}if(key.length<20){toast("Cola a chave da Shelly");return}
+    t.disabled=true;t.textContent="A testar…";try{await shCall("/device/all_status",{},{srv,key});localStorage.setItem("casa-shelly",JSON.stringify({srv,key}));toast("Shelly ligada ✓");shLoad(true)}
+    catch(x){toast(x instanceof TypeError?"O iPhone não conseguiu falar com a Shelly":"A Shelly não aceitou: "+x.message);t.disabled=false;t.textContent="Guardar"}return}
+  const cfg=shCfg(), dev={...(cfg.dev||{})};
+  if(t.dataset.shname){const id=t.dataset.shname, c=dev[id]||{}, n=prompt("Nome deste aparelho (ex.: Arca, Lareira, Candeeiro da sala)",c.name||"");if(n==null)return;
+    const ic=/arca|congel|frigo/i.test(n)?"🧊":/lareira|aquec/i.test(n)?"🔥":/desumid/i.test(n)?"💧":/candeeiro|luz|l[aâ]mpada/i.test(n)?"💡":/m[aá]quina|caf[eé]/i.test(n)?"☕":/tv|televis/i.test(n)?"📺":"";
+    dev[id]={...c,name:n.trim().slice(0,30),ic,keep:c.keep!=null?c.keep:/arca|congel|frigo/i.test(n)};putBill({...cfg,dev});setTimeout(renderShelly,50);return}
+  if(t.dataset.shkeep){const id=t.dataset.shkeep;dev[id]={...(dev[id]||{}),keep:!(dev[id]||{}).keep};putBill({...cfg,dev});setTimeout(renderShelly,50);return}
+  if(t.dataset.shset){const [id,v]=t.dataset.shset.split("|");shSet(id,v==="1")}});
 /* 25/12 (pedido): Aparelhos em quadrados, um por marca; ao tocar, aparecem os aparelhos dessa marca */
 let apOpen="";
 function renderApTiles(){const box=document.getElementById("apTiles");if(!box)return;
   const lgN=((lgLive&&!lgLiveErr?lgLive:(lgDoc()||{}).devs)||[]), lgRun=lgN.filter(d=>lgOn(d)).length;
-  const B=[["lg","LG ThinQ","🔌","#a50034",lgN.length?`${lgN.length} aparelho${lgN.length===1?"":"s"}${lgRun?` · ${lgRun} a trabalhar`:""}`:"Máquinas e micro-ondas"],["teka","Teka","🍳","#e3000f","Forno e exaustor"],["dyson","Dyson","🌀","#5a5a5f","Aspirador e PencilWash"]];
+  const B=[["lg","LG ThinQ","🔌","#a50034",lgN.length?`${lgN.length} aparelho${lgN.length===1?"":"s"}${lgRun?` · ${lgRun} a trabalhar`:""}`:"Máquinas e micro-ondas"],["teka","Teka","🍳","#e3000f","Forno e exaustor"],["dyson","Dyson","🌀","#5a5a5f","Aspirador e PencilWash"],["shelly","Shelly","💡","#2f6fe4",shSummary()]];
   box.hidden=!!apOpen;document.getElementById("apBack").hidden=!apOpen;
   document.querySelectorAll("#tab-aparelhos [data-apb]").forEach(x=>x.hidden=x.dataset.apb!==apOpen);
   box.innerHTML=B.map(([k,n,ic,c,m])=>`<button type="button" class="aptile" data-apbrand="${k}" style="--c:${c}"><span class="api">${ic}</span><b>${n}</b><small>${esc(m)}</small>${k==="lg"&&lgRun?'<i class="apdot"></i>':""}</button>`).join("")}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-apbrand]");if(!t)return;apOpen=t.dataset.apbrand;renderApTiles();window.scrollTo(0,0)});
-function renderEnergia(){safe("LG",renderLg);safe("Aparelhos",renderApTiles);
+function renderEnergia(){safe("LG",renderLg);safe("Shelly",renderShelly);safe("Aparelhos",renderApTiles);
   /* Teka (forno e exaustor): a Teka Home não tem ligação para outras apps — abre-se a app por um atalho do iPhone "Teka Home" */
   const T=document.getElementById("enTeka");if(T)T.innerHTML=`<div class="encard"><div class="enhead"><b>🍳 Teka</b><small>forno e exaustor</small></div>
     <div class="endev"><div class="enic">🔥</div><div><div class="nm">Forno e exaustor</div><span class="enpill">Controla na app Teka Home</span></div></div>
@@ -9186,7 +9254,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v633";
+const APPV="casa-v634";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
@@ -9224,6 +9292,55 @@ async function doUpdate(){toast("A atualizar…");
 document.getElementById("updGo").addEventListener("click",()=>{document.getElementById("updTxt").textContent="A atualizar…";document.getElementById("updLater").hidden=true;doUpdate()});
 document.getElementById("updLater").addEventListener("click",()=>{const b=document.getElementById("updBar");updCalada=b.dataset.v||"";b.hidden=true});
 /* Pedido (22/12): instalar como o Rumo e a OnAir — perfil do iPhone (Casa.mobileconfig) que põe o ícone no ecrã principal */
+/* 26/12 (pedido): Wi-Fi para visitas — código QR que a câmara do telemóvel lê para entrar na rede. Fica nos dados da casa (os dois telemóveis veem). */
+let qrReady=null;
+function qrLoad(){return qrReady||(qrReady=new Promise((ok,no)=>{if(window.qrcode)return ok();const sc=document.createElement("script");sc.src="qr.js?v=1";sc.onload=()=>{try{qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"]}catch(e){}ok()};sc.onerror=()=>{qrReady=null;no()};document.head.appendChild(sc)}))}
+const wifiEsc=t=>String(t||"").replace(/([\\;,:"])/g,"\\$1");
+function wifiOpen(edit){const W=bills.find(b=>b.id==="wifi-visitas"), o=document.createElement("div");o.className="rdovl";
+  const form=!W||edit;
+  o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="Wi-Fi para visitas"><div class="rdh">📶 Wi-Fi para visitas</div>${form?`
+    <div class="rdm">Escreve o nome da rede e a palavra-passe. Depois as visitas só têm de apontar a câmara ao código.</div>
+    <label class="f">Nome da rede<input id="wfS" value="${esc(W&&W.ssid||"")}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <label class="f">Palavra-passe<input id="wfP" value="${esc(W&&W.pw||"")}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <label class="tick"><span>Rede sem palavra-passe</span><input type="checkbox" class="switch" id="wfO"${W&&W.open?" checked":""}></label>
+    <button type="button" class="btn" data-wfsave="1">Guardar</button>${W?`<button type="button" class="btn danger" data-wfdel="1">Apagar</button>`:""}`
+    :`<div class="wfqr" id="wfQr"><p class="note">A preparar o código…</p></div>
+    <div style="text-align:center"><b style="font-size:20px">${esc(W.ssid)}</b>${W.open?`<div class="note">Sem palavra-passe</div>`:`<div class="note" style="margin-top:4px">Palavra-passe: <button type="button" class="back" data-wfshow="1" style="padding:0">mostrar</button><span id="wfPw" hidden style="font-family:ui-monospace,Menlo,monospace;user-select:all">${esc(W.pw)}</span></div>`}</div>
+    <p class="note" style="margin:0;text-align:center">Aponta a câmara do telemóvel da visita ao código e toca em “Ligar à rede”.</p>
+    ${W.open?"":`<button type="button" class="btn ghost" data-wfcopy="1">Copiar a palavra-passe</button>`}<button type="button" class="back" data-wfedit="1" style="align-self:center">Mudar a rede</button>`}
+    <button type="button" class="btn ghost" data-wfx="1">Fechar</button></div>`;
+  o.addEventListener("click",ev=>{const t=ev.target;if(t===o||t.closest("[data-wfx]")){o.remove();return}
+    if(t.closest("[data-wfedit]")){o.remove();wifiOpen(true);return}
+    if(t.closest("[data-wfshow]")){o.querySelector("#wfPw").hidden=false;t.closest("[data-wfshow]").hidden=true;return}
+    if(t.closest("[data-wfcopy]")){navigator.clipboard&&navigator.clipboard.writeText(W.pw).then(()=>toast("Palavra-passe copiada ✓"),()=>toast("Não deu para copiar"));return}
+    if(t.closest("[data-wfdel]")){if(!confirm("Apagar a rede das visitas?"))return;delBill("wifi-visitas");o.remove();toast("Apagada");return}
+    if(t.closest("[data-wfsave]")){const ss=o.querySelector("#wfS").value.trim(), pw=o.querySelector("#wfP").value, op=o.querySelector("#wfO").checked;
+      if(!ss){toast("Escreve o nome da rede");return}if(!op&&pw.length<8){toast("A palavra-passe do Wi-Fi tem pelo menos 8 letras");return}
+      putBill({id:"wifi-visitas",kind:"flag",ssid:ss,pw:op?"":pw,open:op});o.remove();setTimeout(()=>wifiOpen(),80)}});
+  document.body.appendChild(o);
+  if(!form)qrLoad().then(()=>{const q=qrcode(0,"M");q.addData(`WIFI:T:${W.open?"nopass":"WPA"};S:${wifiEsc(W.ssid)};${W.open?"":`P:${wifiEsc(W.pw)};`};`);q.make();
+    const el=o.querySelector("#wfQr");if(el)el.innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})}).catch(()=>{const el=o.querySelector("#wfQr");if(el)el.innerHTML=`<p class="note">Sem rede para preparar o código. Tenta outra vez.</p>`})}
+/* 26/12 (pedido): Resumo do mês — entrou, saiu, sobrou; gastos por tipo comparados com o mês anterior; o que mais subiu; maiores gastos */
+function kPrev(k){return ymOf(new Date(+k.slice(0,4),+k.slice(5)-2,1))}
+function msumOpen(k){k=k||mKey();const p=kPrev(k), A=contas(), fx=fixas().filter(b=>inMon(b,k)), bud=A.filter(isBud), inc=bills.filter(isInc);
+  const got=inc.reduce((t,b)=>t+paidAmt(b,k),0), prev=inc.reduce((t,b)=>t+planned(b,k),0), entrou=got||prev, fixT=fx.reduce((t,b)=>t+planned(b,k),0), G=bud.map(b=>({b,v:spentOf(b,k),pv:spentOf(b,p)})).filter(x=>x.v||x.pv).sort((a,c)=>c.v-a.v);
+  const gT=G.reduce((t,x)=>t+x.v,0), gP=G.reduce((t,x)=>t+x.pv,0), saiu=fixT+gT, mx=Math.max(1,...G.map(x=>Math.max(x.v,x.pv)));
+  const pc=(a,b)=>b>0?Math.round((a-b)/b*100):null, dl=(a,b)=>{const q=pc(a,b);return q==null?"":`<span class="msd ${q>0?"up":"dn"}">${q>0?"▲":"▼"} ${Math.abs(q)}%</span>`};
+  const sub=G.filter(x=>x.pv>0&&x.v-x.pv>5).sort((a,c)=>(c.v-c.pv)-(a.v-a.pv)).slice(0,3);
+  const top=bud.flatMap(b=>spends(b,k).map(x=>({...x,bn:b.name}))).sort((a,c)=>(+c.v||0)-(+a.v||0)).slice(0,3);
+  const nm=mFull(k).split(" de ")[0], pn=mFull(p).split(" de ")[0];
+  try{localStorage.setItem("casa-msum-"+k,"1")}catch(e){}
+  const o=document.createElement("div");o.className="rdovl";o.innerHTML=`<div class="rdsheet" role="dialog" aria-label="Resumo do mês"><div class="rdh">📋 Resumo de ${nm}</div>
+    <div class="mstri"><div><small>${got?"Entrou":"Entra (previsto)"}</small><b style="color:#34c759">${eur(entrou)}</b></div><div><small>Saiu</small><b>${eur(saiu)}</b></div><div><small>Sobrou</small><b style="color:${entrou-saiu<0?"var(--bad)":"var(--accent)"}">${entrou?eur(entrou-saiu):"—"}</b></div></div>
+    <p class="note" style="margin:0">Contas fixas ${eur(fixT)} · Gastos do mês ${eur(gT)}${gP?` (${pn}: ${eur(gP)}) ${dl(gT,gP)}`:""}</p>
+    ${G.length?`<div class="hfl">Gastos do mês, comparados com ${pn}</div><div class="msbars">${G.map(x=>`<div class="msb"><div class="msbt"><span>${esc(x.b.name)}</span><b>${eur(x.v)}</b>${dl(x.v,x.pv)}</div><div class="msbar"><i style="width:${x.v/mx*100}%"></i><s style="left:${x.pv/mx*100}%"></s></div></div>`).join("")}</div><p class="note" style="margin:0">O tracinho mostra ${pn}.</p>`:""}
+    ${sub.length?`<div class="hfl">O que mais subiu</div>${sub.map(x=>`<div class="msl"><span>${esc(x.b.name)}</span><b style="color:var(--bad)">+${eur(x.v-x.pv)}</b></div>`).join("")}`:""}
+    ${top.length?`<div class="hfl">Maiores gastos</div>${top.map(x=>`<div class="msl"><span>${esc(x.n||x.bn)} <small style="color:var(--muted)">· ${esc(x.bn)}</small></span><b>${eur(+x.v||0)}</b></div>`).join("")}`:""}
+    <div style="display:flex;gap:8px"><button type="button" class="btn ghost" data-msk="${kPrev(k)}">‹ ${pn}</button>${k<mKeyNow()?`<button type="button" class="btn ghost" data-msk="${kNext(k)}">${mFull(kNext(k)).split(" de ")[0]} ›</button>`:""}</div>
+    <button type="button" class="btn ghost" data-msx="1">Fechar</button></div>`;
+  o.addEventListener("click",e=>{const t=e.target;if(t===o||t.closest("[data-msx]")){o.remove();return}const m=t.closest("[data-msk]");if(m){o.remove();msumOpen(m.dataset.msk)}});document.body.appendChild(o)}
+function mKeyNow(){return houseKey(new Date())}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-msum]");if(!t)return;e.preventDefault();e.stopPropagation();msumOpen(t.dataset.msum||mKey());safe("Alertas",renderAlerts)},true);
 const INST_URL="https://luis331martins-cyber.github.io/Casa-Martins/Casa.mobileconfig";
 /* na app aberta pelo perfil (?perfil=1, ou depois de Colar o aspeto) já não é preciso Instalar nem Passar o aspeto */
 if(/[?&]perfil=1/.test(location.search)){ls.set("casa-perfil","1");history.replaceState(null,"",location.pathname+location.hash)}
