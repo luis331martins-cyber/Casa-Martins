@@ -23,6 +23,25 @@ service cloud.firestore {
         && request.resource.data.code.size() <= 40;
     }
 
+    // Norteo, posição ao vivo: um documento por viagem, com um nome secreto de 32 letras que só vai no link.
+    // Quem tem o link lê sem conta, mas o conteúdo está cifrado com uma chave que também só está no link.
+    // Vinte minutos depois da última escrita deixa de se poder ler. Não se podem listar viagens.
+    function vivoCerto() {
+      return signedIn()
+        && request.resource.data.keys().hasOnly(['by', 'visto', 'c'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.visto == request.time
+        && request.resource.data.c is string
+        && request.resource.data.c.size() < 2000;
+    }
+    match /aovivo/{id} {
+      allow get: if resource.data.visto > request.time - duration.value(20, 'm');
+      allow list: if false;
+      allow create: if id.matches('^[A-Z2-9]{32}$') && vivoCerto();
+      allow update: if vivoCerto() && resource.data.by == request.auth.uid;
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+
     match /households/{code} {
       allow get: if isMember(code);
       allow list: if false;
