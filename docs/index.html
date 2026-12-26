@@ -1509,6 +1509,11 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
 .irsit{background:var(--fill);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .irsh{display:flex;justify-content:space-between;gap:8px}.irsh span{display:flex;flex-direction:column}.irsh small{color:var(--muted);font-size:12px}
 .irscfg{display:flex;flex-direction:column;gap:8px}.irscr{display:flex;gap:8px}.irscr input{min-width:0;flex:1}
+
+/* 26/12: manutenção e cópias */
+.mnrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:.5px solid var(--line)}.mnrow:first-of-type{border-top:0}
+.mnic{font-size:22px;width:28px;text-align:center;flex:none}.mnn{flex:1;min-width:0;display:flex;flex-direction:column;font-size:15px}.mnn small{color:var(--muted);font-size:12px}
+.mnev{width:56px;flex:none;text-align:center}.qchip.on{background:var(--accent);color:#fff}
 </style>
 <script>try{var w=localStorage.getItem("casa-fundo")||"verao";if(/^v-/.test(w))w="verao";var d=document.documentElement,tm=localStorage.getItem("casa-tema")||"light";d.dataset.wall=w;if(tm!=="auto")d.dataset.theme=tm;
   if(w==="custom"){var c=JSON.parse(localStorage.getItem("casa-fundo-custom")||"null");if(c&&c.css)d.style.setProperty("--wall",c.css);else d.dataset.wall="jardim"}}
@@ -1747,7 +1752,7 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
       <button class="back" type="button" id="leaveHouse" hidden style="align-self:flex-start;color:var(--muted);font-weight:500">Sair desta casa neste telemóvel</button>
     </div>
     <div class="item" style="display:flex;flex-direction:column;align-items:stretch;gap:8px">
-      <div style="min-width:0"><div class="name">Cópia de segurança</div><div class="seg" role="group" aria-label="Lembrar" style="display:grid;grid-template-columns:repeat(3,1fr);margin:6px 0"><button type="button" data-bkper="7">Semanal</button><button type="button" data-bkper="30">Mensal</button><button type="button" data-bkper="0">Não lembrar</button></div><div class="meta" id="bkMeta">Guarda tudo num ficheiro (ex.: no iCloud). Uma vez por mês chega.</div></div>
+      <div style="min-width:0"><div class="name">Cópia de segurança</div><div class="seg" role="group" aria-label="Lembrar" style="display:grid;grid-template-columns:repeat(3,1fr);margin:6px 0"><button type="button" data-bkper="7">Semanal</button><button type="button" data-bkper="30">Mensal</button><button type="button" data-bkper="0">Não lembrar</button></div><div class="meta" id="bkMeta">Guarda tudo num ficheiro (ex.: no iCloud). Uma vez por mês chega.</div><div id="acMeta" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"></div><button type="button" class="back" data-acnow="1" style="align-self:flex-start;padding:4px 0">☁️ Fazer uma cópia na nuvem agora</button></div>
       <div style="display:flex;gap:18px"><button class="btn ghost" type="button" id="bkExport">Exportar</button><label class="btn ghost" role="button">Repor<input type="file" id="bkImport" accept="application/json,.json" hidden></label></div>
     </div>
     <div id="accBox" class="group" hidden>
@@ -1934,6 +1939,7 @@ input[type=password]{font-family:-apple-system,system-ui,"Helvetica Neue",sans-s
     <div id="lgBox" data-apb="lg"></div>
     <div id="enTeka" data-apb="teka"></div>
     <div id="enDyson" data-apb="dyson"></div>
+    <div id="mnBox" data-apb="manut"></div>
     <div id="shBox" data-apb="shelly"></div>
   </section>
   <section id="tab-carro" class="group" style="gap:16px" hidden>
@@ -4668,7 +4674,7 @@ function agShort(t){let n=alClean(t).replace(/\s+\d{4}\b/g,"").replace(/^🩺\s*
 const agSize=()=>{try{return localStorage.getItem("casa-agsize")||"p"}catch(e){return"p"}};
 /* nome curto por baixo do ícone (1–2 palavras); o nome inteiro fica no toque e no leitor de ecrã */
 function alShort(a){let n=alClean(a.name).replace(/\s+às\s+\d.*$/,"");const cut=t=>{t=t.trim();const w=t.split(/\s+/);let o="";for(const x of w){if((o+" "+x).trim().length>14)break;o=(o+" "+x).trim()}return o||t.slice(0,13)+"…"};let m;
-  if(/produtos? para comprar/.test(n))return"Compras";if(/^Resumo de/.test(n))return n;if(/e-Fatura/.test(n))return"e-Fatura";if(/^Atualizar \d+ valor/.test(n))return"Valores "+(n.match(/de (\S+)/)||["",""])[1];
+  if(/produtos? para comprar/.test(n))return"Compras";if(/^Resumo de/.test(n))return n;if(/^Manutenção/.test(n))return"Manutenção";if(/Dyson/.test(n))return"Filtro Dyson";if(/exaustor/.test(n))return"Exaustor";if(/desumidific/.test(n))return"Desumidif.";if(/loiça/.test(n))return"Máq. loiça";if(/roupa/.test(n))return"Máq. roupa";if(/secar/.test(n))return"Máq. secar";if(/café/.test(n))return"Café";if(/frigor/.test(n))return"Frigorífico";if(/arca/i.test(n))return"Arca";if(/esquentador/.test(n))return"Esquentador";if(/fumo/.test(n))return"Detetor fumo";if(/PencilWash/.test(n))return"PencilWash";if(/micro-ondas/.test(n))return"Micro-ondas";if(/lareira/.test(n))return"Lareira";if(/e-Fatura/.test(n))return"e-Fatura";if(/^Atualizar \d+ valor/.test(n))return"Valores "+(n.match(/de (\S+)/)||["",""])[1];
   if(/não há aulas/.test(n))return(m=n.match(/^(\S+):/))?"Sem aulas "+m[1]:"Sem aulas";if(/cópia de segurança/.test(n))return"Cópia";
   if(/gastou hoje em casa/.test(n))return"Gastos casa";if(/bilha de gás/.test(n))return"Gás";if(/^Faltam presentes/.test(n))return"Presentes";
   if(m=n.match(/aniversário de (.+)$/i))return cut(m[1]);if(m=n.match(/^Levantar .*bolo.* de (.+?) (hoje|amanhã)/))return"Bolo "+cut(m[1]);
@@ -4681,7 +4687,7 @@ function alShort(a){let n=alClean(a.name).replace(/\s+às\s+\d.*$/,"");const cut
 function alIconsHTML(A){return`<div class="alicons">${A.map(a=>{const [k,c]=alKind(a), nm=alClean(a.name), m=nm.match(/^(?:Atualizar )?(\d{1,3})\b/)||nm.match(/^Faltam presentes para (\d{1,3})/), n=m?m[1]:"", lb=alShort(a);
   return`<button class="alicon" ${alAttr(a)} aria-label="${esc(nm+(a.meta?" · "+a.meta:""))}"><span class="aii" style="background:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ALI[k]}</svg>${n?`<b>${esc(n)}</b>`:""}</span><span class="ail">${esc(lb.charAt(0).toUpperCase()+lb.slice(1))}</span></button>`}).join("")}</div>`}
 let hojeTab="", hojeMore=false, hojeA=[];
-function alAttr(a){return a.irs?`data-irsopen="1"`:a.msum?`data-msum="${a.msum}"`:a.lev?`data-levask="${a.lev}"`:a.rd?`data-rdask="${a.rd}|${a.rdk}"`:a.cake?`data-cakeask="${a.cake}"`:a.uask?`data-useask="1"`:a.fat?`data-fatask="${a.fat}"`:`data-go="${a.go}"${a.acr?' data-ctab="receitas"':""}${a.bk?' data-sp="geral"':""}${a.day?` data-alday="${a.day}"`:""}`}
+function alAttr(a){return a.mn?`data-mnopen="1"`:a.irs?`data-irsopen="1"`:a.msum?`data-msum="${a.msum}"`:a.lev?`data-levask="${a.lev}"`:a.rd?`data-rdask="${a.rd}|${a.rdk}"`:a.cake?`data-cakeask="${a.cake}"`:a.uask?`data-useask="1"`:a.fat?`data-fatask="${a.fat}"`:`data-go="${a.go}"${a.acr?' data-ctab="receitas"':""}${a.bk?' data-sp="geral"':""}${a.day?` data-alday="${a.day}"`:""}`}
 function renderHoje(G,meal){const box=document.getElementById("alerts"), A=hojeA;if(!box)return;
   const tab=hojeTab==="ag"&&G.length||!A.length?"ag":"al", N=3;
   const R=tab==="al"?A.map(a=>{const [k,c]=alKind(a);return`<button class="hjrow" ${alAttr(a)}><span class="alic" style="background:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ALI[k]}</svg></span><span class="hjt"><span class="name">${esc(alClean(a.name))}</span>${a.meta?`<small>${esc(a.meta)}</small>`:""}</span><span class="go">›</span></button>`})
@@ -4699,7 +4705,7 @@ const ALI={euro:'<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5"/><path d="M5 10.5h8M5 1
   chart:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',cash:'<rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.5"/>',pen:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>',shield:'<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',house:'<path d="M4 11 12 4l8 7"/><path d="M6 10v9.5h12V10"/><path d="M10 19.5v-5h4v5"/>',
   car:'<path d="M5 16v-4l2-5h10l2 5v4z"/><path d="M5 12h14"/><circle cx="8" cy="16.5" r="1.5"/><circle cx="16" cy="16.5" r="1.5"/>',idc:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M6 15.5c.7-1.3 1.6-2 2.5-2s1.8.7 2.5 2M14 10h4M14 13.5h4"/>',
   card:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',bag:'<path d="M7 8a5 5 0 0 1 10 0v12H7z"/><path d="M9.5 8a2.5 2.5 0 0 1 5 0M7 13h10M10 16h4"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'};
-function alKind(a){const n=a.name||"";if(a.acr)return["cash","#34c759"];if(a.bk)return["shield","#8e8e93"];if(/^Dar a contagem/.test(n))return["gauge","#30b0c7"];if(/acima do orçamento/.test(n))return["chart","#ff9f0a"];if(/^Levantar/.test(n))return["cash","#34c759"];
+function alKind(a){const n=a.name||"";if(a.acr)return["cash","#34c759"];if(a.mn)return["gauge","#30b0c7"];if(a.irs)return["pen","#0a84ff"];if(a.msum)return["chart","#0a84ff"];if(a.bk)return["shield","#8e8e93"];if(/^Dar a contagem/.test(n))return["gauge","#30b0c7"];if(/acima do orçamento/.test(n))return["chart","#ff9f0a"];if(/^Levantar/.test(n))return["cash","#34c759"];
   if(/^Escrever o que entrou|^Atualizar/.test(n))return["pen","#0a84ff"];if(/^Débito/.test(n))return["bank","#0a84ff"];if(a.go==="despesas")return["euro",a.cls==="bad"?"#ff453a":"#ff9f0a"];
   /* prazos (seguro, garantias, carro, documentos, cartões): vermelho se já passou */
   const late=a.cls==="bad", dl={casa:[/seguro/i.test(n)?"shield":"house","#a2845e"],carro:["car","#30b0c7"],docs:["idc","#5e5ce6"],cartoes:["card","#af52de"],poupancas:["cash","#34c759"]}[a.go];
@@ -4754,6 +4760,7 @@ function renderAlerts(){setTimeout(()=>{if(typeof renderFolders==="function")saf
     name:`Acerto com ${x.w}${td<AC_DAY?" amanhã":td===AC_DAY?" hoje":""}`,meta:x.tot>=0?`${x.w} passa-te ${eur(x.tot)}`:`Passas a ${x.w} ${eur(-x.tot)}`}));
   bdays().forEach(b=>cakesOf(b).forEach(c=>{const d=cakeDate(c);if(!d||c.got)return;const dd=Math.round((d-new Date(new Date().toDateString()))/864e5);if(dd<0||dd>1)return;
     A.push({o:dd===0?1:2,cls:"warn",dot:"ex",go:"anos",cake:b.id+"|"+c.id,name:`🎂 Levantar ${c.nome?"o bolo “"+c.nome+"”":"o bolo"} de ${b.name} ${dd===0?"hoje":"amanhã"}${c.hora?" às "+c.hora:""}`,meta:[c.past,c.quem,c.enc?"":"⚠️ ainda não está encomendado"].filter(Boolean).join(" · ")||"Bolo de aniversário"})}));
+  {const D=typeof mnDue==="function"?mnDue():[];if(D.length)A.push({o:4,cls:D.some(x=>x.dl<-7)?"warn":"",dot:"bl",go:"aparelhos",mn:1,name:D.length===1?D[0].n:`Manutenção: ${D.length} tarefas`,meta:D.length===1?(D[0].dl<0?`Atrasado ${-D[0].dl} dias`:"Está na altura"):D.slice(0,3).map(x=>x.n.split(" ").slice(0,3).join(" ")).join(" · ")})}
   if(typeof bkDue==="function"&&bkDue()&&store)A.push({o:5,cls:"",dot:"bl",go:"definicoes",bk:1,name:"Fazer a cópia de segurança",meta:"⚙️ Geral → Exportar"});
   /* Escola: hoje/amanhã sem aulas (férias ou feriado marcados na Escola) */
   [[todayS,"Hoje"],[tomS,"Amanhã"]].forEach(([ds,lb])=>{const wd=new Date(ds+"T12:00").getDay();if(wd===0||wd===6)return;
@@ -7258,16 +7265,73 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-shke
     dev[id]={...c,name:n.trim().slice(0,30),ic,keep:c.keep!=null?c.keep:/arca|congel|frigo/i.test(n)};putBill({...cfg,dev});setTimeout(renderShelly,50);return}
   if(t.dataset.shkeep){const id=t.dataset.shkeep;dev[id]={...(dev[id]||{}),keep:!(dev[id]||{}).keep};putBill({...cfg,dev});setTimeout(renderShelly,50);return}
   if(t.dataset.shset){const [id,v]=t.dataset.shset.split("|");shSet(id,v==="1")}});
+/* 26/12 (pedido): avisos de manutenção dos eletrodomésticos (bill "manut", partilhado). Cada tarefa: de quantos em quantos dias e quando foi feita. */
+const MN_DEF=[["dyson","🌀","Lavar o filtro do Dyson V8",30],["pencil","🧽","Limpar o rolo e o depósito da PencilWash",7],["exaustor","💨","Limpar o filtro do exaustor (Teka)",60],
+  ["desum","💧","Limpar o filtro dos desumidificadores",14],["loica","🍽️","Limpar o filtro da máquina da loiça",30],["roupa","🧺","Borracha, gaveta e lavagem a 90° da máquina da roupa",30],
+  ["secar","🌬️","Limpar o condensador da máquina de secar",30],["cafe","☕","Descalcificar a máquina do café",90],["frigo","🧊","Limpar o frigorífico por dentro",60],
+  ["micro","📦","Limpar o micro-ondas",30],["arca","❄️","Descongelar e limpar a arca",365],["lareira","🔥","Tirar o pó à lareira elétrica",90],["esquent","🚿","Revisão do esquentador",365],["fumo","🚨","Testar o detetor de fumo",180]];
+const mnDoc=()=>bills.find(b=>b.id==="manut")||{id:"manut",kind:"flag",t:{},extra:[],since:"2026-12-26"};
+function mnList(){const D=mnDoc(), T=D.t||{};return[...MN_DEF.map(([k,ic,n,ev])=>({k,ic,n,ev,...(T[k]||{})})),...(D.extra||[]).map(x=>({...x,...(T[x.k]||{})}))].filter(x=>x.on!==false).map(x=>{
+  const base=x.last||D.since||"2026-12-26", nx=ymd(new Date(new Date(base+"T12:00").getTime()+x.ev*864e5));return{...x,nx,dl:dDiff(ymd(new Date()),nx)}}).sort((a,b)=>a.dl-b.dl)}
+const mnDue=()=>bills.length?mnList().filter(x=>x.dl<=0):[];
+function mnSummary(){const d=mnDue().length;if(d)return`${d} por fazer`;const L=mnList();return L.length?`Próxima: ${L[0].dl<=1?"amanhã":"daqui a "+L[0].dl+" dias"}`:"Sem tarefas"}
+function mnSave(fn){const D=mnDoc(), n={...D,t:{...(D.t||{})},extra:[...(D.extra||[])]};fn(n);putBill(n);setTimeout(()=>{safe("Manutenção",renderManut);safe("Aparelhos",renderApTiles);safe("Alertas",renderAlerts)},50)}
+let mnEdit=false;
+function renderManut(){const el=document.getElementById("mnBox");if(!el)return;const L=mnList(), D=mnDoc(), T=D.t||{};
+  const when=x=>x.dl<0?`<span style="color:var(--bad)">atrasado ${-x.dl} dia${x.dl===-1?"":"s"}</span>`:x.dl===0?`<span style="color:var(--warn,#ff9500)">hoje</span>`:x.dl===1?"amanhã":x.dl<45?`daqui a ${x.dl} dias`:`a ${fmtD(x.nx).replace(/ \d{4}$/,"")}`;
+  const evl=d=>d%365===0?(d===365?"1× por ano":`de ${d/365} em ${d/365} anos`):d%30===0?(d===30?"1× por mês":`de ${d/30} em ${d/30} meses`):d%7===0?(d===7?"1× por semana":`de ${d/7} em ${d/7} semanas`):`de ${d} em ${d} dias`;
+  if(mnEdit){const A=[...MN_DEF.map(([k,ic,n,ev])=>({k,ic,n,ev,...(T[k]||{})})),...(D.extra||[]).map(x=>({...x,...(T[x.k]||{})}))];
+    el.innerHTML=`<div class="encard"><div class="enhead"><b>🧹 Escolher as tarefas</b><small><button type="button" class="back" data-mnedit="0" style="font-size:inherit;padding:0">Feito</button></small></div>
+      <p class="note" style="margin:0">Liga só o que tens em casa. O número é de quantos em quantos dias.</p>
+      ${A.map(x=>`<div class="mnrow"><label class="tick" style="margin:0"><input type="checkbox" class="switch" data-mnon="${x.k}"${x.on!==false?" checked":""}></label><span class="mnic">${x.ic}</span><span class="mnn">${esc(x.n)}</span><input class="mnev" data-mnev="${x.k}" inputmode="numeric" value="${x.ev}" aria-label="dias">${x.k.startsWith("x")?`<button type="button" class="back" data-mndel="${x.k}" style="color:var(--bad);padding:0 4px">✕</button>`:""}</div>`).join("")}
+      <form class="add" data-mnadd="1" autocomplete="off" style="display:flex;gap:8px"><input name="n" placeholder="Outra tarefa (ex.: limpar o filtro da piscina)" style="flex:1;min-width:0"><input name="ev" inputmode="numeric" placeholder="dias" style="width:64px;flex:none"><button class="btn" type="submit" style="width:auto;padding:0 14px">+</button></form></div>`;return}
+  el.innerHTML=`<div class="encard"><div class="enhead"><b>🧹 Manutenção</b><small><button type="button" class="back" data-mnedit="1" style="font-size:inherit;padding:0">Escolher tarefas</button></small></div>
+    ${L.length?L.map(x=>`<div class="mnrow"><span class="mnic">${x.ic}</span><span class="mnn">${esc(x.n)}<small>${when(x)} · ${evl(x.ev)}${x.last?` · feito a ${fmtD(x.last).replace(/ \d{4}$/,"")}${x.by?" ("+esc(x.by)+")":""}`:""}</small></span><button type="button" class="qchip${x.dl<=0?" on":""}" data-mndone="${x.k}">Feito ✓</button></div>`).join("")
+      :`<p class="note" style="margin:0">Não há tarefas ligadas. Toca em “Escolher tarefas”.</p>`}
+    <p class="note" style="margin:0">Quando chega a altura aparece nos alertas do Início. “Feito ✓” marca hoje e conta de novo. Se já fizeste há uns dias, toca e mantém o dedo para escolher o dia.</p></div>`}
+function mnOpen(){apOpen="manut";show("aparelhos");setTimeout(()=>{safe("Aparelhos",renderApTiles);safe("Manutenção",renderManut);window.scrollTo(0,0)},30)}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-mnedit],[data-mndone],[data-mndel],[data-mnopen]");if(!t)return;
+  if(t.dataset.mnopen){e.preventDefault();e.stopPropagation();mnOpen();return}
+  if(t.dataset.mnedit){mnEdit=t.dataset.mnedit==="1";renderManut();return}
+  if(t.dataset.mndel){const k=t.dataset.mndel;mnSave(n=>{n.extra=n.extra.filter(x=>x.k!==k);delete n.t[k]});return}
+  if(t.dataset.mndone){if(Date.now()-(window.mnLP||0)<2000)return;const k=t.dataset.mndone;mnSave(n=>{n.t[k]={...(n.t[k]||{}),last:ymd(new Date()),...(myName()?{by:myName()}:{})}});toast("Feito ✓")}},true);
+/* manter o dedo em "Feito ✓" para escolher o dia */
+{let tm=null;document.addEventListener("touchstart",e=>{const t=e.target.closest("[data-mndone]");if(!t)return;tm=setTimeout(()=>{tm=null;window.mnLP=Date.now();const d=prompt("Em que dia foi feito? (AAAA-MM-DD)",ymd(new Date()));if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>ymd(new Date()))return;const k=t.dataset.mndone;mnSave(n=>{n.t[k]={...(n.t[k]||{}),last:d,...(myName()?{by:myName()}:{})}})},600)},{passive:true});
+ ["touchend","touchmove"].forEach(ev=>document.addEventListener(ev,()=>{if(tm){clearTimeout(tm);tm=null}},{passive:true}))}
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.mnon){const k=t.dataset.mnon;mnSave(n=>{n.t[k]={...(n.t[k]||{}),on:t.checked}})}
+  else if(t.dataset.mnev){const k=t.dataset.mnev, v=Math.max(1,Math.min(3650,parseInt(t.value)||0));if(!v)return;mnSave(n=>{if(k.startsWith("x")){const x=n.extra.find(y=>y.k===k);if(x)x.ev=v}else n.t[k]={...(n.t[k]||{}),ev:v}})}});
+document.addEventListener("submit",e=>{if(!e.target.dataset.mnadd)return;e.preventDefault();const f=e.target, n=f.n.value.trim().slice(0,60), ev=parseInt(f.ev.value)||30;if(!n)return;
+  mnSave(d=>{d.extra.push({k:"x"+uid().slice(0,8),ic:"🛠️",n,ev,on:true})});f.reset()});
+/* 26/12 (pedido): cópia de segurança automática de 15 em 15 dias — guardada na nuvem da casa (as 4 últimas), sem ter de fazer nada */
+const AC_EVERY=15;
+const acDoc=()=>bills.find(b=>b.id==="auto-copias")||{id:"auto-copias",kind:"flag",L:[]};
+async function acRun(force){if(!store||!fb||!houseCode||!navigator.onLine||!bills.length)return;const D=acDoc(), L=D.L||[], last=L.length?L[L.length-1].d:"";
+  if(!force&&last&&dDiff(last,ymd(new Date()))<AC_EVERY)return;
+  try{const data=JSON.stringify({app:"casa-martins",version:APPV,at:new Date().toISOString(),by:myName(),auto:1,items,bills:bills.filter(b=>b.id!=="auto-copias"),events}), parts=[];
+    for(let i=0;i<data.length;i+=900000)parts.push(data.slice(i,i+900000));const id="copia-"+uid();await fb.putFile(houseCode,id,parts);
+    const N=[...L,{id,d:ymd(new Date()),n:items.length+bills.length+events.length,kb:Math.round(data.length/1024)}], old=N.slice(0,Math.max(0,N.length-4));
+    old.forEach(x=>fb.delFile(houseCode,x.id).catch(()=>{}));await putBill({...D,L:N.slice(-4)});if(force)toast("Cópia guardada na nuvem ✓");safe("Cópia",acMeta)}
+  catch(e){if(force)toast("Não deu para guardar a cópia. Tenta com internet.")}}
+function acMeta(){const el=document.getElementById("acMeta");if(!el)return;const L=(acDoc().L||[]).slice().reverse();
+  el.innerHTML=L.length?`<div class="meta">Automática de ${AC_EVERY} em ${AC_EVERY} dias, na nuvem da casa (ficam as 4 últimas).</div>${L.map(x=>`<div class="mnrow"><span class="mnic">☁️</span><span class="mnn">${fmtD(x.d)}<small>${x.n} registos · ${x.kb} KB</small></span><button type="button" class="qchip" data-acrest="${x.id}">Repor</button></div>`).join("")}`
+    :`<div class="meta">A primeira cópia automática é feita já, e depois de ${AC_EVERY} em ${AC_EVERY} dias.</div>`}
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-acrest],[data-acnow]");if(!t)return;if(t.dataset.acnow){acRun(true);return}
+  const x=(acDoc().L||[]).find(y=>y.id===t.dataset.acrest);if(!x)return;if(!confirm(`Repor a cópia de ${fmtD(x.d)}? Volta o que estava nessa altura; o que foi criado depois fica como está.`))return;
+  toast("A repor…");try{const d=JSON.parse(await fb.getFile(houseCode,x.id));let n=0;
+    for(const it of d.items||[])if(it&&it.id){const i=items.findIndex(y=>y.id===it.id);if(i>=0)items[i]=it;else items.push(it);await put(it);n++}
+    for(const b of d.bills||[])if(b&&b.id){await putBill(b);n++}for(const ev of d.events||[])if(ev&&ev.id){events=events.filter(y=>y.id!==ev.id);await putEv(ev);n++}
+    render();renderBills();toast(`Cópia reposta: ${n} registos`)}catch(err){toast("Não deu para repor. Tenta com internet.")}});
+setTimeout(()=>acRun(false),20000);
 /* 25/12 (pedido): Aparelhos em quadrados, um por marca; ao tocar, aparecem os aparelhos dessa marca */
 let apOpen="";
 function renderApTiles(){const box=document.getElementById("apTiles");if(!box)return;
   const lgN=((lgLive&&!lgLiveErr?lgLive:(lgDoc()||{}).devs)||[]), lgRun=lgN.filter(d=>lgOn(d)).length;
-  const B=[["lg","LG ThinQ","🔌","#a50034",lgN.length?`${lgN.length} aparelho${lgN.length===1?"":"s"}${lgRun?` · ${lgRun} a trabalhar`:""}`:"Máquinas e micro-ondas"],["teka","Teka","🍳","#e3000f","Forno e exaustor"],["dyson","Dyson","🌀","#5a5a5f","Aspirador e PencilWash"],["shelly","Shelly","💡","#2f6fe4",shSummary()]];
+  const B=[["lg","LG ThinQ","🔌","#a50034",lgN.length?`${lgN.length} aparelho${lgN.length===1?"":"s"}${lgRun?` · ${lgRun} a trabalhar`:""}`:"Máquinas e micro-ondas"],["teka","Teka","🍳","#e3000f","Forno e exaustor"],["dyson","Dyson","🌀","#5a5a5f","Aspirador e PencilWash"],["shelly","Shelly","💡","#2f6fe4",shSummary()],["manut","Manutenção","🧹","#30b0c7",mnSummary()]];
   box.hidden=!!apOpen;document.getElementById("apBack").hidden=!apOpen;
   document.querySelectorAll("#tab-aparelhos [data-apb]").forEach(x=>x.hidden=x.dataset.apb!==apOpen);
-  box.innerHTML=B.map(([k,n,ic,c,m])=>`<button type="button" class="aptile" data-apbrand="${k}" style="--c:${c}"><span class="api">${ic}</span><b>${n}</b><small>${esc(m)}</small>${k==="lg"&&lgRun?'<i class="apdot"></i>':""}</button>`).join("")}
+  box.innerHTML=B.map(([k,n,ic,c,m])=>`<button type="button" class="aptile" data-apbrand="${k}" style="--c:${c}"><span class="api">${ic}</span><b>${n}</b><small>${esc(m)}</small>${(k==="lg"&&lgRun)||(k==="manut"&&mnDue().length)?'<i class="apdot"></i>':""}</button>`).join("")}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-apbrand]");if(!t)return;apOpen=t.dataset.apbrand;renderApTiles();window.scrollTo(0,0)});
-function renderEnergia(){safe("LG",renderLg);safe("Shelly",renderShelly);safe("Aparelhos",renderApTiles);
+function renderEnergia(){safe("LG",renderLg);safe("Shelly",renderShelly);safe("Manutenção",renderManut);safe("Aparelhos",renderApTiles);
   /* Teka (forno e exaustor): a Teka Home não tem ligação para outras apps — abre-se a app por um atalho do iPhone "Teka Home" */
   const T=document.getElementById("enTeka");if(T)T.innerHTML=`<div class="encard"><div class="enhead"><b>🍳 Teka</b><small>forno e exaustor</small></div>
     <div class="endev"><div class="enic">🔥</div><div><div class="nm">Forno e exaustor</div><span class="enpill">Controla na app Teka Home</span></div></div>
@@ -8314,10 +8378,10 @@ document.getElementById("bkImport").addEventListener("change",async e=>{const f=
 function bkMeta(){let l="";try{l=localStorage.getItem("casa-copia")||""}catch(e){}const el=document.getElementById("bkMeta");if(!el)return;
   const per=bkPer(), d=l?dDiff(l,ymd(new Date())):null;document.querySelectorAll("[data-bkper]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.bkper===per));
   el.textContent=(l?`Última cópia: ${fmtD(l)}${per&&d>=per?" · está na altura de fazer outra":""}`:"Ainda não fizeste nenhuma cópia.")+" Guarda o ficheiro no iCloud (Ficheiros)."}
-function bkPer(){try{const v=localStorage.getItem("casa-bkper");return v==null?30:+v}catch(e){return 30}}
+function bkPer(){try{const v=localStorage.getItem("casa-bkper");return v==null?0:+v}catch(e){return 0}}
 function bkDue(){const per=bkPer();if(!per)return false;let l="";try{l=localStorage.getItem("casa-copia")||""}catch(e){}return !l||dDiff(l,ymd(new Date()))>=per}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bkper]");if(!b)return;try{localStorage.setItem("casa-bkper",b.dataset.bkper)}catch(err){}bkMeta();safe("Alertas",renderAlerts);toast(+b.dataset.bkper?"Vou lembrar-te de fazer a cópia":"Sem lembrete")});
-setTimeout(()=>safe("Cópia",bkMeta),0);
+setTimeout(()=>{safe("Cópia",bkMeta);safe("Cópia",acMeta)},0);
 document.getElementById("pinBtn").addEventListener("click",()=>{document.getElementById("pinForm").hidden=false;document.getElementById("pinBtn").hidden=true});
 document.getElementById("pinCancel").addEventListener("click",()=>{const f=document.getElementById("pinForm");f.reset();f.hidden=true;document.getElementById("pinBtn").hidden=false});
 document.getElementById("pinForm").addEventListener("submit",async e=>{e.preventDefault();const f=e.target;
@@ -9270,7 +9334,7 @@ if("serviceWorker" in navigator){
 }
 /* ---------- versão nova ----------
    O GitHub guarda uma cópia da app até 10 minutos. Pedir os ficheiros com "?v=hora" passa por cima dessa cópia. */
-const APPV="casa-v635";
+const APPV="casa-v636";
 /* Pedido (06/12): as mudanças de dezembro são a versão 2 da app. Grandes mudanças sobem para 3.0; cada conjunto de melhorias publicado sobe 2.1, 2.2…; correções pequenas não mudam */
 const APP_MAJOR="2.3";
 /* o número interno (casa-vNNN) só serve para o telemóvel saber que há atualização; não se mostra */
